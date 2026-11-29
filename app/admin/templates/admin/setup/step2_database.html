@@ -30,7 +30,8 @@
              {{ 'checked' if (db.db_type or 'sqlite') == t else '' }}>
       <strong>{{ db_labels[t] }}</strong>
       {% if t == 'opengauss' %}<span class="badge badge-success">{{ _('信创推荐') }}</span>{% endif %}
-      {% if t in ('kingbase', 'dm', 'polardb_pg') %}<span class="badge badge-success">{{ _('信创/开源') }}</span>{% endif %}
+      {% if t in ('kingbase', 'dm') %}<span class="badge badge-success">{{ _('信创商业') }}</span>{% endif %}
+      {% if t == 'polardb_pg' %}<span class="badge badge-success">{{ _('信创/开源') }}</span>{% endif %}
       {% if t in ('mysql', 'postgresql') %}<span class="badge badge-success">{{ _('生产推荐') }}</span>{% endif %}
       {% if t == 'sqlite' %}<span class="badge badge-secondary">{{ _('仅开发/测试') }}</span>{% endif %}
     </label>
