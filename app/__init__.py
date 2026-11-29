@@ -893,6 +893,10 @@ def create_app(config_name=None):
             'CACHE_DIR': app.config.get('CACHE_DIR'),
         })
 
+    # v3.3.5：国密 profile 下替换会话 Cookie 签名摘要（intl 不做任何改动）
+    from .utils.crypto import apply_session_digest
+    apply_session_digest(app)
+
     # v2.3.0 国际化：初始化 Babel 并注册 locale 选择器
     # （须在 db 之后：selector 内读 Setting；在蓝图注册之前）
     babel.init_app(app, locale_selector=select_locale)
@@ -983,6 +987,8 @@ def create_app(config_name=None):
             cms_version=Setting.CMS_VERSION,
             # v3.1.10 VULN-025：加密不可用标记（后台 base.html 渲染红色横幅）
             zhycms_enc_unavailable=bool(app.config.get('ZHYCMS_ENC_UNAVAILABLE')),
+            # v3.3.5：国密密文与加密配置不一致（后台 base.html 渲染红色横幅）
+            zhycms_crypto_mismatch=bool(app.config.get('ZHYCMS_CRYPTO_PROFILE_MISMATCH')),
             # 迁移未完成标记（后台 base.html 渲染红色横幅，提示手动 flask db upgrade）
             zhycms_migration_failed=bool(app.config.get('ZHYCMS_MIGRATION_FAILED')),
             # v3.2.10：多 worker 未启用 Redis 时的运行形态告警
@@ -1079,16 +1085,33 @@ def create_app(config_name=None):
         # ===== v3.2.1：JWT 配置（迁移完成后读取，避免首启临时密钥告警）=====
         _init_jwt_config(app)
 
-        # ===== v3.1.10 VULN-025：敏感配置加密可用性启动检查 =====
+        # ===== v3.1.10 VULN-025 / v3.3.5：敏感配置加密可用性启动检查 =====
         # 密钥缺失时不拒绝启动（避免存量容器/多实例未配 ZHYCMS_ENC_KEY 升级后
         # 直接不可用），但标记 config 并记 error 日志，后台所有页面渲染红色横幅。
         try:
-            from .utils.crypto import is_encryption_available
+            from .utils.crypto import current_profile, is_encryption_available
+            _crypto_profile = current_profile()
             if not is_encryption_available():
                 app.config['ZHYCMS_ENC_UNAVAILABLE'] = True
-                app.logger.error(
-                    '敏感配置加密未启用（ZHYCMS_ENC_KEY 未配置且 instance/enc_key 不可用），'
-                    '敏感配置将以明文存储，请尽快配置加密密钥')
+                if _crypto_profile == 'gm':
+                    app.logger.error(
+                        '国密加密未启用（缺少 gmssl 或 OpenSSL 未提供 SM3），'
+                        '敏感配置将以明文存储，请检查运行环境依赖')
+                else:
+                    app.logger.error(
+                        '敏感配置加密未启用（ZHYCMS_ENC_KEY 未配置且 instance/enc_key '
+                        '不可用），敏感配置将以明文存储，请尽快配置加密密钥')
+            # v3.3.5：库内存在国密密文但配置非 gm，说明 crypto_profile.json 丢失
+            if _crypto_profile != 'gm':
+                from .models.setting import Setting as _Setting
+                _has_gm = db.session.query(_Setting.id).filter(
+                    _Setting.value.like('gm1:%')).first() is not None
+                if _has_gm:
+                    app.config['ZHYCMS_CRYPTO_PROFILE_MISMATCH'] = True
+                    app.logger.error(
+                        '检测到国密密文但当前加密配置为 %s，请恢复 '
+                        'instance/crypto_profile.json 或设置 ZHYCMS_CRYPTO_PROFILE=gm',
+                        _crypto_profile)
         except Exception as e:
             app.logger.warning('加密可用性检查失败（非致命）：%s', e)
 

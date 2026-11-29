@@ -314,6 +314,8 @@ def export_site(site_id, created_by=None, filename=None):
     manifest = {
         'format': FORMAT_NAME,
         'format_version': FORMAT_VERSION,
+        # v3.3.5：上传去重/索引 content_hash 为非安全摘要，保持 SHA-256
+        'hash_algo': 'sha256',
         'cms_version': Setting.CMS_VERSION,
         'created_at': datetime.now().isoformat(),
         'created_by': created_by,

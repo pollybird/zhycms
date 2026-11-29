@@ -4,18 +4,17 @@
   - emit()：业务事务提交后调用，只落库事件行，不做任何网络调用；
   - deliver_due_events()：由 10 秒调度任务或 ``python -m app.services.webhook --once``
     驱动，抢占式领取到期事件并投递；
-  - sign()：HMAC-SHA256 签名，接收方按 ``t=<unix>,v1=<hex>`` 复算校验。
+  - sign()：HMAC 签名，接收方按 ``t=<unix>,v1=<hex>`` 复算校验；
+    国际算法为 HMAC-SHA256，国密 profile 下为 HMAC-SM3（头格式不变）。
 
 投递语义：at-least-once。重试保持同一 replay_id（X-ZhyCMS-Delivery），
 消费方应据此幂等；建议同时校验签名时间戳偏差 ≤ 5 分钟。
 """
-import hmac
 import json
 import time
 import uuid
 from collections import deque
 from datetime import datetime, timedelta
-from hashlib import sha256
 
 import requests
 from flask import current_app
@@ -115,11 +114,12 @@ def create_test_event(subscription):
 # ============================================================
 
 def sign(secret, timestamp, body):
-    """hex(hmac_sha256(secret, f"{t}.".encode() + body))。"""
+    """hex(HMAC(secret, f"{t}.".encode() + body))；算法由加密配置决定。"""
     if isinstance(body, str):
         body = body.encode('utf-8')
     msg = str(timestamp).encode('utf-8') + b'.' + body
-    return hmac.new(secret.encode('utf-8'), msg, sha256).hexdigest()
+    from ..utils.crypto import hmac_hex
+    return hmac_hex(secret, msg)
 
 
 # ============================================================

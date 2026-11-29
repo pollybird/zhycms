@@ -31,6 +31,14 @@
   </div>
   {% endif %}
 
+  {# v3.3.5：存在国密密文但加密配置非 gm（crypto_profile.json 丢失或配置错误） #}
+  {% if zhycms_crypto_mismatch %}
+  <div class="alert alert-danger mb-0 rounded-0 text-center" role="alert" style="position:relative;z-index:1050;">
+    <i class="fas fa-exclamation-triangle"></i>
+    <strong>{{ _('安全警告') }}：</strong>{{ _('检测到国密密文但当前加密配置不是国密，敏感配置可能无法解密。请恢复 instance/crypto_profile.json 或设置 ZHYCMS_CRYPTO_PROFILE=gm。') }}
+  </div>
+  {% endif %}
+
   {# v3.2.10：多 worker 未启用 Redis，限流/调度/计数降级为进程内语义 #}
   {% if zhycms_runtime_warning %}
   <div class="alert alert-danger mb-0 rounded-0 text-center" role="alert" style="position:relative;z-index:1050;">

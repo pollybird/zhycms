@@ -16,6 +16,8 @@ Pillow>=10.3.0
 PyMySQL>=1.1.1
 # PyMySQL 连接 MySQL 8+（默认 caching_sha2_password 认证）必需
 cryptography>=42.0
+# v3.3.5：国密 SM4（纯 Python）；SM3 优先使用 OpenSSL 原生实现
+gmssl==3.2.2
 psycopg2-binary>=2.9.9
 requests>=2.31.0
 # v3.1.10 VULN-016 评估结论：puremagic 对 exe/elf/php/纯文本识别失败或误报

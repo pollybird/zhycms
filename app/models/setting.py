@@ -60,6 +60,8 @@ class Setting(db.Model):
         # 显式开启后允许上传，且会做内容嗅探拒绝危险片段并施加大小上限。
         'upload_allow_svg': 'off',
         'site_theme': 'default',  # 前台主题
+        # v3.3.5：加密配置（只读展示，权威来源为 instance/crypto_profile.json）
+        'crypto_profile': 'intl',
 
         # ===== 模块5：登录安全 =====
         'login_max_fail': '5',            # 最大失败次数
@@ -280,8 +282,8 @@ class Setting(db.Model):
         """
         if not raw:
             return raw
-        from ..utils.crypto import FERNET_PREFIX, decrypt_value, encrypt_value
-        if raw.startswith(FERNET_PREFIX):
+        from ..utils.crypto import decrypt_value, encrypt_value, is_encrypted
+        if is_encrypted(raw):
             return decrypt_value(raw)
         # 惰性迁移：明文 → 加密回写
         encrypted = encrypt_value(raw)
@@ -381,8 +383,8 @@ class Setting(db.Model):
         stored = str(value) if value is not None else ''
         # v3.1.8 VULN-003：敏感键加密入库（已是密文则不重复加密）
         if stored and cls._is_sensitive_key(key):
-            from ..utils.crypto import FERNET_PREFIX, encrypt_value
-            if not stored.startswith(FERNET_PREFIX):
+            from ..utils.crypto import encrypt_value, is_encrypted
+            if not is_encrypted(stored):
                 stored = encrypt_value(stored)
         sid = cls._key_site_id(key)
         item = cls.query.filter_by(key=key, site_id=sid).first()
@@ -419,8 +421,8 @@ class Setting(db.Model):
         """直接写入指定站点的配置行（不做当前站点推断）。"""
         stored = str(value) if value is not None else ''
         if stored and cls._is_sensitive_key(key):
-            from ..utils.crypto import FERNET_PREFIX, encrypt_value
-            if not stored.startswith(FERNET_PREFIX):
+            from ..utils.crypto import encrypt_value, is_encrypted
+            if not is_encrypted(stored):
                 stored = encrypt_value(stored)
         item = cls.query.filter_by(key=key, site_id=site_id).first()
         if item is None:

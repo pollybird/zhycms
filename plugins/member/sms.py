@@ -94,11 +94,14 @@ def verify_code(phone, code, purpose='login', consume=True):
     if row is None or row.is_expired:
         return False
     if not hmac.compare_digest(row.code_hash, MemberSmsCode.hash_code(phone, str(code).strip())):
-        row.fail_count = (row.fail_count or 0) + 1
-        if row.fail_count >= _int('member_sms_max_attempts', 5):
-            row.used = True
-        db.session.commit()
-        return False
+        # v3.3.5：兼容升级前按 HMAC-SHA256 写入的旧验证码
+        legacy = MemberSmsCode.legacy_hash_code(phone, str(code).strip())
+        if not hmac.compare_digest(row.code_hash, legacy):
+            row.fail_count = (row.fail_count or 0) + 1
+            if row.fail_count >= _int('member_sms_max_attempts', 5):
+                row.used = True
+            db.session.commit()
+            return False
     if consume:
         # 验证成功后，同手机号同用途的历史验证码一并失效
         MemberSmsCode.query.filter_by(

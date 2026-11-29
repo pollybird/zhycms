@@ -10,9 +10,9 @@ import hmac
 from datetime import datetime, timedelta
 
 from flask import current_app
-from werkzeug.security import generate_password_hash, check_password_hash
 
 from app.extensions import db
+from app.utils.crypto import hash_password, hmac_hex, needs_rehash, verify_password
 
 
 class Member(db.Model):
@@ -52,12 +52,17 @@ class Member(db.Model):
     )
 
     def set_password(self, raw):
-        self.password_hash = generate_password_hash(raw)
+        self.password_hash = hash_password(raw)
 
     def check_password(self, raw):
         if not self.password_hash:
             return False
-        return check_password_hash(self.password_hash, raw)
+        if not verify_password(self.password_hash, raw):
+            return False
+        # v3.3.5：国密 profile 下旧 werkzeug 哈希登录成功后静默重算
+        if needs_rehash(self.password_hash):
+            self.password_hash = hash_password(raw)
+        return True
 
     @property
     def display_name(self):
@@ -123,6 +128,13 @@ class MemberSmsCode(db.Model):
     @staticmethod
     def hash_code(phone, code):
         """使用服务端密钥计算 HMAC，避免数据库泄露后离线爆破验证码。"""
+        secret = (current_app.config.get('ZHYCMS_ENC_KEY')
+                  or current_app.config.get('SECRET_KEY') or '')
+        return hmac_hex(secret, f'{phone}:{code}')
+
+    @staticmethod
+    def legacy_hash_code(phone, code):
+        """v3.3.4 及以前的 HMAC-SHA256 验证码哈希（兼容旧记录）。"""
         secret = (current_app.config.get('ZHYCMS_ENC_KEY')
                   or current_app.config.get('SECRET_KEY') or '')
         return hmac.new(str(secret).encode('utf-8'),

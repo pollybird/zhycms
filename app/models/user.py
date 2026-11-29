@@ -1,9 +1,9 @@
 from datetime import datetime, timedelta
 
-from werkzeug.security import generate_password_hash, check_password_hash
 from flask_login import UserMixin
 
 from ..extensions import db
+from ..utils.crypto import hash_password, needs_rehash, verify_password
 
 
 class User(UserMixin, db.Model):
@@ -42,10 +42,15 @@ class User(UserMixin, db.Model):
     )
 
     def set_password(self, raw):
-        self.password_hash = generate_password_hash(raw)
+        self.password_hash = hash_password(raw)
 
     def check_password(self, raw):
-        return check_password_hash(self.password_hash, raw)
+        if not verify_password(self.password_hash, raw):
+            return False
+        # v3.3.5：国密 profile 下旧 werkzeug 哈希登录成功后静默重算
+        if needs_rehash(self.password_hash):
+            self.password_hash = hash_password(raw)
+        return True
 
     # ========== 登录安全 ==========
     @property
