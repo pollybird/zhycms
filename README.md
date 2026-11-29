@@ -3,11 +3,11 @@
 一个基于 Flask 的轻量级企业内容管理系统，内置多主题模板引擎、栏目级模板选择、自定义字段、表单收集、SEO 优化、全文搜索、对象存储等能力，适合搭建企业官网、资讯门户、产品展示站等。
 
 <p>
-  <img alt="Version" src="https://img.shields.io/badge/version-3.3.4-2e6df6?style=flat-square">
+  <img alt="Version" src="https://img.shields.io/badge/version-3.3.5-2e6df6?style=flat-square">
   <img alt="License" src="https://img.shields.io/badge/license-MulanPSL--2.0-blue?style=flat-square">
   <img alt="Python" src="https://img.shields.io/badge/python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white">
   <img alt="Docker" src="https://img.shields.io/badge/docker-ready-2496ED?style=flat-square&logo=docker&logoColor=white">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-839%20passed-brightgreen?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-868%20passed-brightgreen?style=flat-square">
   <a href="https://github.com/pollybird/zhycms/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/pollybird/zhycms?style=flat-square&logo=github&label=star"></a>
 </p>
 
@@ -129,6 +129,13 @@ ZhyCMS 采用 **Flask + SQLAlchemy + Jinja2** 技术栈，以「插件优先、�
 ---
 
 ## 版本速览
+
+### v3.3.5（2026-11-29）
+
+- **国密支持**：新增 `app/utils/crypto/` Provider 体系，敏感配置、密码哈希、JWT / Webhook / 会话签名支持 SM4 + SM3；全新安装可在向导第 3 步选择「国际算法 / 国密算法」，国际算法输出与 v3.3.4 逐字节一致，存量部署零改动。
+- **热点文件拆分**：`app/__init__.py` 收敛为兼容导出，实现迁至 `app/factory.py`、`app/core/*`、`app/startup/*`；`app/utils/bootstrap.py` 拆为 `app/utils/bootstrap/` 包；`from app import create_app`、`from app.utils.bootstrap import ...` 等既有导入路径不变。
+- **初始化向导重构**：单页表单改为 4 步服务端向导，新增数据库连接测试、加密算法选择与安装结果页；设置 `ZHYCMS_DB_URI` 时第 2 步自动显示「由部署环境统一配置」，无需手工填写；缓存按实际后端显示 openAMDC / Redis。
+- **文档与校验**：新增 [架构总览](docs/ARCHITECTURE.md)、[数据库设计](docs/DATABASE.md)、[加密体系](docs/CRYPTO.md)、[初始化向导](docs/SETUP.md) 四篇文档，模块依赖图与 ER 图由脚本生成并支持 `--check`；无数据库迁移（仍为 `0021`），新增依赖 `gmssl==3.2.2`。详见 [CHANGELOG](CHANGELOG.md) 与 [UPGRADE](UPGRADE.md)。
 
 ### v3.3.4（2026-11-28）
 
@@ -368,7 +375,7 @@ pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
 python run.py
 ```
 
-浏览器访问 http://127.0.0.1:5000，首次访问自动跳转到 `/admin/setup` 初始化向导。
+浏览器访问 http://127.0.0.1:5000，首次访问自动跳转到 `/setup` 初始化向导。
 
 ### Docker 部署
 
@@ -388,12 +395,14 @@ docker compose -f docker-compose.postgresql.yml up -d
 # 3. 访问 http://localhost:5000 完成初始化
 ```
 
+> 编排文件会自动注入 `ZHYCMS_DB_URI`，初始化向导第 2 步将显示「由部署环境统一配置（数据库类型）」，无需手工填写连接信息；数据库密码只需在 `.env` 中维护。
+
 > 也可直接拉取镜像：
 > - Docker Hub：`docker pull pollybird/zhycms:mysql`（或 `:postgresql` / `:latest` / `:v3.3.5` / `:opengauss` / `:polardb`）
 > - GitHub GHCR：`docker pull ghcr.io/pollybird/zhycms:mysql`（或 `:postgresql` / `:latest` / `:v3.3.5` / `:opengauss` / `:polardb`）
 > - 阿里云 ACR（国内推荐，速度快）：`docker pull crpi-9u7ztjb0thx22k1a.cn-hangzhou.personal.cr.aliyuncs.com/pollybird/zhycms:mysql`（或 `:postgresql` / `:latest` / `:v3.3.5` / `:opengauss` / `:polardb`）
 >
-> 四个 tag（`mysql` / `postgresql` / `latest` / `v3.3.5`）指向同一多架构镜像（x86_64 / aarch64），内置 MySQL / PostgreSQL 驱动，通过 `ZHYCMS_DB_URI` 切换数据库。GHCR 镜像默认与 GitHub 账号关联，如需匿名拉取请到 GitHub Packages 页面将可见性改为 Public。
+> `mysql` / `postgresql` / `latest` / `v3.3.5` 指向同一多架构镜像（x86_64 / aarch64），内置 MySQL / PostgreSQL 驱动，通过 `ZHYCMS_DB_URI` 切换数据库；`opengauss` / `polardb` 为内置对应驱动与客户端的变体镜像。GHCR 镜像默认与 GitHub 账号关联，如需匿名拉取请到 GitHub Packages 页面将可见性改为 Public。
 
 #### 信创部署（openGauss + openAMDC）
 

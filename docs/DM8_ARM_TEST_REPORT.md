@@ -5,6 +5,8 @@
 **DM8 版本**：DM Database Server 64 V8, 03134284044-20230417-187846-20040  
 **ZhyCMS 版本**：v3.3.2 (commit 7957efd)  
 
+> 注：v3.3.5 起 `_alembic_bootstrap` 已迁移至 `app/startup/alembic.py`，`app/__init__.py` 仅保留兼容导出；本报告中的路径为 v3.3.2 实测时的代码位置。
+
 ---
 
 ## 一、测试结论

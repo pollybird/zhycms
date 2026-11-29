@@ -39,10 +39,10 @@ openGauss 的适配已经形成一套可复用的接入框架。新增数据库�
 
 | 层 | 位置 | 需要做的事 |
 | --- | --- | --- |
-| 方言注册 | `app/utils/dialects/`、`app/__init__.py` | 新增方言模块；在 `db.init_app()` 之前注册；必要时注册 Alembic DDL 实现 |
+| 方言注册 | `app/utils/dialects/`、`app/factory.py` | 新增方言模块；在 `db.init_app()` 之前注册；必要时注册 Alembic DDL 实现 |
 | URI 与驱动 | `app/utils/dbconfig.py` | 增加 scheme、默认端口、驱动探测与中文错误提示；支持 TCP / Unix socket |
 | 引擎参数 | `app/config.py::build_engine_options()` | 连接池、`connect_timeout`、`application_name` 等按方言设置 |
-| 初始化向导 | `app/admin/auth.py`、`app/admin/templates/admin/setup.html` | 新增单选与端口联动；后台显示数据库名称 |
+| 初始化向导 | `app/admin/setup.py`、`app/admin/templates/admin/setup/step2_database.html` | 新增单选与端口联动；后台显示数据库名称 |
 | 备份恢复 | `app/utils/backup_utils.py` | 按方言选择导出/导入工具与参数风格；支持工具目录环境变量 |
 | 健康检查 | `app/frontend/views.py` | `/healthz?detail=1` 输出正确的 `db_dialect` |
 | 测试 | `tests/`、`.github/workflows/compat.yml` | 方言单测 + 集成冒烟（默认 skip，由环境变量启用）；CI 增加服务容器 |
@@ -198,10 +198,10 @@ DM8 是 Oracle 风格的自有数据库。v3.3.2 已基于 PyPI 的 `dmpython` �
 
 ### 2. 代码贡献范围
 
-- 方言与注册：`app/utils/dialects/`、`app/__init__.py`；
+- 方言与注册：`app/utils/dialects/`、`app/factory.py`；
 - URI、端口、驱动探测与错误提示：`app/utils/dbconfig.py`；
 - 引擎参数：`app/config.py`；
-- 初始化向导与显示：`app/admin/auth.py`、`setup.html`；
+- 初始化向导与显示：`app/admin/setup.py`、`app/admin/templates/admin/setup/step2_database.html`；
 - 备份恢复映射：`app/utils/backup_utils.py`；
 - 健康检查：`app/frontend/views.py`；
 - 测试：`tests/` 下的方言单测与集成用例；CI：`.github/workflows/compat.yml`；

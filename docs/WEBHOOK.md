@@ -1,6 +1,6 @@
 # Webhook 事件订阅（v3.2.12）
 
-ZhyCMS 可以把站点内的业务事件推送到你指定的 HTTPS 接收地址：文章发布/归档、表单提交、站点备份完成、站点启停、证书临期等。投递带 HMAC-SHA256 签名与幂等标识，失败自动重试。
+ZhyCMS 可以把站点内的业务事件推送到你指定的 HTTPS 接收地址：文章发布/归档、表单提交、站点备份完成、站点启停、证书临期等。投递带 HMAC 签名与幂等标识，失败自动重试。签名算法由安装时的加密 profile 决定：国际算法为 HMAC-SHA256，国密算法为 HMAC-SM3。
 
 - 入口：**后台 → 全局设置 → Webhook 集成**（需要 `site:manage` 权限）。
 - 默认零外发：不配置订阅时不会产生任何外发请求。
@@ -48,7 +48,7 @@ ZhyCMS 可以把站点内的业务事件推送到你指定的 HTTPS 接收地址
 | `X-ZhyCMS-Signature` | `t=<unix时间戳>,v1=<hex签名>` |
 | `User-Agent` | `ZhyCMS-Webhook/1.0` |
 
-签名算法：`v1 = hex(hmac_sha256(secret, "{t}." + 原始请求体字节))`。
+签名算法：`v1 = hex(hmac(secret, "{t}." + 原始请求体字节))`。国际算法使用 HMAC-SHA256，国密安装使用 HMAC-SM3；请求头格式不变，接收方需按安装时选择的算法校验，可在后台「全局设置」查看当前 `crypto_profile`。
 
 Python 接收端校验示例（Flask）：
 
@@ -107,7 +107,7 @@ def on_webhook():
   - `webhook_allow_http=on`：允许 HTTP 地址；
   - `webhook_allow_private=on`：允许内网地址（仍限 http/https 与合法主机名）。
   两者默认 `off`，仅建议在受控内网/测试环境开启。
-- 密钥使用实例级 Fernet 密钥加密入库（`secret_enc`），列表仅显示掩码；轮换后旧密钥立即失效。
+- 密钥使用实例级加密密钥加密入库（`secret_enc`；国际算法 Fernet / 国密 SM4），列表仅显示掩码；轮换后旧密钥立即失效。
 - 所有订阅变更、测试、重试均写审计日志；DNS 重绑定的 TOCTOU 风险仍需出口防火墙兜底，见 `SECURITY.md`。
 
 ## 六、运维

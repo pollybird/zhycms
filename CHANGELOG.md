@@ -14,7 +14,7 @@
 ### Added
 
 - **国密算法支持**：新增 `app/utils/crypto/` Provider 体系，支持 SM4-CBC + HMAC-SM3 对称加密、SM3 摘要/HMAC、PBKDF2-SM3 密码哈希，以及国密下的 JWT / 会话签名与 Webhook 签名。安装向导第 3 步可选择国际算法或国密算法，选择写入 `instance/crypto_profile.json`（权限 600）与 `settings.crypto_profile`，安装后不可更改。
-- **初始化向导重构**：由单页长表单改为 4 步服务端向导（环境检测 → 数据库 → 安全与管理员 → 演示数据），新增数据库连接测试 AJAX、步骤越级守卫、安装结果页与失败重试；向导状态保存在 `instance/.setup_state.json`（权限 600），完成写 `instance/.installed`。新增 `tests/test_setup_wizard.py`。
+- **初始化向导重构**：由单页长表单改为 4 步服务端向导（环境检测 → 数据库 → 安全与管理员 → 演示数据），新增数据库连接测试 AJAX、步骤越级守卫、安装结果页与失败重试；数据库由 `ZHYCMS_DB_URI` 托管时第 2 步自动显示「由部署环境统一配置」，不渲染连接输入框；向导状态保存在 `instance/.setup_state.json`（权限 600），完成写 `instance/.installed`。新增 `tests/test_setup_wizard.py`。
 - **架构文档**：新增 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)（分层、模块依赖图、启动/请求生命周期、扩展点）、[docs/DATABASE.md](docs/DATABASE.md)（表分组、ER 图、`site_id` 隔离）、[docs/CRYPTO.md](docs/CRYPTO.md)（算法矩阵、密文格式、密钥/profile 与备份）、[docs/SETUP.md](docs/SETUP.md)（向导步骤、接口、环境变量与排障）。
 - **文档自动校验**：新增 `scripts/generate_module_graph.py` 与 `scripts/generate_er_diagram.py`（均支持 `--check`），以及 `tests/test_docs_scripts.py`，文档图与代码不同步时 CI 失败。
 
@@ -22,6 +22,12 @@
 
 - **热点文件拆分**：`app/__init__.py` 由 1300+ 行收敛为兼容导出（≤20 行），实现迁至 `app/factory.py`、`app/core/{flask_ext,admin_urls,csp}.py`、`app/startup/{alembic,scheduler,runtime}.py`；`app/utils/bootstrap.py` 拆为包（`settings.py`、`admin_user.py`、`demo/*`），单文件 ≤400 行。`from app import create_app`、`from app.utils.bootstrap import ...`、`admin_url_for`、`_resolve_redis_url` 等既有导入路径保持不变。
 - 启动引导与调度器实现位置调整，行为不变；`app.name` 仍为 `app`。
+
+### Fixed
+
+- **向导切换数据库后的迁移引导**：第 2 步切换到全新 MySQL / PostgreSQL / openGauss 等目标库并 `create_all()` 后，按目标库状态执行 Alembic 引导（新库直接 stamp `0021`）；避免容器重启时把已建好的全量 schema 误判为旧库、从 `0001` 重新升级而失败。
+- **数据库类型标识**：KingbaseES 与达梦 DM8 标注为「信创商业」，PolarDB for PostgreSQL 标注为「信创/开源」；修正向导第 2 步的说明文案。
+- **缓存后端展示**：向导第 2 步按启动时 `INFO server` 的识别结果显示 openAMDC / Redis，不再把协议同构的 openAMDC 误标为 Redis。
 
 ### Compatibility
 

@@ -36,7 +36,7 @@ docker compose -f docker-compose.opengauss.yml --profile search up -d
 # 如需改用 Redis：追加 --profile redis 并设置 REDIS_URL=redis://redis:6379/0
 ```
 
-访问 `http://localhost:5000` 完成初始化向导。容器启动时自动执行迁移。
+访问 `http://localhost:5000` 完成初始化向导。容器启动时自动执行迁移。编排已注入 `ZHYCMS_DB_URI`，向导第 2 步会自动显示「由部署环境统一配置（openGauss）」，无需手工填写连接信息。
 
 关键环境变量：
 

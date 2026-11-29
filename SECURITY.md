@@ -107,7 +107,7 @@
 
 - **站点维度 RBAC（v3.2.3）**：角色绑定支持 `site_id`，`has_permission()` 按站点求值，站点管理员仅能在授权站点内管理账号与内容；审核员/编辑/只读查看员不再持有全局 `site:manage`，越站访问由后台站点归属守卫直接拒绝。
 - **日志可见性（v3.2.6）**：审计/登录日志仅超级管理员与站点管理员可见；站点管理员仅能查看自己被授予 `site_admin` 角色的站点，后端列表、筛选、导出、过期清理与仪表盘查询均按同一范围过滤，前端菜单同步隐藏；内容审核员、只读查看员预设角色移除 `system:audit_log`。
-- **站点级内容 API（v3.2.6）**：`api_enable` / `api_auth_mode` / `api_token` / `jwt_secret_key` / 缓存 TTL / CORS / 速率限制改为站点级配置；JWT 按当前站点密钥签发与校验，跨站 token 不通用，站点密钥更换后该站旧 token 立即失效；`api_token`、`jwt_secret_key` 仍以 Fernet 密文入库（VULN-003）。
+- **站点级内容 API（v3.2.6）**：`api_enable` / `api_auth_mode` / `api_token` / `jwt_secret_key` / 缓存 TTL / CORS / 速率限制改为站点级配置；JWT 按当前站点密钥签发与校验，跨站 token 不通用，站点密钥更换后该站旧 token 立即失效；`api_token`、`jwt_secret_key` 仍以实例级加密密钥入库（国际算法 Fernet / 国密 SM4，VULN-003）。
 - **站点级通知与编辑器（v3.2.6）**：表单通知收件人/SMTP/企业微信 Webhook 与默认编辑器按站点存储，前台表单通知只读取所属站点配置，避免跨站通知泄漏到其他站点的收件人。
 - **Redis 状态页仅超管（v3.2.6）**：`/admin/settings/redis` 对非超级管理员直接 403，侧边栏菜单项仅超管可见；Redis 连接串与运行状态不再暴露给站点管理员。
 - **后台菜单按作用域拆分（v3.2.5）**：侧边栏区分「站点设置（当前站点）」与「全局设置（全站共用）」，站点管理员不可访问的平台级入口（站点管理、插件管理、Redis 等）按权限与超管身份隐藏，减少越权尝试面。
@@ -121,6 +121,7 @@
 - **Webhook 外送防护（v3.2.12）**：订阅仅限 `site:manage` 管理且按站点隔离；接收地址在保存与每次发送前都做 SSRF 校验，默认仅 HTTPS 公网（`webhook_allow_http` / `webhook_allow_private` 默认 `off`），投递不跟随重定向。签名密钥 Fernet 加密入库、仅创建/轮换时完整显示一次，列表只显示掩码；事件载荷不含密码、密钥、完整手机号/邮箱与表单提交值。每订阅每秒 5 次限速，失败重试 2 次后终态并写审计，错误响应体仅保留前 2KB；消费方应校验 `X-ZhyCMS-Signature` 并按 `X-ZhyCMS-Delivery` 幂等（见 `docs/WEBHOOK.md`）。
 - **openGauss 驱动来源与校验（v3.3.0）**：应用只从 openGauss 官方发布地址下载驱动（`opengauss.obs.cn-south-1.myhuaweicloud.com`，7.0.0 / openEuler22.03 / x86_64），构建 `:opengauss` 镜像时可覆盖 `OPENGAUSS_PY_URL`；生产环境建议固定 URL 并自行校验下载包的 sha256 后再构建。驱动包内的 `libssl.so.3` / `libcrypto.so.3` 会覆盖系统 OpenSSL 并导致 Python `_ssl` 失效，镜像构建与文档均要求删除该两个库，仅保留 `libpq` 等依赖。项目不捆绑该驱动，默认镜像不安装。
 - **openAMDC 镜像构建来源（v3.3.0）**：`pollybird/openamdc` 由仓库 `docker/openamdc/Dockerfile` 从 AtomGit 官方仓库构建，`OPENAMDC_REF` 固定 commit `6758505d722a7efa0fd64dec5164e19885942f87`；镜像以非 root（uid 999）运行、关闭持久化、默认 `protected-mode no`，仅应在内网或受控容器网络中使用，不应直接暴露到公网；许可证（Mulan PSL v2）随镜像位于 `/usr/share/licenses/openamdc/LICENSE`。
+- **加密体系可插拔（v3.3.5）**：敏感配置、密码哈希、JWT / Webhook / 会话签名统一走 `CryptoProvider`；全新安装可选国际算法或国密（SM4 / SM3 / HMAC-SM3 / PBKDF2-SM3）。`instance/crypto_profile.json`（权限 600）与 `instance/enc_key` 共同决定国密数据解密能力，**备份必须包含 `instance/`**；存量安装不写 profile 文件，行为与 v3.3.4 一致。国密安装产生的 `gm1:` 密文旧版本无法解密，不支持直接降级。
 
 ## 安全配置基线（部署方自查）
 

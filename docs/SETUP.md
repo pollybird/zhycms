@@ -18,7 +18,7 @@ flowchart LR
 | 步骤 | 内容 | 校验 |
 | --- | --- | --- |
 | 1 环境检测 | Python、依赖、`instance/` 写权限、已安装状态 | 版本过低/目录不可写会红色提示 |
-| 2 数据库 | SQLite / MySQL / PostgreSQL / openGauss / KingbaseES / DM8 / PolarDB；缓存形态说明 | 「测试连接」AJAX + 提交时服务端复核 |
+| 2 数据库 | SQLite / MySQL / PostgreSQL / openGauss / KingbaseES / DM8 / PolarDB；缓存形态说明（按运行态识别显示 openAMDC / Redis） | 「测试连接」AJAX + 提交时服务端复核；设置 `ZHYCMS_DB_URI` 时显示「由部署环境统一配置」且不渲染连接输入框 |
 | 3 安全与管理员 | 国际算法 / 国密算法；管理员账号、昵称、密码 | 国密依赖检测；密码策略与两次一致 |
 | 4 演示数据 | 不生成 / 制造业 / 服务业 / 教育 / 餐饮 / 英文站；功能插件 | 展示数据库、算法、管理员、演示数据确认摘要 |
 

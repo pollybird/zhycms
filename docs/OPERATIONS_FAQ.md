@@ -280,6 +280,9 @@ docker compose --profile mysql down -v   # ⚠️ 清空数据卷
 **Q：升级到 v3.3.5 后需要重新安装或选择加密算法吗？**
 A：不需要。存量站点不写 `instance/crypto_profile.json`，运行时默认国际算法，密文、密码哈希、JWT / Webhook / 会话签名格式与 v3.3.4 完全一致。只有全新安装才会出现算法选择。
 
+**Q：为什么初始化向导第 2 步没有数据库输入框？**
+A：部署环境已设置 `ZHYCMS_DB_URI`（各 Docker Compose 编排会自动注入），向导显示「由部署环境统一配置（数据库类型）」，无需也无法手工填写；调整连接只需修改 `.env` 或编排中的 URI 后重启。
+
 **Q：如何确认当前加密算法？**
 ```bash
 python -c "from app.utils.crypto import current_profile; print(current_profile())"
