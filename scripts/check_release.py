@@ -2,7 +2,7 @@
 """发布一致性检查：校验版本号在各处一致。
 
 v2.6.0 新增。检查 CMS_VERSION（setting.py）、插件 manifest.json + Plugin.version、
-CHANGELOG 顶部版本号与日期、README 当前版本等是否一致。
+CHANGELOG 顶部版本号与日期、README 当前版本、SECURITY.md 支持版本表等是否一致。
 
 用法：
     python scripts/check_release.py                    # 检查所有版本号一致性
@@ -63,6 +63,13 @@ def get_readme_version():
     return m.group(1) if m else None
 
 
+def get_security_version():
+    """提取 SECURITY.md「支持的版本」表中的最新版本号。"""
+    text = _read('SECURITY.md')
+    m = re.search(r'最新版本\s*v([\d.]+)', text)
+    return m.group(1) if m else None
+
+
 def check(target_version=None):
     """执行全部检查，返回违规列表。"""
     violations = []
@@ -96,7 +103,15 @@ def check(target_version=None):
         violations.append(
             f'README.md: 当前版本 v{rd_ver} ≠ 目标 v{target_version}')
 
-    # 4. 插件 manifest 版本（仅提示，不阻断——插件版本独立）
+    # 4. SECURITY.md 支持版本表
+    sec_ver = get_security_version()
+    if sec_ver is None:
+        violations.append('SECURITY.md: 未找到「最新版本 vX.Y.Z」')
+    elif cms_ver and sec_ver != cms_ver:
+        violations.append(
+            f'SECURITY.md: 最新版本 v{sec_ver} ≠ CMS_VERSION {cms_ver}')
+
+    # 5. 插件 manifest 版本（仅提示，不阻断——插件版本独立）
     plugin_vers = get_plugin_versions()
     # 插件版本号不强制等于核心版本号，仅列出供参考
 
@@ -105,6 +120,7 @@ def check(target_version=None):
         'changelog_version': cl_ver,
         'changelog_date': cl_date,
         'readme_version': rd_ver,
+        'security_version': sec_ver,
         'plugin_versions': plugin_vers,
     }
 
@@ -126,6 +142,7 @@ if __name__ == '__main__':
     print(f"  CMS_VERSION:          {info['cms_version']}")
     print(f"  CHANGELOG 顶部版本:   {info['changelog_version']} ({info['changelog_date']})")
     print(f"  README 当前版本:      v{info['readme_version']}")
+    print(f"  SECURITY 最新版本:    v{info['security_version']}")
     print(f"  插件版本:")
     for slug, ver in info['plugin_versions'].items():
         print(f"    {slug}: {ver}")

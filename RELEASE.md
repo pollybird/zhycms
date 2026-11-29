@@ -8,6 +8,7 @@
 - [ ] `plugins/*/manifest.json` 的 `version` 与 Plugin 类 `version` 属性一致
 - [ ] `CHANGELOG.md` 顶部 `## [X.Y.Z] - YYYY-MM-DD` 且日期 ≤ 今天
 - [ ] `README.md` 含 `当前版本：vX.Y.Z`
+- [ ] `SECURITY.md`「支持的版本」表含 `最新版本 vX.Y.Z`（与 `CMS_VERSION` 一致）
 - [ ] 执行 `python scripts/check_release.py --version vX.Y.Z` 全绿
 
 ## 二、迁移检查
