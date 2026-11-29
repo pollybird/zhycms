@@ -518,7 +518,15 @@ def _phase_database(state):
             'database': database.get('database'), 'user': database.get('user'),
         })
         switch_engine(current_app, db, uri)
+        # 与 create_app 启动流程一致：先建表，再按目标库状态 stamp/upgrade。
+        # 新库（无 users 表）建表后 stamp 最新版本，避免下次重启把已建好的
+        # 全量 schema 当作旧库从 baseline 重新升级而失败。
+        from sqlalchemy import inspect as _sqla_inspect
+        from ..startup.alembic import _alembic_bootstrap
+        pre_exist = _sqla_inspect(db.engine).has_table('users')
         db.create_all()
+        _alembic_bootstrap(current_app._get_current_object(),
+                           _pre_create_tables_exist=pre_exist)
     except Exception as e:
         clear_db_config()
         try:
