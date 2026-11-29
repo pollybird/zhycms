@@ -213,3 +213,34 @@ def db_session(app):
     with app.app_context():
         yield db.session
         db.session.rollback()
+
+
+@pytest.fixture
+def setup_harness(app, monkeypatch, tmp_path):
+    """v3.3.5 初始化向导测试脚手架：隔离状态文件并替换外部副作用。
+
+    返回 ``{'saved': {...}, 'module': app.admin.setup}``；
+    数据库配置在 install 阶段通过被替换的 ``save_db_config`` 记录到 saved。
+    """
+    import app.admin.setup as setup_mod
+
+    saved = {}
+    monkeypatch.setattr(setup_mod, '_INSTANCE_DIR', str(tmp_path))
+    monkeypatch.setattr(setup_mod, '_STATE_PATH', str(tmp_path / '.setup_state.json'))
+    monkeypatch.setattr(setup_mod, '_INSTALLED_MARKER', str(tmp_path / '.installed'))
+    monkeypatch.setattr(setup_mod, '_is_initialized', lambda: False)
+    monkeypatch.setattr(setup_mod, '_db_managed_by_env', lambda: False)
+    monkeypatch.setattr(setup_mod, 'test_connection', lambda uri: (True, '连接成功'))
+    monkeypatch.setattr(
+        setup_mod, 'save_db_config',
+        lambda db_type, uri, meta=None: saved.update(
+            db_type=db_type, uri=uri, meta=meta))
+    monkeypatch.setattr(setup_mod, 'switch_engine', lambda *a, **kw: None)
+    monkeypatch.setattr(setup_mod, 'init_default_settings', lambda: None)
+    monkeypatch.setattr(setup_mod, '_phase_crypto', lambda state: 'crypto')
+    monkeypatch.setattr(setup_mod, '_phase_settings', lambda state: 'settings')
+    monkeypatch.setattr(setup_mod, '_phase_demo', lambda state: 'demo')
+    monkeypatch.setattr(
+        setup_mod, 'create_admin',
+        lambda username, password, nickname=None: object())
+    return {'saved': saved, 'module': setup_mod}

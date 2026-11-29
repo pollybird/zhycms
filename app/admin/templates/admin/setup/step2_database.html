@@ -1,0 +1,85 @@
+{% extends 'admin/setup/base.html' %}
+{% block step_content %}
+<h5 class="mb-3"><i class="fas fa-database"></i> {{ _('数据库与缓存') }}</h5>
+
+{% if db_managed %}
+<div class="alert alert-info">
+  <i class="fas fa-database"></i>
+  {{ _('数据库连接已由部署环境统一配置（%(dbtype)s），无需在此填写。', dbtype=db_current_label) }}
+</div>
+<form method="post" action="{{ url_for('setup.save_step', step=2) }}">
+  <input type="hidden" name="db_type" value="{{ db_current_backend }}">
+  <div class="form-group">
+    <label><strong>{{ _('缓存') }}</strong></label>
+    <div class="text-muted">{{ cache_summary }}</div>
+  </div>
+  <div class="text-right">
+    <button type="submit" class="btn btn-primary">{{ _('下一步') }} <i class="fas fa-arrow-right"></i></button>
+  </div>
+</form>
+{% else %}
+<form method="post" action="{{ url_for('setup.save_step', step=2) }}" id="db-form">
+  <div class="form-group">
+    <label><strong>{{ _('数据库类型') }}</strong></label>
+    <small class="text-muted d-block mb-2">
+      {{ _('生产环境请选择 MySQL 5.7+ / PostgreSQL 12+ / openGauss / KingbaseES / 达梦 DM8 / PolarDB；SQLite 仅适用于开发测试。') }}
+    </small>
+    {% for t in db_types %}
+    <label class="db-card d-block mb-2" for="db_{{ t }}">
+      <input type="radio" id="db_{{ t }}" name="db_type" value="{{ t }}"
+             {{ 'checked' if (db.db_type or 'sqlite') == t else '' }}>
+      <strong>{{ db_labels[t] }}</strong>
+      {% if t == 'opengauss' %}<span class="badge badge-success">{{ _('信创推荐') }}</span>{% endif %}
+      {% if t in ('kingbase', 'dm', 'polardb_pg') %}<span class="badge badge-success">{{ _('信创/开源') }}</span>{% endif %}
+      {% if t in ('mysql', 'postgresql') %}<span class="badge badge-success">{{ _('生产推荐') }}</span>{% endif %}
+      {% if t == 'sqlite' %}<span class="badge badge-secondary">{{ _('仅开发/测试') }}</span>{% endif %}
+    </label>
+    {% endfor %}
+  </div>
+
+  <div id="db-conn-fields" style="display:none;">
+    <div class="form-row">
+      <div class="col-8">
+        <label>{{ _('主机') }} <span class="text-danger">*</span></label>
+        <input type="text" name="db_host" class="form-control" placeholder="127.0.0.1" value="{{ db.host or '' }}">
+      </div>
+      <div class="col-4">
+        <label>{{ _('端口') }}</label>
+        <input type="text" name="db_port" class="form-control" value="{{ db.port or '' }}">
+      </div>
+    </div>
+    <div class="form-group mt-2">
+      <label>{{ _('数据库名') }} <span class="text-danger">*</span></label>
+      <input type="text" name="db_name" class="form-control" placeholder="{{ _('需提前创建') }}" value="{{ db.database or '' }}">
+      <small class="text-muted">{{ _('达梦 DM8 中「数据库名」对应 Schema，通常与用户名同名。') }}</small>
+    </div>
+    <div class="form-row">
+      <div class="col-6">
+        <label>{{ _('用户名') }} <span class="text-danger">*</span></label>
+        <input type="text" name="db_user" class="form-control" value="{{ db.user or '' }}">
+      </div>
+      <div class="col-6">
+        <label>{{ _('密码') }}</label>
+        <input type="password" name="db_password" class="form-control" autocomplete="new-password">
+      </div>
+    </div>
+    <button type="button" class="btn btn-outline-info btn-sm mt-2" id="db-test-btn">
+      <i class="fas fa-plug"></i> {{ _('测试连接') }}
+    </button>
+    <span id="db-test-result" class="ml-2 small"></span>
+  </div>
+
+  <hr>
+  <div class="form-group">
+    <label><strong>{{ _('缓存') }}</strong></label>
+    <div class="text-muted">{{ cache_summary }}</div>
+    <small class="text-muted">{{ _('如需 Redis，请设置环境变量 REDIS_URL 后重启；可安装完成后再配置。') }}</small>
+  </div>
+
+  <div class="d-flex justify-content-between">
+    <a href="{{ url_for('setup.step', step=1) }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left"></i> {{ _('上一步') }}</a>
+    <button type="submit" class="btn btn-primary">{{ _('下一步') }} <i class="fas fa-arrow-right"></i></button>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

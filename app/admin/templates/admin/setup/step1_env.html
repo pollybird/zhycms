@@ -1,0 +1,44 @@
+{% extends 'admin/setup/base.html' %}
+{% block step_content %}
+<h5 class="mb-3"><i class="fas fa-desktop"></i> {{ _('环境检测') }}</h5>
+<table class="table table-sm">
+  <tbody>
+    <tr>
+      <td>{{ _('Python 版本') }}</td>
+      <td>{{ env.python_version }}
+        <span class="badge badge-{{ 'success' if env.python_ok else 'danger' }}">
+          {{ 'OK' if env.python_ok else _('版本过低') }}
+        </span>
+      </td>
+    </tr>
+    <tr>
+      <td>{{ _('instance 目录') }}</td>
+      <td><code>{{ env.instance_dir }}</code>
+        <span class="badge badge-{{ 'success' if env.instance_writable else 'danger' }}">
+          {{ _('可写') if env.instance_writable else _('不可写') }}
+        </span>
+      </td>
+    </tr>
+    {% for name, ok, required in env.deps %}
+    <tr>
+      <td>{{ name }}</td>
+      <td>
+        <span class="badge badge-{{ 'success' if ok else ('warning' if not required else 'danger') }}">
+          {{ _('已安装') if ok else (_('未安装（可选）') if not required else _('未安装')) }}
+        </span>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<div class="alert alert-{{ 'warning' if env.installed else 'info' }}">
+  <i class="fas fa-info-circle"></i>
+  {{ _('系统尚未初始化，将引导你完成数据库、加密算法、管理员与演示数据配置。') if not env.installed else _('检测到系统可能已初始化。') }}
+</div>
+<form method="post" action="{{ url_for('setup.save_step', step=1) }}">
+  <div class="d-flex justify-content-between">
+    <a href="{{ url_for('setup.step', step=1) }}" class="btn btn-outline-secondary"><i class="fas fa-sync"></i> {{ _('重新检测') }}</a>
+    <button type="submit" class="btn btn-primary">{{ _('下一步') }} <i class="fas fa-arrow-right"></i></button>
+  </div>
+</form>
+{% endblock %}

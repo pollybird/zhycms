@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <script src="{{ url_for('static', filename='js/csrf.js') }}"></script>
+  <title>{{ _('系统初始化') }} - ZHYCMS</title>
+  <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='img/favicon.ico') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/adminlte/3.2.0/css/adminlte.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome/5.15.4/css/all.min.css') }}">
+  <style>
+    body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+    body.login-page { display: block; min-height: 100vh; height: auto; overflow-y: auto; padding: 32px 15px; }
+    .setup-box { width: 720px; max-width: 100%; margin: 0 auto; }
+    .setup-card-body { border-radius: 4px; }
+    .setup-steps { display: flex; justify-content: space-between; margin: 4px 0 20px; }
+    .setup-step { flex: 1; text-align: center; font-size: 12px; color: #868e96; position: relative; }
+    .setup-step .dot {
+      display: block; width: 30px; height: 30px; line-height: 30px; margin: 0 auto 4px;
+      border-radius: 50%; background: #dee2e6; color: #495057; font-weight: bold;
+    }
+    .setup-step.active .dot { background: #007bff; color: #fff; }
+    .setup-step.done .dot { background: #28a745; color: #fff; }
+    .setup-step.active { color: #007bff; font-weight: bold; }
+    .db-card, .crypto-card { border: 1px solid #dee2e6; border-radius: 6px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; }
+    .db-card:hover, .crypto-card:hover { border-color: #007bff; }
+    .crypto-card input, .db-card input { margin-right: 6px; }
+    .summary-table td { padding: 4px 8px; }
+  </style>
+</head>
+<body class="hold-transition login-page">
+<div class="setup-box">
+  {% set _locales = available_locales() %}
+  {% if _locales %}
+  <div class="text-right mb-2">
+    {% for loc in _locales %}
+    <a href="?lang={{ loc.code }}" class="btn btn-sm {{ 'btn-primary' if loc.active else 'btn-light' }}"><i class="fas fa-language"></i> {{ loc.label }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="setup-logo text-center mb-3">
+    <a href="#"><b>{{ _('钟毓企业网站CMS') }}</b></a>
+  </div>
+
+  <div class="card">
+    <div class="card-body setup-card-body">
+      <div class="setup-steps">
+        {% for n, label in [(1, _('环境检测')), (2, _('数据库')), (3, _('安全与管理员')), (4, _('演示数据'))] %}
+        <div class="setup-step {{ 'active' if current == n else ('done' if current > n else '') }}">
+          <span class="dot">{% if current > n %}<i class="fas fa-check"></i>{% else %}{{ n }}{% endif %}</span>
+          {{ label }}
+        </div>
+        {% endfor %}
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, msg in messages %}
+            <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible">
+              <button type="button" class="close" data-dismiss="alert">&times;</button>
+              {{ msg }}
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+      {% if install_error %}
+      <div class="alert alert-danger"><i class="fas fa-exclamation-triangle"></i> {{ install_error }}</div>
+      {% endif %}
+
+      {% block step_content %}{% endblock %}
+
+      <p class="mt-3 mb-0 text-muted text-center" style="font-size:12px;">
+        {{ _('钟毓企业网站CMS · 版权所有：泰州姜堰钟毓信息技术有限公司') }}
+      </p>
+    </div>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='vendor/jquery/3.6.4/jquery.min.js') }}"></script>
+<script src="{{ url_for('static', filename='admin/js/setup.js') }}"></script>
+</body>
+</html>

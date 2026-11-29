@@ -1,0 +1,68 @@
+{% extends 'admin/setup/base.html' %}
+{% block step_content %}
+<h5 class="mb-3"><i class="fas fa-layer-group"></i> {{ _('演示数据与插件') }}</h5>
+
+<form method="post" action="{{ url_for('setup.install') }}" autocomplete="off">
+  <div class="form-group">
+    <label><strong>{{ _('演示数据') }}</strong></label>
+    <small class="text-muted d-block mb-2">{{ _('所有公司名称均为虚构，仅供参考。') }}</small>
+    {% for value, label in [
+        ('none', _('不生成演示数据')),
+        ('manufacturing', _('制造业演示数据')),
+        ('service', _('服务业演示数据')),
+        ('education', _('教育行业演示数据')),
+        ('catering', _('餐饮行业演示数据')),
+        ('manufacturing_en', _('Manufacturing Demo (EN)')),
+        ('default_en', _('English Default Theme (No Demo Data)')),
+    ] %}
+    <label class="db-card d-block mb-2" for="demo_{{ value }}">
+      <input type="radio" id="demo_{{ value }}" name="demo_type" value="{{ value }}"
+             {{ 'checked' if demo_type == value else '' }}>
+      {{ label }}
+    </label>
+    {% endfor %}
+  </div>
+
+  <hr>
+  <div class="form-group">
+    <label><strong>{{ _('功能插件') }}</strong></label>
+    <small class="text-muted d-block mb-2">
+      {{ _('选择行业演示数据时，轮播图、友情链接（制造业另含产品展示）会自动启用。') }}
+    </small>
+    {% for slug, label in [
+        ('banner', _('轮播图')),
+        ('product', _('产品展示')),
+        ('friend_link', _('友情链接')),
+    ] %}
+    <label class="db-card d-block mb-2" for="plug_{{ slug }}">
+      <input type="checkbox" id="plug_{{ slug }}" name="plugins" value="{{ slug }}"
+             {{ 'checked' if slug in plugins else '' }}>
+      {{ label }}
+    </label>
+    {% endfor %}
+  </div>
+
+  <hr>
+  <div class="form-group">
+    <label><strong>{{ _('配置确认') }}</strong></label>
+    <table class="table table-sm summary-table mb-0">
+      <tbody>
+        <tr><td class="text-muted">{{ _('数据库') }}</td><td>{{ summary.database }}{% if summary.host and summary.host != '-' %}（{{ summary.host }} / {{ summary.database_name }} / {{ summary.user }}）{% endif %}</td></tr>
+        <tr><td class="text-muted">{{ _('加密算法') }}</td><td>{{ _('国密算法') if summary.crypto_profile == 'gm' else _('国际算法') }}</td></tr>
+        <tr><td class="text-muted">{{ _('管理员') }}</td><td>{{ summary.admin }}</td></tr>
+        <tr><td class="text-muted">{{ _('演示数据') }}</td><td>{{ summary.demo_type }}</td></tr>
+        <tr><td class="text-muted">{{ _('插件') }}</td><td>{{ summary.plugins | join(', ') if summary.plugins else '-' }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="alert alert-warning">
+    <i class="fas fa-lock"></i> {{ _('点击「开始安装」后将写入加密配置、数据库配置与初始管理员，加密算法安装后不可更改。') }}
+  </div>
+
+  <div class="d-flex justify-content-between">
+    <a href="{{ url_for('setup.step', step=3) }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left"></i> {{ _('上一步') }}</a>
+    <button type="submit" class="btn btn-primary" id="install-btn"><i class="fas fa-check"></i> {{ _('开始安装') }}</button>
+  </div>
+</form>
+{% endblock %}

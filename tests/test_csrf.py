@@ -113,7 +113,7 @@ class TestCSRF:
 
     def test_setup_page_contains_csrf_meta(self):
         """初始化页同为独立模板，模板必须包含 csrf meta 与脚本。"""
-        html = open('app/admin/templates/admin/setup.html',
+        html = open('app/admin/templates/admin/setup/base.html',
                     encoding='utf-8').read()
         assert 'csrf-token' in html and 'js/csrf.js' in html
 

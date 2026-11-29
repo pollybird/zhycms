@@ -477,11 +477,12 @@ def create_app(config_name=None):
         from sqlalchemy.exc import SQLAlchemyError
 
         # 允许访问静态资源、初始化路由与站点根文件（favicon/robots/sitemap）
-        if request.endpoint in (
-            'admin_auth.setup', 'admin_auth.captcha', 'static',
+        endpoint = request.endpoint or ''
+        if endpoint in (
+            'admin_auth.captcha', 'static',
             'frontend.favicon', 'frontend.robots', 'frontend.sitemap',
             'frontend.captcha', 'frontend.healthz',
-        ):
+        ) or endpoint.startswith('setup.'):
             return
 
         try:
@@ -490,7 +491,7 @@ def create_app(config_name=None):
             initialized = False
 
         if not initialized:
-            return redirect(url_for('admin_auth.setup'))
+            return redirect(url_for('setup.index'))
 
     # 后台请求路径分发：兼容修改后即时生效（若启动时 prefix=A，用户改为 prefix=B，补充 B 前缀的所有 rule）
     @app.before_request

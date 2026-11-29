@@ -17,6 +17,7 @@ def register_blueprints(app):
     """
     # ---- 核心蓝图 ----
     from .admin import admin_bp, admin_auth_bp
+    from .admin.setup import setup_bp
     from .frontend import frontend_bp
     from .utils.admin_prefix import get_admin_url_prefix
 
@@ -31,6 +32,8 @@ def register_blueprints(app):
 
     # ---- 注册蓝图 ----
     admin_prefix = get_admin_url_prefix()
+    # v3.3.5：初始化向导为根路径（未安装阶段使用，不随后台前缀变化）
+    app.register_blueprint(setup_bp)
     app.register_blueprint(admin_auth_bp, url_prefix=admin_prefix)
     app.register_blueprint(admin_bp, url_prefix=admin_prefix)
     app.register_blueprint(frontend_bp)

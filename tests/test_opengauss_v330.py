@@ -333,30 +333,9 @@ def test_healthz_detail_reports_db_dialect(client):
     assert json.loads(resp.get_data(as_text=True))['db_dialect'] == 'sqlite'
 
 
-def test_setup_accepts_opengauss(app, client, monkeypatch):
-    from app.admin import auth as admin_auth
-
-    saved = {}
-
-    monkeypatch.setattr(admin_auth, '_is_initialized', lambda: False)
-    monkeypatch.setattr(admin_auth, '_db_managed_by_env', lambda: False)
-    monkeypatch.setattr(admin_auth, 'test_connection', lambda uri: (True, '连接成功'))
-    monkeypatch.setattr(
-        admin_auth, 'save_db_config',
-        lambda db_type, uri, meta=None: saved.update(
-            db_type=db_type, uri=uri, meta=meta))
-    monkeypatch.setattr(admin_auth, 'switch_engine', lambda *a, **kw: None)
-    monkeypatch.setattr(admin_auth, 'init_default_settings', lambda: None)
-    monkeypatch.setattr(
-        admin_auth, 'create_admin',
-        lambda username, password, nickname=None: types.SimpleNamespace(id=1))
-
-    resp = client.post('/admin/setup', data={
-        'username': 'ogadmin',
-        'nickname': 'openGauss Admin',
-        'password': 'Abcdef123456!',
-        'password_confirm': 'Abcdef123456!',
-        'demo_type': 'none',
+def test_setup_accepts_opengauss(app, client, setup_harness):
+    assert client.post('/setup/step/1').status_code == 302
+    resp = client.post('/setup/step/2', data={
         'db_type': 'opengauss',
         'db_host': '127.0.0.1',
         'db_port': '15432',
@@ -364,15 +343,25 @@ def test_setup_accepts_opengauss(app, client, monkeypatch):
         'db_user': 'gaussdb',
         'db_password': 'Zhycms@12345',
     })
+    assert resp.status_code == 302 and '/setup/step/3' in resp.headers['Location']
 
-    assert resp.status_code == 302
+    assert client.post('/setup/step/3', data={
+        'username': 'ogadmin',
+        'nickname': 'openGauss Admin',
+        'password': 'Abcdef123456!',
+        'password_confirm': 'Abcdef123456!',
+        'crypto_profile': 'intl',
+    }).status_code == 302
+    assert client.post('/setup/install', data={'demo_type': 'none'}).status_code == 302
+
+    saved = setup_harness['saved']
     assert saved['db_type'] == 'opengauss'
     assert saved['uri'].startswith('opengauss+psycopg2://')
     assert saved['meta']['port'] == 15432
 
 
 def test_current_db_label_opengauss(app):
-    from app.admin.auth import _current_db_label
+    from app.admin.setup import _current_db_label
 
     original = app.config['SQLALCHEMY_DATABASE_URI']
     with app.app_context():
