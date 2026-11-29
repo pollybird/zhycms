@@ -172,6 +172,10 @@ def _env_report():
 
 def _cache_summary():
     if current_app.config.get('SESSION_TYPE') == 'redis':
+        # 启动时已通过 INFO server 识别后端（openAMDC / Redis），此处直接按
+        # 识别结果展示，避免把协议同构的 openAMDC 误标为 Redis。
+        if current_app.config.get('ZHYCMS_REDIS_FLAVOR') == 'openamdc':
+            return _gettext('openAMDC（环境变量 REDIS_URL 已启用）')
         return _gettext('Redis（环境变量 REDIS_URL 已启用）')
     return _gettext('内置缓存（SimpleCache + Cookie Session）')
 
