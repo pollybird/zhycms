@@ -273,4 +273,32 @@ docker compose --profile mysql ps
 docker compose --profile mysql down -v   # ⚠️ 清空数据卷
 ```
 
+---
+
+## 13. 国密与初始化向导
+
+**Q：升级到 v3.3.5 后需要重新安装或选择加密算法吗？**
+A：不需要。存量站点不写 `instance/crypto_profile.json`，运行时默认国际算法，密文、密码哈希、JWT / Webhook / 会话签名格式与 v3.3.4 完全一致。只有全新安装才会出现算法选择。
+
+**Q：如何确认当前加密算法？**
+```bash
+python -c "from app.utils.crypto import current_profile; print(current_profile())"
+```
+后台「全局设置」也会展示 `crypto_profile` 只读项。
+
+**Q：启动或后台提示「加密不可用」？**
+A：当前 profile 为 `gm` 且缺少 `gmssl`（或 OpenSSL 无 SM3）。执行 `pip install -r requirements.txt` 后重启；国际算法站点不受影响。
+
+**Q：访问 `/setup` 直接跳登录，进不了向导？**
+A：说明站点已初始化（存在管理员或 `instance/.installed`），这是预期行为。需要重装请先备份并清理数据库与 `instance/`。
+
+**Q：国密站点恢复备份后密文无法解密？**
+A：备份必须同时包含 `instance/crypto_profile.json` 与 `instance/enc_key`。只恢复数据库会丢失 profile/密钥，导致 `gm1:` 密文无法解密。
+
+**Q：日志出现「库内存在 `gm1:` 密文但 profile=intl」告警？**
+A：通常是 profile 文件丢失，或被环境变量 `ZHYCMS_CRYPTO_PROFILE` 覆盖为 `intl`。恢复 `instance/crypto_profile.json` 并确认环境变量一致。
+
+**Q：向导安装失败后再次点击「开始安装」会重复建管理员/演示数据吗？**
+A：不会。管理员已存在会跳过；演示数据生成会先清理再重建。已成功的阶段保留，重复提交安装是幂等的。
+
 > 提交 issue/求助时请附：版本号（后台首页可见）、启动日志最后 50 行、复现步骤。

@@ -11,7 +11,7 @@
   <a href="https://github.com/pollybird/zhycms/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/pollybird/zhycms?style=flat-square&logo=github&label=star"></a>
 </p>
 
-**当前版本：v3.3.4**（缺陷修复与站群增强：修复文章保存时全量清缓存导致的 120s 超时、子域标签重复误报；新增 **单站点多独立域名**（如 example.com + example.com.cn）。数据库迁移 `0021`，无新增 Python 依赖，详见 [CHANGELOG](CHANGELOG.md)、[UPGRADE](UPGRADE.md)、[站群设计](docs/SITE_GROUP.md) 与 [多站点部署](docs/DEPLOY_MULTI_SITE.md)）
+**当前版本：v3.3.5**（国密支持与架构治理：敏感配置/密码哈希/Webhook 与 JWT 支持 **SM4 + SM3**，安装时可选国际算法或国密算法；拆分 `app/__init__.py` 与 `bootstrap.py` 热点文件；初始化向导重构为 4 步；新增架构/数据库/加密/安装文档与自动校验脚本。无数据库迁移（仍为 `0021`），新增依赖 `gmssl`，详见 [CHANGELOG](CHANGELOG.md)、[UPGRADE](UPGRADE.md)、[架构总览](docs/ARCHITECTURE.md) 与 [加密体系](docs/CRYPTO.md)）
 
 > **授权声明（人大金仓 KingbaseES / 达梦 DM8）**：本项目**仅实现对上述数据库的适配支持**。
 > KingbaseES 与达梦 DM8 均为商业软件，其安装包、客户端工具与授权文件（license）
@@ -372,7 +372,7 @@ python run.py
 
 ### Docker 部署
 
-官方镜像已发布到 **Docker Hub**（`pollybird/zhycms`）、**GitHub Container Registry**（`ghcr.io/pollybird/zhycms`）和 **阿里云 ACR**（`crpi-9u7ztjb0thx22k1a.cn-hangzhou.personal.cr.aliyuncs.com/pollybird/zhycms`），当前版本 **v3.3.4**，全部提供 x86_64 / aarch64 多架构，开箱即用，无需本地构建：
+官方镜像已发布到 **Docker Hub**（`pollybird/zhycms`）、**GitHub Container Registry**（`ghcr.io/pollybird/zhycms`）和 **阿里云 ACR**（`crpi-9u7ztjb0thx22k1a.cn-hangzhou.personal.cr.aliyuncs.com/pollybird/zhycms`），当前版本 **v3.3.5**，全部提供 x86_64 / aarch64 多架构，开箱即用，无需本地构建：
 
 ```bash
 # 1. 配置环境变量
@@ -389,11 +389,11 @@ docker compose -f docker-compose.postgresql.yml up -d
 ```
 
 > 也可直接拉取镜像：
-> - Docker Hub：`docker pull pollybird/zhycms:mysql`（或 `:postgresql` / `:latest` / `:v3.3.4` / `:opengauss` / `:polardb`）
-> - GitHub GHCR：`docker pull ghcr.io/pollybird/zhycms:mysql`（或 `:postgresql` / `:latest` / `:v3.3.4` / `:opengauss` / `:polardb`）
-> - 阿里云 ACR（国内推荐，速度快）：`docker pull crpi-9u7ztjb0thx22k1a.cn-hangzhou.personal.cr.aliyuncs.com/pollybird/zhycms:mysql`（或 `:postgresql` / `:latest` / `:v3.3.4` / `:opengauss` / `:polardb`）
+> - Docker Hub：`docker pull pollybird/zhycms:mysql`（或 `:postgresql` / `:latest` / `:v3.3.5` / `:opengauss` / `:polardb`）
+> - GitHub GHCR：`docker pull ghcr.io/pollybird/zhycms:mysql`（或 `:postgresql` / `:latest` / `:v3.3.5` / `:opengauss` / `:polardb`）
+> - 阿里云 ACR（国内推荐，速度快）：`docker pull crpi-9u7ztjb0thx22k1a.cn-hangzhou.personal.cr.aliyuncs.com/pollybird/zhycms:mysql`（或 `:postgresql` / `:latest` / `:v3.3.5` / `:opengauss` / `:polardb`）
 >
-> 四个 tag（`mysql` / `postgresql` / `latest` / `v3.3.4`）指向同一多架构镜像（x86_64 / aarch64），内置 MySQL / PostgreSQL 驱动，通过 `ZHYCMS_DB_URI` 切换数据库。GHCR 镜像默认与 GitHub 账号关联，如需匿名拉取请到 GitHub Packages 页面将可见性改为 Public。
+> 四个 tag（`mysql` / `postgresql` / `latest` / `v3.3.5`）指向同一多架构镜像（x86_64 / aarch64），内置 MySQL / PostgreSQL 驱动，通过 `ZHYCMS_DB_URI` 切换数据库。GHCR 镜像默认与 GitHub 账号关联，如需匿名拉取请到 GitHub Packages 页面将可见性改为 Public。
 
 #### 信创部署（openGauss + openAMDC）
 
@@ -622,6 +622,10 @@ zhycms/
 
 | 文档 | 内容 |
 | --- | --- |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 架构总览：分层结构、模块依赖图（脚本生成可校验）、启动/请求生命周期、扩展点与二次开发路径 |
+| [docs/DATABASE.md](docs/DATABASE.md) | 数据库设计：核心表分组、ER 图（脚本生成可校验）、`site_id` 站群隔离规则、迁移版本对照与备份 |
+| [docs/CRYPTO.md](docs/CRYPTO.md) | 加密体系：国际算法/国密算法矩阵、密文格式与兼容读取、密钥与 profile 管理、备份恢复与降级说明 |
+| [docs/SETUP.md](docs/SETUP.md) | 初始化向导：4 步流程、接口与限流、状态文件、安装阶段与幂等重试、环境变量与故障处理 |
 | [docs/PAGE_BUILDER.md](docs/PAGE_BUILDER.md) | 页面构建器手册：用户指南、组件开发 API、默认布局三层解析与插件贡献片段约定 |
 | [docs/PLUGIN_DEV.md](docs/PLUGIN_DEV.md) | 插件开发手册：目录结构、manifest.json 字段、PluginBase API、钩子与数据模型规范，含可直接复制的最小示例插件 |
 | [docs/THEME_TEMPLATE_API.md](docs/THEME_TEMPLATE_API.md) | 主题模板开发 API：模板继承链、全局变量、Jinja 过滤器与函数、页面上下文 |

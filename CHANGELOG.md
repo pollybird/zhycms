@@ -7,6 +7,32 @@
 
 > **许可证说明**：自 v3.2.7 起，本项目许可证由 Apache License 2.0 变更为木兰宽松许可证第2版（Mulan PSL v2），全文见 [LICENSE](./LICENSE)；v3.2.6 及之前版本仍按 Apache License 2.0 提供，全文见 [LICENSE-APACHE-2.0](./LICENSE-APACHE-2.0)。
 
+## [3.3.5] - 2026-11-29
+
+**国密支持与架构治理版**：加密体系支持国密（SM4 / SM3），安装时可选择「国际算法 / 国密算法」；拆分 `app/__init__.py` 与 `app/utils/bootstrap.py` 热点文件；初始化向导重构为 4 步；新增架构、数据库、加密、安装文档与自动校验脚本。**无数据库迁移（仍为 `0021`）**；`requirements.txt` 新增 `gmssl==3.2.2`。
+
+### Added
+
+- **国密算法支持**：新增 `app/utils/crypto/` Provider 体系，支持 SM4-CBC + HMAC-SM3 对称加密、SM3 摘要/HMAC、PBKDF2-SM3 密码哈希，以及国密下的 JWT / 会话签名与 Webhook 签名。安装向导第 3 步可选择国际算法或国密算法，选择写入 `instance/crypto_profile.json`（权限 600）与 `settings.crypto_profile`，安装后不可更改。
+- **初始化向导重构**：由单页长表单改为 4 步服务端向导（环境检测 → 数据库 → 安全与管理员 → 演示数据），新增数据库连接测试 AJAX、步骤越级守卫、安装结果页与失败重试；向导状态保存在 `instance/.setup_state.json`（权限 600），完成写 `instance/.installed`。新增 `tests/test_setup_wizard.py`。
+- **架构文档**：新增 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)（分层、模块依赖图、启动/请求生命周期、扩展点）、[docs/DATABASE.md](docs/DATABASE.md)（表分组、ER 图、`site_id` 隔离）、[docs/CRYPTO.md](docs/CRYPTO.md)（算法矩阵、密文格式、密钥/profile 与备份）、[docs/SETUP.md](docs/SETUP.md)（向导步骤、接口、环境变量与排障）。
+- **文档自动校验**：新增 `scripts/generate_module_graph.py` 与 `scripts/generate_er_diagram.py`（均支持 `--check`），以及 `tests/test_docs_scripts.py`，文档图与代码不同步时 CI 失败。
+
+### Changed
+
+- **热点文件拆分**：`app/__init__.py` 由 1300+ 行收敛为兼容导出（≤20 行），实现迁至 `app/factory.py`、`app/core/{flask_ext,admin_urls,csp}.py`、`app/startup/{alembic,scheduler,runtime}.py`；`app/utils/bootstrap.py` 拆为包（`settings.py`、`admin_user.py`、`demo/*`），单文件 ≤400 行。`from app import create_app`、`from app.utils.bootstrap import ...`、`admin_url_for`、`_resolve_redis_url` 等既有导入路径保持不变。
+- 启动引导与调度器实现位置调整，行为不变；`app.name` 仍为 `app`。
+
+### Compatibility
+
+- **旧部署零改动**：未选择国密的存量安装不写 `crypto_profile.json`，默认 `intl`，密文、密码哈希、JWT / Webhook / 会话签名格式与 v3.3.4 逐字节一致，可平滑回退；无需重装或迁移。
+- **国密安装**：`gm1:` 开头的密文旧版本无法解密，不支持直接降级；备份必须包含 `instance/crypto_profile.json` 与 `instance/enc_key`。
+- 非安全用途摘要（缓存键、上传去重、ETag）保持 SHA-256，避免缓存失效与外部契约破坏。
+
+### Upgrade
+
+- 覆盖代码 + 安装依赖 `gmssl==3.2.2` + 重启即可；**无数据库迁移**。已安装站点访问 `/setup` 会自动跳转登录，不会进入向导。
+
 ## [3.3.4] - 2026-11-28
 
 **缺陷修复与站群增强版**：修复文章保存超时与子域标签重复误报，新增单站点多独立域名。数据库迁移 `0020 → 0021`，`requirements.txt` 无新增依赖。
