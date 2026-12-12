@@ -341,36 +341,56 @@ def _build_nav():
     return tree
 
 
+def _seo_text(*values):
+    """取第一个非空文本值；``None`` / 空白一律归一为空串。
+
+    v3.3.6：``seo`` 上下文此前可能带 Python ``None``（站点列为 NULL、旧数据、
+    或自定义主题自建的上下文），模板 ``{{ seo.keywords }}`` 会把它渲染成字面量
+    "None"，最终产出 ``<meta name="keywords" content="None">``。在上下文层
+    就保证只出字符串，任何主题都不必再写 ``|default``。
+    """
+    for value in values:
+        if value is None:
+            continue
+        text = value if isinstance(value, str) else str(value)
+        if text.strip():
+            return text
+    return ''
+
+
 def _seo(column=None, article=None):
     """获取页面 SEO 信息（v2.5.0：按当前 locale 取翻译，无翻译回退主表字段）。
 
     v3.2.1 站群：基线为「站点 SEO 优先，空值回退全局设置」；
     文章/栏目自身 SEO 仍优先于站点基线。
+    v3.3.6：三个字段固定返回字符串，空值一律为 ``''``，不再透出 ``None``。
     """
     from ..utils.i18n_content import t_field
     s = Setting.get_dict()
     site = current_site()
     base = {
-        'title': (site.seo_title if site is not None and site.seo_title
-                  else s.get('seo_title', '')),
-        'keywords': (site.seo_keywords if site is not None and site.seo_keywords
-                     else s.get('seo_keywords', '')),
-        'description': (site.seo_description if site is not None and site.seo_description
-                        else s.get('seo_description', '')),
+        'title': _seo_text(site.seo_title if site is not None else None,
+                           s.get('seo_title')),
+        'keywords': _seo_text(site.seo_keywords if site is not None else None,
+                              s.get('seo_keywords')),
+        'description': _seo_text(site.seo_description if site is not None else None,
+                                 s.get('seo_description')),
     }
     if article:
         return {
-            'title': t_field(article, 'seo_title') or t_field(article, 'title') or base['title'],
-            'keywords': t_field(article, 'seo_keywords') or base['keywords'],
-            'description': (t_field(article, 'seo_description')
-                            or t_field(article, 'summary') or base['description']),
+            'title': _seo_text(t_field(article, 'seo_title'),
+                               t_field(article, 'title'), base['title']),
+            'keywords': _seo_text(t_field(article, 'seo_keywords'), base['keywords']),
+            'description': _seo_text(t_field(article, 'seo_description'),
+                                     t_field(article, 'summary'), base['description']),
         }
     if column:
         return {
-            'title': t_field(column, 'seo_title') or t_field(column, 'name') or base['title'],
-            'keywords': t_field(column, 'seo_keywords') or base['keywords'],
-            'description': (t_field(column, 'seo_description')
-                            or t_field(column, 'summary') or base['description']),
+            'title': _seo_text(t_field(column, 'seo_title'),
+                               t_field(column, 'name'), base['title']),
+            'keywords': _seo_text(t_field(column, 'seo_keywords'), base['keywords']),
+            'description': _seo_text(t_field(column, 'seo_description'),
+                                     t_field(column, 'summary'), base['description']),
         }
     return base
 
@@ -867,10 +887,15 @@ def favicon():
 
 @frontend_bp.route('/robots.txt')
 def robots():
-    """爬虫协议：默认规则 + Setting.seo_robots_custom 追加自定义规则。"""
-    from ..utils.admin_prefix import load_admin_prefix
+    """爬虫协议：默认规则 + Setting.seo_robots_custom 追加自定义规则。
 
-    admin_prefix = load_admin_prefix()
+    v3.3.6：后台前缀脱敏。robots.txt 是公开文件，原样写 ``Disallow: /<前缀>/``
+    等于把「改过名的后台地址」直接交给扫描器；改为首尾字母 + 通配符
+    （``huangjifeng`` → ``h*g``），既保留对后台路径的屏蔽效果，又不泄露原文。
+    """
+    from ..utils.admin_prefix import load_admin_prefix, mask_prefix_for_robots
+
+    admin_prefix = mask_prefix_for_robots(load_admin_prefix())
     site_url = request.url_root.rstrip('/')
     lines = [
         'User-agent: *',

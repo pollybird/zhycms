@@ -7,6 +7,19 @@
 
 > **许可证说明**：自 v3.2.7 起，本项目许可证由 Apache License 2.0 变更为木兰宽松许可证第2版（Mulan PSL v2），全文见 [LICENSE](./LICENSE)；v3.2.6 及之前版本仍按 Apache License 2.0 提供，全文见 [LICENSE-APACHE-2.0](./LICENSE-APACHE-2.0)。
 
+## [Unreleased]
+
+**前台渲染与 robots 披露修复**：meta 标签不再可能输出字面量 "None"；robots.txt 不再原文暴露自定义后台前缀。**无数据库迁移**。
+
+### Fixed
+
+- **`<meta content="None">`**：`_seo()` 的三个字段改为固定返回字符串（`None` → `''`），站点 SEO 列为 NULL、旧数据或自定义主题自建上下文时不再产出 `content="None"`；同时为 Jinja 环境设置 `finalize`，任何模板表达式求值为 `None` 都渲染空串，主题里写 `{{ seo.keywords or None }}` 也不会漏出 "None"。新增 `tests/test_seo_meta_none.py`。
+- **robots.txt 泄露后台前缀**：`/robots.txt` 原先原文写出 `Disallow: /<前缀>/`，等于把改过名的后台地址交给扫描器。改为首尾字母 + 通配符（`huangjifeng` → `h*g`），仍覆盖后台路径及其子路径；默认前缀 `admin` 与 ≤3 位前缀保持原样。新增 `app/utils/admin_prefix.mask_prefix_for_robots()` 与 `tests/test_robots_admin_mask.py`。
+
+### Compatibility
+
+- 站点未设置自定义后台前缀、或前缀为默认 `admin` 时，robots.txt 输出与之前完全一致；SEO 行为仅影响空值场景，非空值逐字符不变。
+
 ## [3.3.5] - 2026-11-29
 
 **国密支持与架构治理版**：加密体系支持国密（SM4 / SM3），安装时可选择「国际算法 / 国密算法」；拆分 `app/__init__.py` 与 `app/utils/bootstrap.py` 热点文件；初始化向导重构为 4 步；新增架构、数据库、加密、安装文档与自动校验脚本。**无数据库迁移（仍为 `0021`）**；`requirements.txt` 新增 `gmssl==3.2.2`。
