@@ -327,8 +327,9 @@ class TestBackupCommands:
         assert '-f' in cmd
 
 
-def test_healthz_detail_reports_db_dialect(client):
-    resp = client.get('/healthz?detail=1')
+def test_healthz_detail_reports_db_dialect(admin_client):
+    # v3.3.6：全量详情需后台登录态或运维 token
+    resp = admin_client.get('/healthz?detail=1')
     assert resp.status_code == 200
     assert json.loads(resp.get_data(as_text=True))['db_dialect'] == 'sqlite'
 

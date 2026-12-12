@@ -7,6 +7,23 @@
 
 > **许可证说明**：自 v3.2.7 起，本项目许可证由 Apache License 2.0 变更为木兰宽松许可证第2版（Mulan PSL v2），全文见 [LICENSE](./LICENSE)；v3.2.6 及之前版本仍按 Apache License 2.0 提供，全文见 [LICENSE-APACHE-2.0](./LICENSE-APACHE-2.0)。
 
+## [Unreleased]
+
+**匿名版本指纹修复**：`/api/v1/openapi.json` 与 `/healthz?detail=1` 不再对匿名请求回显 CMS 精确版本与栈指纹。**无数据库迁移**。
+
+### Security
+
+- **OpenAPI 契约版本与 CMS 版本解耦**：`build_spec()` 的 `info.version` 原取 `Setting.CMS_VERSION`，而该端点免鉴权，等于向全网公告"本站跑的是哪个精确版本"。改为独立的契约版本常量 `app.api.openapi.API_SPEC_VERSION`（API 形状变化时才递增），响应体不再包含发布号。
+- **`/healthz?detail=1` 全量详情需凭据**：匿名请求只返回 `status` / `database` 与 `detail: restricted`；原先回显的 `cms_version`、`db_dialect`、缓存/限流/调度器实现、worker 数与站点 ID 一律不再下发。凭据三选一：后台登录态、`ZHYCMS_HEALTH_TOKEN` + `X-Health-Token` 头（运维脚本用）、或显式设置 `ZHYCMS_HEALTH_DETAIL_PUBLIC=true`（仅限内网自建）。`/healthz` 轻量探活语义不变，Docker `HEALTHCHECK` 不受影响。
+- 新增 `tests/test_version_disclosure_v336.py`（10 项）；原 `test_runtime_v3210.py`、`test_redis_backend_v330.py`、`test_opengauss_v330.py` 中断言详情字段的用例改为带凭据访问。
+
+### Compatibility
+
+- 公开契约的 `info.version` 从 `3.3.5` 变为 `1.0.0`：依赖该字段做版本判断的调用方需改用其他方式（契约形状本身未变）。
+- 若现有监控依赖 `detail=1` 读取 `redis` / `workers` 等字段，配置 `ZHYCMS_HEALTH_TOKEN` 并在请求头带上即可恢复，无需改代码。
+
+> 注：v3.3.5 及更早版本存在上述匿名版本指纹，建议升级。
+
 ## [3.3.5] - 2026-11-29
 
 **国密支持与架构治理版**：加密体系支持国密（SM4 / SM3），安装时可选择「国际算法 / 国密算法」；拆分 `app/__init__.py` 与 `app/utils/bootstrap.py` 热点文件；初始化向导重构为 4 步；新增架构、数据库、加密、安装文档与自动校验脚本。**无数据库迁移（仍为 `0021`）**；`requirements.txt` 新增 `gmssl==3.2.2`。

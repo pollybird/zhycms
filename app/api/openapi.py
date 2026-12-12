@@ -14,6 +14,13 @@ OPENAPI_SKIP = {
 
 _PATH_PARAM_RE = re.compile(r'<(?:[^:<>]+:)?([^<>]+)>')
 
+# v3.3.6 安全：契约版本与 CMS 版本解耦。
+# 原先把 ``Setting.CMS_VERSION`` 直接写进 ``info.version``，而
+# ``GET /api/v1/openapi.json`` 是免鉴权的，等于对全网公告"本站跑的是哪个
+# 精确版本"，攻击者可以据此对准该版本已知的漏洞。契约版本只在 API 形状
+# 变化时递增，与 CMS 的发布节奏无关，因此不再泄漏任何版本指纹。
+API_SPEC_VERSION = '1.0.0'
+
 
 def openapi_doc(summary, tags=None, params=None, body=None, responses=None,
                 auth='both', write=False):
@@ -77,8 +84,6 @@ def iter_api_rules(app):
 
 def build_spec(app):
     """根据路由表与元数据生成 OpenAPI 3.0 字典。"""
-    from ..models.setting import Setting
-
     paths = {}
     for rule, methods, _endpoint, meta in iter_api_rules(app):
         if meta is None:
@@ -91,7 +96,7 @@ def build_spec(app):
         'openapi': '3.0.3',
         'info': {
             'title': 'ZhyCMS Content API',
-            'version': Setting.CMS_VERSION,
+            'version': API_SPEC_VERSION,
             'description': (
                 'ZhyCMS 对外内容 API。只读端点支持 Bearer JWT 或 X-API-Token；'
                 '写端点默认关闭，开启后仅接受 Bearer JWT。'

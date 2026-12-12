@@ -7,6 +7,7 @@
   - 模块8：图片缺省时注入默认 ALT（Setting.seo_image_alt_default）
   - 工作流：所有前台公开 Article 查询强制 status=STATUS_PUBLISHED（防御式，和 is_enabled 等价）
 """
+import hmac
 import os
 import re
 import time
@@ -989,6 +990,28 @@ def sitemap():
 # （支持 403 + 三协议分发：前台主题 / 后台模板 / API JSON）
 
 
+def _health_detail_visible():
+    """v3.3.6 安全：``/healthz?detail=1`` 的全量详情只对可信调用方开放。
+
+    历史版本对匿名请求直接回显 ``cms_version``、``db_dialect``、缓存/限流/
+    调度器的实现与站点 ID。这些是选型指纹：拿到「3.3.0 + sqlite + memory
+    限流」就能去 CHANGELOG 里对准那个版本已知的漏洞，连扫版本号都省了。
+
+    判定顺序：后台登录态 → 运维 token → 配置显式放开。
+    """
+    from flask_login import current_user
+
+    if getattr(current_user, 'is_authenticated', False):
+        return True
+    if current_app.config.get('ZHYCMS_HEALTH_DETAIL_PUBLIC'):
+        return True
+    expected = current_app.config.get('ZHYCMS_HEALTH_TOKEN') or ''
+    if not expected:
+        return False
+    supplied = request.headers.get('X-Health-Token') or request.args.get('token') or ''
+    return bool(supplied) and hmac.compare_digest(supplied, expected)
+
+
 # v2.4.0：Docker 健康检查端点（豁免初始化拦截）
 @frontend_bp.route('/healthz')
 def healthz():
@@ -1007,6 +1030,17 @@ def healthz():
         if db_ok:
             return '{"status":"ok"}', 200, {'Content-Type': 'application/json'}
         return '{"status":"error"}', 503, {'Content-Type': 'application/json'}
+
+    if not _health_detail_visible():
+        # 只回状态：足够做探活与告警，不构成版本/栈指纹
+        payload = {
+            'status': 'ok' if db_ok else 'error',
+            'database': 'ok' if db_ok else 'error',
+            'detail': 'restricted',
+        }
+        import json
+        return json.dumps(payload, ensure_ascii=False), (200 if db_ok else 503), {
+            'Content-Type': 'application/json'}
 
     from ..services.runtime_guard import check_runtime
     from ..sites import current_site, current_site_id, SESSION_KEY

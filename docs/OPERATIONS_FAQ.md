@@ -304,4 +304,10 @@ A：通常是 profile 文件丢失，或被环境变量 `ZHYCMS_CRYPTO_PROFILE` 
 **Q：向导安装失败后再次点击「开始安装」会重复建管理员/演示数据吗？**
 A：不会。管理员已存在会跳过；演示数据生成会先清理再重建。已成功的阶段保留，重复提交安装是幂等的。
 
+**Q：监控脚本读 `/healthz?detail=1` 拿不到 `cms_version`、`redis` 了？**
+A：这是 v3.3.6 的安全调整。匿名请求只返回 `status` / `database` 与 `detail: restricted`，避免把版本号、数据库方言、缓存与调度器实现当作扫描指纹。给监控配一个随机串作为 `ZHYCMS_HEALTH_TOKEN`，请求时带 `X-Health-Token: <同一串>` 即可读到与旧版一致的字段；内网自建也可设 `ZHYCMS_HEALTH_DETAIL_PUBLIC=true` 直接放开（公网站点不要开）。
+
+**Q：为什么 `/api/v1/openapi.json` 的 `info.version` 不是 3.3.x？**
+A：那里现在放的是**契约版本**（`API_SPEC_VERSION`，当前 `1.0.0`），只在 API 形状变化时递增。之前写的是 CMS 发布号，而这个端点免鉴权，等于对外公告精确版本。需要确认站点版本请看后台首页，或带凭据访问 `/healthz?detail=1` 的 `cms_version`。
+
 > 提交 issue/求助时请附：版本号（后台首页可见）、启动日志最后 50 行、复现步骤。
