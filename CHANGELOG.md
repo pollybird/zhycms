@@ -20,7 +20,7 @@
 
 ### Changed
 
-- **热点文件拆分（第二批，续）**：`app/admin/system/sites.py`（1057 行）拆为 `sites/` 包的 `helpers`（校验/审计/计数辅助）、`crud`、`clone`、`backup`、`batch`、`webhook` 六模块；`app/frontend/views.py`（1119 行）拆为 `views/` 包的 `helpers`（缓存/SEO/导航）、`status`（站点状态钩子）、`home`、`content`、`misc`、`health` 六模块。两者路由仍注册于原 `admin_bp` / `frontend_bp`，endpoint 与 `url_for` 不变；`_build_nav`、`_seo`、`check_site_status` 等被 `errors.py`、页面构建、工厂引用的辅助函数继续可从原路径导入，`_flush_view_counts` 经包属性调用 `_flush_site_views`，保持定时任务的 monkeypatch 语义。
+- **热点文件拆分（第二批）**：`app/admin/system/sites.py`（1057 行）拆为 `sites/` 包的 `helpers`（校验/审计/计数辅助）、`crud`、`clone`、`backup`、`batch`、`webhook` 六模块；`app/frontend/views.py`（1119 行）拆为 `views/` 包的 `helpers`（缓存/SEO/导航）、`status`（站点状态钩子）、`home`、`content`、`misc`、`health` 六模块。两者路由仍注册于原 `admin_bp` / `frontend_bp`，endpoint 与 `url_for` 不变；`_build_nav`、`_seo`、`check_site_status` 等被 `errors.py`、页面构建、工厂引用的辅助函数继续可从原路径导入，`_flush_view_counts` 经包属性调用 `_flush_site_views`，保持定时任务的 monkeypatch 语义。
 
 - **热点文件拆分（第二批）**：`app/utils/search.py`（1197 行）拆为包 `app/utils/search/`：`documents.py`（索引文档与多语言辅助）、`providers.py`（插件提供者协议）、`base.py`（后端基类）、`sql_like.py`、`tantivy_backend.py`、`meili_backend.py`、`api.py`（后端工厂与公共 API），单文件均 ≤400 行；`__init__.py` 仅做兼容导出，外部 `from app.utils.search import ...`（含 `_search_locale` 等私有辅助与插件 `SearchProvider`）导入路径不变。`_get_index_root`、`_tantivy_indexes`、`rebuild_all`、`_rebuild_status_path` 保持包级单点真源，测试的目录隔离与 monkeypatch 行为不变；Tantivy writer 在使用后显式释放，避免目录锁依赖 GC 回收时机。
 
