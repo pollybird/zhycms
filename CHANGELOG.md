@@ -18,6 +18,10 @@
 - 新增 `tests/test_version_disclosure_v336.py`（10 项）；原 `test_runtime_v3210.py`、`test_redis_backend_v330.py`、`test_opengauss_v330.py` 中断言详情字段的用例改为带凭据访问。
 - **`csrf.js` 静态指纹降噪**：`/static/js/csrf.js` 原先逐字节固定，SHA-256 在所有站点一致，可作为 ZhyCMS 的识别指纹。改为精确路由动态输出，尾部追加 64 位随机十六进制块注释（`secrets.token_hex(32)`），并返回 `Cache-Control: no-store`，每次响应散列不同；噪点仅为 JS 注释，脚本语义与执行结果不变。新增 `app/core/static_noise.py` 与 `tests/test_csrf_js_noise.py`（5 项）。
 
+### Changed
+
+- **热点文件拆分（第二批）**：`app/utils/search.py`（1197 行）拆为包 `app/utils/search/`：`documents.py`（索引文档与多语言辅助）、`providers.py`（插件提供者协议）、`base.py`（后端基类）、`sql_like.py`、`tantivy_backend.py`、`meili_backend.py`、`api.py`（后端工厂与公共 API），单文件均 ≤400 行；`__init__.py` 仅做兼容导出，外部 `from app.utils.search import ...`（含 `_search_locale` 等私有辅助与插件 `SearchProvider`）导入路径不变。`_get_index_root`、`_tantivy_indexes`、`rebuild_all`、`_rebuild_status_path` 保持包级单点真源，测试的目录隔离与 monkeypatch 行为不变；Tantivy writer 在使用后显式释放，避免目录锁依赖 GC 回收时机。
+
 ### Fixed
 
 - **`<meta content="None">`**：`_seo()` 的三个字段改为固定返回字符串（`None` → `''`），站点 SEO 列为 NULL、旧数据或自定义主题自建上下文时不再产出 `content="None"`；同时为 Jinja 环境设置 `finalize`，任何模板表达式求值为 `None` 都渲染空串，主题里写 `{{ seo.keywords or None }}` 也不会漏出 "None"。新增 `tests/test_seo_meta_none.py`。
