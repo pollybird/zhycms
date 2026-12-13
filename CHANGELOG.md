@@ -7,7 +7,7 @@
 
 > **许可证说明**：自 v3.2.7 起，本项目许可证由 Apache License 2.0 变更为木兰宽松许可证第2版（Mulan PSL v2），全文见 [LICENSE](./LICENSE)；v3.2.6 及之前版本仍按 Apache License 2.0 提供，全文见 [LICENSE-APACHE-2.0](./LICENSE-APACHE-2.0)。
 
-## [Unreleased]
+## [3.3.6] - 2026-12-13
 
 **匿名版本指纹修复 + 前台渲染与 robots 披露修复**：`/api/v1/openapi.json` 与 `/healthz?detail=1` 不再对匿名请求回显 CMS 精确版本与栈指纹；meta 标签不再可能输出字面量 "None"；robots.txt 不再原文暴露自定义后台前缀。**无数据库迁移**。
 
@@ -1331,7 +1331,6 @@ v2.0 的体验优化与缺陷修复版本，**无数据库结构变更**，v2.0 
 - 修复带路径参数路由（如文章列表）分页链接 BuildError。
 - 修复单页栏目自定义字段内容录入问题。
 
-[Unreleased]: https://gitee.com/pollybird/zhycms/compare/v2.5.2...HEAD
 [2.5.2]: https://gitee.com/pollybird/zhycms/compare/v2.5.1...v2.5.2
 [2.5.1]: https://gitee.com/pollybird/zhycms/compare/v2.5.0...v2.5.1
 [2.5.0]: https://gitee.com/pollybird/zhycms/compare/v2.4.2...v2.5.0

@@ -11,7 +11,7 @@
   <a href="https://github.com/pollybird/zhycms/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/pollybird/zhycms?style=flat-square&logo=github&label=star"></a>
 </p>
 
-**当前版本：v3.3.5**（国密支持与架构治理：敏感配置/密码哈希/Webhook 与 JWT 支持 **SM4 + SM3**，安装时可选国际算法或国密算法；拆分 `app/__init__.py` 与 `bootstrap.py` 热点文件；初始化向导重构为 4 步；新增架构/数据库/加密/安装文档与自动校验脚本。无数据库迁移（仍为 `0021`），新增依赖 `gmssl`，详见 [CHANGELOG](CHANGELOG.md)、[UPGRADE](UPGRADE.md)、[架构总览](docs/ARCHITECTURE.md) 与 [加密体系](docs/CRYPTO.md)）
+**当前版本：v3.3.6**（匿名版本指纹修复 + 前台渲染脱敏：`/api/v1/openapi.json` 与 `/healthz?detail=1` 不再对匿名请求回显 CMS 精确版本与栈指纹，meta 标签不再输出字面量 "None"，robots.txt 不再原文暴露自定义后台前缀，`csrf.js` 动态降噪消除静态指纹；拆分 `search.py` / `sites.py` / `frontend/views.py` 第二批热点文件为包。无数据库迁移（仍为 `0021`），无新增依赖，详见 [CHANGELOG](CHANGELOG.md)、[UPGRADE](UPGRADE.md)）
 
 > **授权声明（人大金仓 KingbaseES / 达梦 DM8）**：本项目**仅实现对上述数据库的适配支持**。
 > KingbaseES 与达梦 DM8 均为商业软件，其安装包、客户端工具与授权文件（license）
@@ -379,7 +379,7 @@ python run.py
 
 ### Docker 部署
 
-官方镜像已发布到 **Docker Hub**（`pollybird/zhycms`）、**GitHub Container Registry**（`ghcr.io/pollybird/zhycms`）和 **阿里云 ACR**（`crpi-9u7ztjb0thx22k1a.cn-hangzhou.personal.cr.aliyuncs.com/pollybird/zhycms`），当前版本 **v3.3.5**，全部提供 x86_64 / aarch64 多架构，开箱即用，无需本地构建：
+官方镜像已发布到 **Docker Hub**（`pollybird/zhycms`）、**GitHub Container Registry**（`ghcr.io/pollybird/zhycms`）和 **阿里云 ACR**（`crpi-9u7ztjb0thx22k1a.cn-hangzhou.personal.cr.aliyuncs.com/pollybird/zhycms`），当前版本 **v3.3.6**，全部提供 x86_64 / aarch64 多架构，开箱即用，无需本地构建：
 
 ```bash
 # 1. 配置环境变量
