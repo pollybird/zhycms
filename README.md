@@ -3,11 +3,11 @@
 一个基于 Flask 的轻量级企业内容管理系统，内置多主题模板引擎、栏目级模板选择、自定义字段、表单收集、SEO 优化、全文搜索、对象存储等能力，适合搭建企业官网、资讯门户、产品展示站等。
 
 <p>
-  <img alt="Version" src="https://img.shields.io/badge/version-3.3.5-2e6df6?style=flat-square">
+  <img alt="Version" src="https://img.shields.io/badge/version-3.3.6-2e6df6?style=flat-square">
   <img alt="License" src="https://img.shields.io/badge/license-MulanPSL--2.0-blue?style=flat-square">
   <img alt="Python" src="https://img.shields.io/badge/python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white">
   <img alt="Docker" src="https://img.shields.io/badge/docker-ready-2496ED?style=flat-square&logo=docker&logoColor=white">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-868%20passed-brightgreen?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-911%20passed-brightgreen?style=flat-square">
   <a href="https://github.com/pollybird/zhycms/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/pollybird/zhycms?style=flat-square&logo=github&label=star"></a>
 </p>
 
@@ -129,6 +129,13 @@ ZhyCMS 采用 **Flask + SQLAlchemy + Jinja2** 技术栈，以「插件优先、�
 ---
 
 ## 版本速览
+
+### v3.3.6（2026-12-13）
+
+- **匿名版本指纹修复**：`/api/v1/openapi.json` 的 `info.version` 改为独立契约版本常量 `API_SPEC_VERSION`，不再回显 CMS 精确发布号；`/healthz?detail=1` 匿名请求只返回 `status` / `database` 与 `detail: restricted`，`cms_version`、缓存/限流/调度器等详情需凭据（登录态 / `ZHYCMS_HEALTH_TOKEN` + `X-Health-Token` / `ZHYCMS_HEALTH_DETAIL_PUBLIC=true`）；`csrf.js` 改为精确路由动态输出并追加 64 位随机噪点注释，消除全站一致的静态散列指纹。
+- **前台渲染与披露修复**：`_seo()` 空值不再输出 `content="None"`（并为 Jinja 环境设置 `finalize` 兜底）；`/robots.txt` 不再原文暴露自定义后台前缀，改为首尾字母 + 通配符（默认前缀 `admin` 与 ≤3 位前缀保持原样）。
+- **热点文件拆分（第二批）**：`app/utils/search.py` 拆为 `app/utils/search/` 包，`app/admin/system/sites.py` 拆为 `sites/` 包，`app/frontend/views.py` 拆为 `views/` 包；外部导入路径、endpoint 与 `url_for` 均保持不变，路由表拆分前后逐字节一致。
+- **无数据库迁移（仍为 `0021`）、无新增依赖**；新增 `tests/test_version_disclosure_v336.py`、`test_csrf_js_noise.py`、`test_seo_meta_none.py`、`test_robots_admin_mask.py`。详见 [CHANGELOG](CHANGELOG.md) 与 [UPGRADE](UPGRADE.md)。
 
 ### v3.3.5（2026-11-29）
 
@@ -398,11 +405,11 @@ docker compose -f docker-compose.postgresql.yml up -d
 > 编排文件会自动注入 `ZHYCMS_DB_URI`，初始化向导第 2 步将显示「由部署环境统一配置（数据库类型）」，无需手工填写连接信息；数据库密码只需在 `.env` 中维护。
 
 > 也可直接拉取镜像：
-> - Docker Hub：`docker pull pollybird/zhycms:mysql`（或 `:postgresql` / `:latest` / `:v3.3.5` / `:opengauss` / `:polardb`）
-> - GitHub GHCR：`docker pull ghcr.io/pollybird/zhycms:mysql`（或 `:postgresql` / `:latest` / `:v3.3.5` / `:opengauss` / `:polardb`）
-> - 阿里云 ACR（国内推荐，速度快）：`docker pull crpi-9u7ztjb0thx22k1a.cn-hangzhou.personal.cr.aliyuncs.com/pollybird/zhycms:mysql`（或 `:postgresql` / `:latest` / `:v3.3.5` / `:opengauss` / `:polardb`）
+> - Docker Hub：`docker pull pollybird/zhycms:mysql`（或 `:postgresql` / `:latest` / `:v3.3.6` / `:opengauss` / `:polardb`）
+> - GitHub GHCR：`docker pull ghcr.io/pollybird/zhycms:mysql`（或 `:postgresql` / `:latest` / `:v3.3.6` / `:opengauss` / `:polardb`）
+> - 阿里云 ACR（国内推荐，速度快）：`docker pull crpi-9u7ztjb0thx22k1a.cn-hangzhou.personal.cr.aliyuncs.com/pollybird/zhycms:mysql`（或 `:postgresql` / `:latest` / `:v3.3.6` / `:opengauss` / `:polardb`）
 >
-> `mysql` / `postgresql` / `latest` / `v3.3.5` 指向同一多架构镜像（x86_64 / aarch64），内置 MySQL / PostgreSQL 驱动，通过 `ZHYCMS_DB_URI` 切换数据库；`opengauss` / `polardb` 为内置对应驱动与客户端的变体镜像。GHCR 镜像默认与 GitHub 账号关联，如需匿名拉取请到 GitHub Packages 页面将可见性改为 Public。
+> `mysql` / `postgresql` / `latest` / `v3.3.6` 指向同一多架构镜像（x86_64 / aarch64），内置 MySQL / PostgreSQL 驱动，通过 `ZHYCMS_DB_URI` 切换数据库；`opengauss` / `polardb` 为内置对应驱动与客户端的变体镜像。GHCR 镜像默认与 GitHub 账号关联，如需匿名拉取请到 GitHub Packages 页面将可见性改为 Public。
 
 #### 信创部署（openGauss + openAMDC）
 
