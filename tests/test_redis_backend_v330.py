@@ -156,7 +156,10 @@ def test_check_runtime_disabled_flavor(app, monkeypatch):
 
 
 def _healthz(client):
-    resp = client.get('/healthz?detail=1')
+    # v3.3.6：detail 详情需凭据，这里用配置的运维 token 走 X-Health-Token
+    token = 'test-health-token'
+    client.application.config['ZHYCMS_HEALTH_TOKEN'] = token
+    resp = client.get('/healthz?detail=1', headers={'X-Health-Token': token})
     assert resp.status_code == 200
     return json.loads(resp.get_data(as_text=True))
 

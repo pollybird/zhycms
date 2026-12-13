@@ -166,8 +166,9 @@ def test_healthz_default_lightweight(client):
     assert resp.get_data(as_text=True) == '{"status":"ok"}'
 
 
-def test_healthz_detail_fields(client):
-    resp = client.get('/healthz?detail=1')
+def test_healthz_detail_fields(admin_client):
+    # v3.3.6：全量详情需后台登录态或运维 token
+    resp = admin_client.get('/healthz?detail=1')
     assert resp.status_code == 200
     data = json.loads(resp.get_data(as_text=True))
     for key in ('status', 'database', 'redis', 'cache', 'limiter',

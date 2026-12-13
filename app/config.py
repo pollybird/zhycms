@@ -173,6 +173,15 @@ class Config:
     # v3.3.0：外部数据库备份工具目录（openGauss 的 gs_dump/gsql 与 PostgreSQL
     # 官方工具不通用）。未配置时按 PATH 查找。PolarDB-PG 可复用 PostgreSQL 工具。
     DB_DUMP_BIN_DIR = os.environ.get('ZHYCMS_DB_DUMP_BIN', '')
+
+    # v3.3.6 安全：/healthz?detail=1 的全量详情默认只对后台登录态开放。
+    # 运维脚本（容器探针、信创部署自检）用 ZHYCMS_HEALTH_TOKEN 提供
+    # X-Health-Token 头即可取全量；该值为空表示不开放 token 通道。
+    ZHYCMS_HEALTH_TOKEN = os.environ.get('ZHYCMS_HEALTH_TOKEN', '')
+    # 显式放开匿名全量详情（仅限内网/自建调试，公网站点勿开）
+    ZHYCMS_HEALTH_DETAIL_PUBLIC = (
+        os.environ.get('ZHYCMS_HEALTH_DETAIL_PUBLIC', '').strip().lower()
+        in ('1', 'true', 'yes', 'on'))
     MAX_CONTENT_LENGTH = 50 * 1024 * 1024  # 默认 50MB，单字段可在数据库配置中再约束
 
     # 会话

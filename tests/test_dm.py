@@ -467,7 +467,10 @@ class TestDMLive:
             assert rev == '0021'
             assert tables >= 40
             client = dm_app.test_client()
-            resp = client.get('/healthz?detail=1')
+            # v3.3.6：detail 详情需凭据，运维 token 走 X-Health-Token
+            dm_app.config['ZHYCMS_HEALTH_TOKEN'] = 'dm-smoke-token'
+            resp = client.get('/healthz?detail=1',
+                              headers={'X-Health-Token': 'dm-smoke-token'})
             assert resp.status_code == 200
             assert json.loads(resp.get_data(as_text=True))['db_dialect'] == 'dm'
         finally:

@@ -9,7 +9,13 @@
 
 ## [Unreleased]
 
-**前台渲染与 robots 披露修复**：meta 标签不再可能输出字面量 "None"；robots.txt 不再原文暴露自定义后台前缀。**无数据库迁移**。
+**匿名版本指纹修复 + 前台渲染与 robots 披露修复**：`/api/v1/openapi.json` 与 `/healthz?detail=1` 不再对匿名请求回显 CMS 精确版本与栈指纹；meta 标签不再可能输出字面量 "None"；robots.txt 不再原文暴露自定义后台前缀。**无数据库迁移**。
+
+### Security
+
+- **OpenAPI 契约版本与 CMS 版本解耦**：`build_spec()` 的 `info.version` 原取 `Setting.CMS_VERSION`，而该端点免鉴权，等于向全网公告"本站跑的是哪个精确版本"。改为独立的契约版本常量 `app.api.openapi.API_SPEC_VERSION`（API 形状变化时才递增），响应体不再包含发布号。
+- **`/healthz?detail=1` 全量详情需凭据**：匿名请求只返回 `status` / `database` 与 `detail: restricted`；原先回显的 `cms_version`、`db_dialect`、缓存/限流/调度器实现、worker 数与站点 ID 一律不再下发。凭据三选一：后台登录态、`ZHYCMS_HEALTH_TOKEN` + `X-Health-Token` 头（运维脚本用）、或显式设置 `ZHYCMS_HEALTH_DETAIL_PUBLIC=true`（仅限内网自建）。`/healthz` 轻量探活语义不变，Docker `HEALTHCHECK` 不受影响。
+- 新增 `tests/test_version_disclosure_v336.py`（10 项）；原 `test_runtime_v3210.py`、`test_redis_backend_v330.py`、`test_opengauss_v330.py` 中断言详情字段的用例改为带凭据访问。
 
 ### Fixed
 
@@ -18,7 +24,11 @@
 
 ### Compatibility
 
+- 公开契约的 `info.version` 从 `3.3.5` 变为 `1.0.0`：依赖该字段做版本判断的调用方需改用其他方式（契约形状本身未变）。
+- 若现有监控依赖 `detail=1` 读取 `redis` / `workers` 等字段，配置 `ZHYCMS_HEALTH_TOKEN` 并在请求头带上即可恢复，无需改代码。
 - 站点未设置自定义后台前缀、或前缀为默认 `admin` 时，robots.txt 输出与之前完全一致；SEO 行为仅影响空值场景，非空值逐字符不变。
+
+> 注：v3.3.5 及更早版本存在上述匿名版本指纹，建议升级。
 
 ## [3.3.5] - 2026-11-29
 
