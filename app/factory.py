@@ -16,6 +16,7 @@ from .core.admin_urls import (
 )
 from .core.csp import _build_csp
 from .core.flask_ext import _AdminPrefixAwareFlask, _TemplateRequestProxy
+from .core.static_noise import register_static_fingerprint_noise
 from .extensions import (
     babel,
     cache,
@@ -281,6 +282,9 @@ def create_app(config_name=None):
     from .blueprints import register_blueprints
     register_blueprints(app)
 
+    # v3.3.6 安全：csrf.js 静态指纹降噪（精确路由覆盖默认静态分发）
+    register_static_fingerprint_noise(app)
+
     # v3.2.0 站群：站点解析必须先于任何内容查询与模板渲染
     # （app 级 before_request 先于蓝图级执行，保证 check_site_status 拿到站点）
     from .sites import select_site
@@ -492,7 +496,7 @@ def create_app(config_name=None):
         # 允许访问静态资源、初始化路由与站点根文件（favicon/robots/sitemap）
         endpoint = request.endpoint or ''
         if endpoint in (
-            'admin_auth.captcha', 'static',
+            'admin_auth.captcha', 'static', 'csrf_js_noise',
             'frontend.favicon', 'frontend.robots', 'frontend.sitemap',
             'frontend.captcha', 'frontend.healthz',
         ) or endpoint.startswith('setup.'):

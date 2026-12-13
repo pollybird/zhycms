@@ -16,6 +16,7 @@
 - **OpenAPI 契约版本与 CMS 版本解耦**：`build_spec()` 的 `info.version` 原取 `Setting.CMS_VERSION`，而该端点免鉴权，等于向全网公告"本站跑的是哪个精确版本"。改为独立的契约版本常量 `app.api.openapi.API_SPEC_VERSION`（API 形状变化时才递增），响应体不再包含发布号。
 - **`/healthz?detail=1` 全量详情需凭据**：匿名请求只返回 `status` / `database` 与 `detail: restricted`；原先回显的 `cms_version`、`db_dialect`、缓存/限流/调度器实现、worker 数与站点 ID 一律不再下发。凭据三选一：后台登录态、`ZHYCMS_HEALTH_TOKEN` + `X-Health-Token` 头（运维脚本用）、或显式设置 `ZHYCMS_HEALTH_DETAIL_PUBLIC=true`（仅限内网自建）。`/healthz` 轻量探活语义不变，Docker `HEALTHCHECK` 不受影响。
 - 新增 `tests/test_version_disclosure_v336.py`（10 项）；原 `test_runtime_v3210.py`、`test_redis_backend_v330.py`、`test_opengauss_v330.py` 中断言详情字段的用例改为带凭据访问。
+- **`csrf.js` 静态指纹降噪**：`/static/js/csrf.js` 原先逐字节固定，SHA-256 在所有站点一致，可作为 ZhyCMS 的识别指纹。改为精确路由动态输出，尾部追加 64 位随机十六进制块注释（`secrets.token_hex(32)`），并返回 `Cache-Control: no-store`，每次响应散列不同；噪点仅为 JS 注释，脚本语义与执行结果不变。新增 `app/core/static_noise.py` 与 `tests/test_csrf_js_noise.py`（5 项）。
 
 ### Fixed
 
@@ -26,6 +27,7 @@
 
 - 公开契约的 `info.version` 从 `3.3.5` 变为 `1.0.0`：依赖该字段做版本判断的调用方需改用其他方式（契约形状本身未变）。
 - 若现有监控依赖 `detail=1` 读取 `redis` / `workers` 等字段，配置 `ZHYCMS_HEALTH_TOKEN` 并在请求头带上即可恢复，无需改代码。
+- `csrf.js` 不再可缓存（每次回源取新噪点）：单文件约 2 KB，对页面加载影响可忽略；若前置 CDN 强制缓存该路径，需按 `Cache-Control` 透传或加入例外，否则同一访客会看到固定散列。
 - 站点未设置自定义后台前缀、或前缀为默认 `admin` 时，robots.txt 输出与之前完全一致；SEO 行为仅影响空值场景，非空值逐字符不变。
 
 > 注：v3.3.5 及更早版本存在上述匿名版本指纹，建议升级。
