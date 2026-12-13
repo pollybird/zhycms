@@ -64,6 +64,33 @@ def validate_prefix(raw):
     return True, prefix
 
 
+def mask_prefix_for_robots(prefix):
+    """返回 robots.txt 中可对外披露的后台前缀写法（首尾字母 + 通配符）。
+
+    改前缀的意义就在于让后台地址不可猜，而 robots.txt 是公开文件，直接写入
+    ``Disallow: /<前缀>/`` 等于把它告诉所有爬虫与扫描器。这里保留首尾字符、
+    中间用 ``*`` 通配：``huangjifeng`` → ``h*g``。
+
+    robots 协议的 ``*`` 可匹配任意字符序列，所以 ``Disallow: /h*g/`` 依旧覆盖
+    真实前缀及其全部子路径；同时因为首尾字母固定，模式不会宽到误伤
+    ``/column/<slug>``、``/article-1.html`` 这类前台 URL。
+
+    两种例外：
+
+    - 默认前缀 ``admin``：本来就是公开约定，脱敏没有意义，原样返回；
+    - 长度 ≤ 3 或脱敏后与原文等价：信息量藏不住，反而更容易误伤，
+      原样返回（这类前缀本身也不具备抗猜测能力）。
+    """
+    prefix = (prefix or '').strip().strip('/')
+    if not prefix or prefix == DEFAULT_PREFIX:
+        return prefix
+    if len(prefix) <= 3:
+        return prefix
+    masked = f'{prefix[0]}*{prefix[-1]}'
+    # 极端前缀（如 a--a）脱敏后与原文同形，直接返回原文
+    return prefix if masked == prefix else masked
+
+
 def save_admin_prefix(prefix):
     """将后台前缀落盘为 ``admin_config.json``，权限收敛为 600。"""
     os.makedirs(os.path.dirname(CONFIG_PATH), exist_ok=True)

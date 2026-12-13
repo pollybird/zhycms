@@ -38,6 +38,16 @@ from .startup.scheduler import _setup_scheduler
 logger = logging.getLogger('app')
 
 
+def _jinja_finalize(value):
+    """v3.3.6：模板表达式求值为 ``None`` 时输出空串，而不是字面量 "None"。
+
+    自定义主题常写 ``{{ seo.keywords or None }}`` 之类的兜底，Jinja 会把
+    Python ``None`` 直接渲染成 "None"，最后写进 ``<meta content="None">``，
+    既污染页面又影响 SEO。逐个模板去改不可持续，改在输出阶段统一归一。
+    """
+    return '' if value is None else value
+
+
 def create_app(config_name=None):
     if config_name is None:
         # ZHOCMS_ 为 v2.1 前旧前缀（历史拼写差异），保留兼容回退
@@ -306,6 +316,9 @@ def create_app(config_name=None):
     # v3.1.1 CSRF 同步 Token：模板中 {{ csrf_token() }} 生成/复用 Session Token
     from .utils.csrf import csrf_token
     app.jinja_env.globals['csrf_token'] = csrf_token
+
+    # v3.3.6：模板输出兜底 —— 表达式结果为 None 时渲染空串（见 _jinja_finalize）
+    app.jinja_env.finalize = _jinja_finalize
 
     # 初始化数据库表结构
     #
