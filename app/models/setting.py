@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from typing import Any
+
 import json
 import logging
 from datetime import datetime
@@ -239,7 +243,7 @@ class Setting(db.Model):
     )
 
     @classmethod
-    def _is_global_key(cls, key):
+    def _is_global_key(cls, key: str) -> bool:
         if not key:
             return False
         if key in cls.GLOBAL_KEYS_EXPLICIT:
@@ -247,7 +251,7 @@ class Setting(db.Model):
         return key.startswith(cls.GLOBAL_KEY_PREFIXES)
 
     @classmethod
-    def _key_site_id(cls, key):
+    def _key_site_id(cls, key: str) -> int:
         """返回该配置键应归属的 site_id（全局键恒 0）。"""
         if cls._is_global_key(key):
             return 0
@@ -266,7 +270,7 @@ class Setting(db.Model):
     SENSITIVE_KEY_SUFFIXES = ('_secret', '_secret_key', '_password')
 
     @classmethod
-    def _is_sensitive_key(cls, key):
+    def _is_sensitive_key(cls, key: str) -> bool:
         if not key:
             return False
         if key in cls.SENSITIVE_KEYS_EXPLICIT:
@@ -274,7 +278,8 @@ class Setting(db.Model):
         return key.endswith(cls.SENSITIVE_KEY_SUFFIXES)
 
     @classmethod
-    def _resolve_sensitive(cls, key, raw, cache_map=None, site_id=0):
+    def _resolve_sensitive(cls, key: str, raw: Any, cache_map: dict[str, Any] | None = None,
+                          site_id: int = 0) -> Any:
         """敏感键读取处理：密文解密返回明文；历史明文惰性加密回写。
 
         惰性迁移（v3.1.8 决策）：无需 Alembic 脚本，首次读取明文敏感值时
@@ -303,7 +308,7 @@ class Setting(db.Model):
         return raw
 
     @classmethod
-    def _request_cache_map(cls):
+    def _request_cache_map(cls) -> dict[int, dict[str, Any]] | None:
         """v3.1.3 M7（GitCode issue #3）：请求级整表缓存（g）。
 
         v3.2.0 站群：映射结构改为 `{site_id: {key: value}}`，
@@ -320,7 +325,7 @@ class Setting(db.Model):
         return cache_map
 
     @classmethod
-    def get(cls, key, default=None):
+    def get(cls, key: str, default: Any = None) -> Any:
         resolved = None
         found = False
         sid = cls._key_site_id(key)
@@ -353,12 +358,12 @@ class Setting(db.Model):
                 resolved = default if default is not None else cls.DEFAULTS.get(key, '')
         # v3.1.8 VULN-003：敏感键解密/惰性迁移（仅处理来自 DB 的值，默认值不回写）
         if found and resolved and cls._is_sensitive_key(key):
-            site_map = cache_map.get(sid) if cache_map is not None else None
-            return cls._resolve_sensitive(key, resolved, site_map, site_id=sid)
+            cached_site = cache_map.get(sid) if cache_map is not None else None
+            return cls._resolve_sensitive(key, resolved, cached_site, site_id=sid)
         return resolved
 
     @classmethod
-    def get_dict(cls):
+    def get_dict(cls) -> dict[str, Any]:
         from ..sites import current_site_id
         sid = current_site_id()
         result = dict(cls.DEFAULTS)
@@ -379,7 +384,7 @@ class Setting(db.Model):
         return result
 
     @classmethod
-    def set(cls, key, value):
+    def set(cls, key: str, value: Any) -> None:
         stored = str(value) if value is not None else ''
         # v3.1.8 VULN-003：敏感键加密入库（已是密文则不重复加密）
         if stored and cls._is_sensitive_key(key):
@@ -399,7 +404,7 @@ class Setting(db.Model):
         return item
 
     @classmethod
-    def get_for_site(cls, key, site_id, default=None):
+    def get_for_site(cls, key: str, site_id: int, default: Any = None) -> Any:
         """按指定站点读取配置（站点管理/跨站展示用）。"""
         item = cls.query.filter_by(key=key, site_id=site_id).first()
         if item is None and site_id != 0:
@@ -412,12 +417,12 @@ class Setting(db.Model):
         return raw
 
     @classmethod
-    def set_for_site(cls, key, value, site_id):
+    def set_for_site(cls, key: str, value: Any, site_id: int) -> None:
         """按指定站点写入配置（站点管理用）。"""
         cls.set_site_override(key, value, site_id)
 
     @classmethod
-    def set_site_override(cls, key, value, site_id):
+    def set_site_override(cls, key: str, value: Any, site_id: int) -> None:
         """直接写入指定站点的配置行（不做当前站点推断）。"""
         stored = str(value) if value is not None else ''
         if stored and cls._is_sensitive_key(key):
@@ -435,19 +440,19 @@ class Setting(db.Model):
         return item
 
     @classmethod
-    def get_upload_max_size(cls):
+    def get_upload_max_size(cls) -> int:
         try:
             return int(cls.get('upload_max_size', cls.DEFAULTS['upload_max_size']))
         except (TypeError, ValueError):
             return 10 * 1024 * 1024
 
     @classmethod
-    def get_allowed_exts(cls):
+    def get_allowed_exts(cls) -> list[str]:
         raw = cls.get('upload_allowed_exts', cls.DEFAULTS['upload_allowed_exts'])
         return [e.strip().lower() for e in raw.split(',') if e.strip()]
 
     @classmethod
-    def get_editor_default_mode(cls):
+    def get_editor_default_mode(cls) -> str:
         """后台编辑器默认模式（v3.1.5）：ckeditor / markdown，非法值回退 ckeditor。"""
         from ..constants import Editor
         mode = (cls.get('editor_default_mode') or '').strip()

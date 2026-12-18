@@ -1,4 +1,6 @@
 """站点资源指标每日快照。"""
+from __future__ import annotations
+
 from datetime import datetime
 
 from ..extensions import db
@@ -24,5 +26,5 @@ class SiteMetricSnapshot(db.Model):
         db.UniqueConstraint('site_id', 'date', name='uq_site_metric_site_date'),
     )
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f'<SiteMetricSnapshot site={self.site_id} date={self.date}>'

@@ -1,16 +1,19 @@
 """后台 URL 前缀动态切换（Jinja url_for 包装与 URL rule 动态注册）。"""
+from __future__ import annotations
+
 import re
+from typing import Any
 
-from flask import url_for
+from flask import Flask, url_for
 
 
-def _patch_jinja_url_for(app):
+def _patch_jinja_url_for(app: Flask) -> None:
     """把 Jinja 全局的 url_for 对 admin / admin_auth endpoint 自动替换为最新前缀。"""
     from ..utils.admin_prefix import load_admin_prefix
 
-    original = app.jinja_env.globals.get('url_for') or url_for
+    original: Any = app.jinja_env.globals.get('url_for') or url_for
 
-    def patched_url_for(endpoint, **values):
+    def patched_url_for(endpoint: str, **values: Any) -> str:
         url = original(endpoint, **values)
         if endpoint and (endpoint.startswith('admin.') or endpoint.startswith('admin_auth.')):
             current_prefix = load_admin_prefix()
@@ -25,7 +28,7 @@ def _patch_jinja_url_for(app):
     import flask as _flask
     _orig_build_url = _flask.url_for
 
-    def python_url_for(endpoint, **values):
+    def python_url_for(endpoint: str, **values: Any) -> str:
         url = _orig_build_url(endpoint, **values)
         if endpoint and (endpoint.startswith('admin.') or endpoint.startswith('admin_auth.')):
             current_prefix = load_admin_prefix()
@@ -36,7 +39,7 @@ def _patch_jinja_url_for(app):
     app.config['_patched_admin_url'] = True
 
 
-def admin_url_for(endpoint, **values):
+def admin_url_for(endpoint: str, **values: Any) -> str:
     """在 Python 视图代码中使用，生成带最新前缀的后台 URL。"""
     from flask import url_for as _url_for
     from ..utils.admin_prefix import load_admin_prefix
@@ -47,7 +50,7 @@ def admin_url_for(endpoint, **values):
     return url
 
 
-def _register_dynamic_admin_rules(app, target_prefix=None):
+def _register_dynamic_admin_rules(app: Flask, target_prefix: str | None = None) -> None:
     """当后台 prefix 变更后：为新前缀补充 URL rule，并移除旧前缀 rule，使地址即时切换。
 
     规则：
@@ -67,7 +70,7 @@ def _register_dynamic_admin_rules(app, target_prefix=None):
     ]
 
     # 识别启动时（原始）前缀：取第一个合法目录段且为 admin rules 中最常见的目录段
-    prefix_hist = {}
+    prefix_hist: dict[str, int] = {}
     for r in admin_rules:
         parts = r.rule.strip('/').split('/')
         if not parts:
@@ -75,7 +78,7 @@ def _register_dynamic_admin_rules(app, target_prefix=None):
         cand = parts[0]
         if cand and re.match(r'^[a-zA-Z0-9_-]{2,32}$', cand):
             prefix_hist[cand] = prefix_hist.get(cand, 0) + 1
-    base_prefix = max(prefix_hist, key=prefix_hist.get) if prefix_hist else DEFAULT_PREFIX
+    base_prefix = max(prefix_hist, key=lambda k: prefix_hist[k]) if prefix_hist else DEFAULT_PREFIX
 
     # 缓存基准前缀下的原始 rule：后续按 target_prefix 做等价重建时使用
     base_template_rules = [
@@ -131,13 +134,14 @@ def _register_dynamic_admin_rules(app, target_prefix=None):
     # 否则：基于缓存的基准前缀模板 rule(base_template_rules)，按 target_prefix 替换前缀后等价注册。
     # 注意：Flask 3 之后 app.add_url_rule 在处理首次请求后 AssertionError，
     # 因此直接用 Werkzeug Rule 构造后塞进 url_map._rules / _rules_by_endpoint，再统一 rebuild matcher。
+    _WZRule: Any = None
     try:
-        from werkzeug.routing import Rule as _WZRule
+        from werkzeug.routing import Rule as _WZRuleImport
+        _WZRule = _WZRuleImport
     except Exception as e:
         app.logger.warning('导入 Werkzeug Rule 失败，跳过动态后台前缀规则注册：%s', e)
-        _WZRule = None
 
-    new_rules_added = []
+    new_rules_added: list[Any] = []
     existing_rules = {(rr.rule, frozenset(rr.methods or set()))
                       for rr in app.url_map.iter_rules()}
     for r in base_template_rules:
@@ -155,7 +159,7 @@ def _register_dynamic_admin_rules(app, target_prefix=None):
             if _WZRule is not None:
                 # Werkzeug Rule 原生只接受少量参数（与 Flask App.add_url_rule 不同层）。
                 # endpoint 已在构造时传入，且 url_map.add/append 会自动绑定。
-                kwargs = {}
+                kwargs: dict[str, Any] = {}
                 if r.methods:
                     kwargs['methods'] = list(r.methods - {'HEAD', 'OPTIONS'})
                 if r.defaults:

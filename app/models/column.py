@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from typing import Any
+
 from datetime import datetime
 
 from ..extensions import db
@@ -77,20 +81,20 @@ class Column(db.Model):
     )
 
     @property
-    def is_parent(self):
+    def is_parent(self) -> bool:
         """是否为父栏目（有未删除的子栏目）。"""
         return self.children.filter_by(is_deleted=False).count() > 0
 
     @property
-    def is_leaf(self):
+    def is_leaf(self) -> bool:
         return not self.is_parent
 
     @property
-    def can_have_content(self):
+    def can_have_content(self) -> bool:
         """是否可添加自有内容：必须是叶子栏目，且类型为 page 或 list。"""
         return self.is_leaf and self.type in ('page', 'list')
 
-    def get_field_value(self, field_id):
+    def get_field_value(self, field_id: int) -> str:
         """取本栏目自身某自定义字段的值（仅单页栏目使用）。
 
         与 Article.get_field_value 对称：单页栏目的字段值存于 ColumnFieldValue。
@@ -101,7 +105,8 @@ class Column(db.Model):
         return ''
 
     @classmethod
-    def get_tree(cls, enabled_only=False, include_deleted=False, site_id=None):
+    def get_tree(cls, enabled_only: bool = False, include_deleted: bool = False,
+                 site_id: int | None = None) -> list[Any]:
         """返回排好序的栏目列表（按 parent_id + sort_order + created_at 倒序）。
 
         站群模式：默认仅返回当前站点栏目（默认站点 0 与现网行为一致）。
@@ -121,7 +126,7 @@ class Column(db.Model):
     _TREE_CACHE_KEYS = ('_col_tree_True', '_col_tree_False')
 
     @classmethod
-    def get_tree_cached(cls, enabled_only=True):
+    def get_tree_cached(cls, enabled_only: bool = True) -> list[Any]:
         """请求级缓存栏目树：同一请求内（导航 + 上下文处理器叠加）只查一次 DB。
 
         无应用上下文时回退 get_tree()；栏目 CRUD 后由 service 层调用
@@ -140,7 +145,7 @@ class Column(db.Model):
         return cached
 
     @classmethod
-    def invalidate_tree_cache(cls):
+    def invalidate_tree_cache(cls) -> None:
         """失效当前请求的栏目树缓存（栏目增删改后调用）。"""
         from flask import g, has_app_context
         if has_app_context():
@@ -148,7 +153,7 @@ class Column(db.Model):
                 g.pop(k, None)
 
     @classmethod
-    def build_nested(cls, columns, parent_id=None):
+    def build_nested(cls, columns: list[Any], parent_id: int | None = None) -> list[dict[str, Any]]:
         """构建嵌套树。"""
         result = []
         for col in columns:
@@ -157,7 +162,7 @@ class Column(db.Model):
                 result.append({'node': col, 'children': children})
         return result
 
-    def get_descendant_ids(self):
+    def get_descendant_ids(self) -> list[int]:
         """获取所有后代栏目 id（用于校验循环引用）。"""
         ids = []
         stack = [self.id]
@@ -172,7 +177,7 @@ class Column(db.Model):
                     stack.append(cid)
         return ids
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f'<Column {self.slug}>'
 
 

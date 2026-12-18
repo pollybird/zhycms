@@ -1,4 +1,8 @@
 """文件上传优化：上传记录 + 图片去重（基于内容 hash）。"""
+from __future__ import annotations
+
+from typing import Any
+
 from datetime import datetime
 
 from ..extensions import db
@@ -39,7 +43,7 @@ class UploadedFile(db.Model):
     )
 
     @classmethod
-    def find_by_hash(cls, content_hash, site_id=None):
+    def find_by_hash(cls, content_hash: str, site_id: int | None = None) -> Any:
         """按内容 hash 查找（缺省限当前站点，避免跨站复用他站文件）。"""
         if site_id is None:
             from ..sites import current_site_id
@@ -48,7 +52,7 @@ class UploadedFile(db.Model):
             content_hash=content_hash, site_id=site_id).first()
 
     @classmethod
-    def find_by_url(cls, url, site_id=None):
+    def find_by_url(cls, url: str, site_id: int | None = None) -> Any:
         """按 URL 查找（缺省限当前站点）。"""
         if site_id is None:
             from ..sites import current_site_id

@@ -2,13 +2,16 @@ import os
 import secrets
 import logging
 from datetime import timedelta
+from typing import Any
+
+from flask import Flask
 
 BASE_DIR = os.path.abspath(os.path.dirname(os.path.dirname(__file__)))
 
 logger = logging.getLogger(__name__)
 
 
-def _resolve_secret_key():
+def _resolve_secret_key() -> str:
     """解析 SECRET_KEY。
 
     优先级：环境变量 ``ZHYCMS_SECRET_KEY``（兼容旧前缀 ``ZHOCMS_SECRET_KEY``）
@@ -44,7 +47,7 @@ def _resolve_secret_key():
     return key
 
 
-def _resolve_enc_key():
+def _resolve_enc_key() -> str:
     """解析敏感配置加密密钥（v3.1.8 VULN-003，GitCode issue #12）。
 
     优先级：环境变量 ``ZHYCMS_ENC_KEY`` > ``instance/enc_key`` 持久化文件
@@ -83,7 +86,7 @@ def _resolve_enc_key():
     return key
 
 
-def _resolve_database_uri():
+def _resolve_database_uri() -> str:
     """按优先级解析启动时的数据库 URI。
 
     优先级：环境变量 ZHYCMS_DB_URI > instance/db_config.json（初始化向导所存）
@@ -106,14 +109,14 @@ def _resolve_database_uri():
     return 'sqlite:///' + os.path.join(BASE_DIR, 'instance', 'zhycms.db')
 
 
-def build_engine_options(uri):
+def build_engine_options(uri: str | None) -> dict[str, Any]:
     """按数据库 URI 返回 SQLAlchemy 引擎参数。
 
     openGauss / KingbaseES / PolarDB for PostgreSQL / 达梦 DM8 多部署在独立数据库
     主机上，显式约束连接池与超时，避免网络异常时请求长时间阻塞；其它后端保持
     既有的 ``pool_pre_ping`` 行为。
     """
-    options = {'pool_pre_ping': True}
+    options: dict[str, Any] = {'pool_pre_ping': True}
     try:
         from sqlalchemy.engine import make_url
         backend = make_url(uri or '').get_backend_name()
@@ -218,7 +221,7 @@ class Config:
     IMAGE_TEMP_DIR = os.path.join(BASE_DIR, 'instance', 'image_cache')
 
     @staticmethod
-    def init_app(app):
+    def init_app(app: Flask) -> None:
         os.makedirs(os.path.join(BASE_DIR, 'instance'), exist_ok=True)
         os.makedirs(os.path.join(BASE_DIR, 'app', 'static', 'uploads'), exist_ok=True)
         os.makedirs(os.path.join(BASE_DIR, 'instance', 'backups'), exist_ok=True)

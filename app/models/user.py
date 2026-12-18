@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from typing import Any, cast
+
 from datetime import datetime, timedelta
 
 from flask_login import UserMixin
@@ -41,10 +45,10 @@ class User(UserMixin, db.Model):
         'UserSitePermission', backref='user', cascade='all, delete-orphan', lazy='dynamic'
     )
 
-    def set_password(self, raw):
+    def set_password(self, raw: str) -> None:
         self.password_hash = hash_password(raw)
 
-    def check_password(self, raw):
+    def check_password(self, raw: str) -> bool:
         if not verify_password(self.password_hash, raw):
             return False
         # v3.3.5：国密 profile 下旧 werkzeug 哈希登录成功后静默重算
@@ -54,7 +58,7 @@ class User(UserMixin, db.Model):
 
     # ========== 登录安全 ==========
     @property
-    def is_locked(self):
+    def is_locked(self) -> bool:
         """账号是否被锁定（失败次数过多）。"""
         if self.locked_until and self.locked_until > datetime.now():
             return True
@@ -64,48 +68,48 @@ class User(UserMixin, db.Model):
             self.login_fail_count = 0
         return False
 
-    def record_login_fail(self, max_fail=5, lock_minutes=10):
+    def record_login_fail(self, max_fail: int = 5, lock_minutes: int = 10) -> None:
         """记录一次登录失败，达到上限则锁定。"""
         self.login_fail_count = (self.login_fail_count or 0) + 1
         if self.login_fail_count >= max_fail:
             self.locked_until = datetime.now() + timedelta(minutes=lock_minutes)
 
-    def reset_login_fail(self):
+    def reset_login_fail(self) -> None:
         """登录成功：重置失败计数。"""
         self.login_fail_count = 0
         self.locked_until = None
 
     # ========== RBAC 权限快捷方法 ==========
     @property
-    def role_ids(self):
-        return {r.role_id for r in self.role_assignments}
+    def role_ids(self) -> set[int]:
+        return {r.role_id for r in cast(list[Any], self.role_assignments)}
 
     @property
-    def roles(self):
+    def roles(self) -> list[Any]:
         """返回 User 对象当前绑定的 Role 实例列表（模板/业务便捷访问）。"""
         from .rbac import Role
         if not self.role_ids:
             return []
         return Role.query.filter(Role.id.in_(self.role_ids)).all()
 
-    def has_any_permission(self, *perm_codes):
+    def has_any_permission(self, *perm_codes: str) -> bool:
         """判断用户是否具备任一权限点（菜单/入口可见性判断用；超级管理员永远为真）。"""
         return any(self.has_permission(c) for c in perm_codes)
 
-    def site_role_ids(self, site_id):
+    def site_role_ids(self, site_id: int) -> set[int]:
         """返回在指定站点内生效的角色 id 集合（含全局角色）。"""
-        return {r.role_id for r in self.role_assignments
+        return {r.role_id for r in cast(list[Any], self.role_assignments)
                 if r.site_id is None or r.site_id == site_id}
 
-    def has_site_role(self, site_id):
+    def has_site_role(self, site_id: int) -> bool:
         """是否存在绑定到该站点的站点级角色（不含全局角色）。"""
-        return any(r.site_id == site_id for r in self.role_assignments)
+        return any(r.site_id == site_id for r in cast(list[Any], self.role_assignments))
 
-    def site_scoped_role_sites(self):
+    def site_scoped_role_sites(self) -> set[int]:
         """返回该用户被站点级角色绑定的站点 id 集合。"""
-        return {r.site_id for r in self.role_assignments if r.site_id is not None}
+        return {r.site_id for r in cast(list[Any], self.role_assignments) if r.site_id is not None}
 
-    def has_permission(self, perm_code, site_id=None):
+    def has_permission(self, perm_code: str, site_id: int | None = None) -> bool:
         """判断用户是否具备指定权限（超级管理员 is_super=True 永远全放行）。
 
         site_id 为 None 时按全部角色判断（菜单/入口可见性）；
@@ -124,7 +128,7 @@ class User(UserMixin, db.Model):
         ).all()}
         return perm_code in codes
 
-    def get_allowed_column_ids(self):
+    def get_allowed_column_ids(self) -> Any:
         """获取用户有操作权限的栏目 ID 集合；None 表示不限制（管理员/全局权限）。"""
         if self.is_super:
             return None
@@ -134,14 +138,14 @@ class User(UserMixin, db.Model):
         # 否则返回被明确分配的栏目 ID
         return {cp.column_id for cp in self.column_permissions.all()}
 
-    def can_access_column(self, column_id):
+    def can_access_column(self, column_id: int) -> bool:
         """判断用户是否可操作/查看指定栏目。"""
         ids = self.get_allowed_column_ids()
         if ids is None:
             return True
         return column_id in ids
 
-    def column_flag(self, flag, column_id):
+    def column_flag(self, flag: str, column_id: int) -> bool:
         """栏目级操作标志（'can_review' / 'can_publish'）。
 
         优先级：超管 > 用户级显式授权行（UserColumnPermission，存在即按其

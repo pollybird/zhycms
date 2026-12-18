@@ -1,4 +1,8 @@
 """内容发布工作流：状态 + 审核 + 版本快照。"""
+from __future__ import annotations
+
+from typing import Any
+
 import logging
 from datetime import datetime
 
@@ -58,12 +62,13 @@ class ArticleVersion(db.Model):
     )
 
     @classmethod
-    def next_version_no(cls, article_id):
+    def next_version_no(cls, article_id: int) -> int:
         last = cls.query.filter_by(article_id=article_id).order_by(cls.version_no.desc()).first()
         return (last.version_no + 1) if last else 1
 
     @classmethod
-    def snapshot(cls, article, status_snapshot=None, note=None, created_by=None):
+    def snapshot(cls, article: Any, status_snapshot: str | None = None,
+                 note: str | None = None, created_by: int | None = None) -> Any:
         """对当前 Article 做一次版本快照；自定义字段值一并序列化为 JSON。
 
         created_by 可传 User 对象或用户 ID（int），统一归一化为 int 存储。
@@ -103,7 +108,7 @@ class ArticleVersion(db.Model):
         db.session.add(version)
         return version
 
-    def restore_to(self, article):
+    def restore_to(self, article: Any) -> None:
         """把本版本快照字段写回 article 对象（不提交事务，由调用方 commit）。
 
         注意：自定义字段值由调用方另行基于 custom_fields_json 重建 ArticleFieldValue。

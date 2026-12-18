@@ -21,7 +21,11 @@
 - **`SECRET_KEY` 强度校验**：此前 `create_app` 只拦截 TestingConfig 的固定测试值，`changeme`、`123456`、`your-secret` 等弱密钥仍可正常启动。新增 `app/core/secret_strength.py`，启动时按四条规则校验：非空、长度 ≥32 位、不命中常见弱值（`changeme` / `your-secret` / `ci-only-secret-key` / 测试固定值等）、唯一字符数 ≥10。失败策略按来源区分：环境变量 `ZHYCMS_SECRET_KEY` 显式配置的弱密钥**拒绝启动**（fail-closed，报错含生成命令）；`instance/secret_key` 中的存量弱值则重新生成并告警（既有登录会话失效）；testing 环境豁免。重新生成时通过文件锁串行化并二次检查磁盘密钥，保证多 worker 同时启动也能收敛到同一密钥。原 v3.1.10 的 TestingConfig 固定值拦截并入该机制。新增 `tests/test_secret_strength.py`（21 项）。
 - **弱密钥默认值同步清理**：6 个 `docker-compose*.yml` 的 `ZHYCMS_SECRET_KEY` 由 `${SECRET_KEY:-changeme}` 改为必填 `${SECRET_KEY:?...}`，未设置时编排直接报错而非静默使用 `changeme`；`.github/workflows/compat.yml` 的固定测试密钥换为 64 位值；README、`docs/DEPLOY_KINGBASE.md`、`docs/DEPLOY_POLARDB.md`、`SECURITY.md`、`UPGRADE.md` 同步规则与升级步骤。
 
-> 类型注解与 mypy 门禁尚在进行中。
+### Changed
+
+- **类型注解基础设施与首批包**：新增 `mypy.ini` 与 CI 的 `typing` job（当前为观察态，不阻塞合并），`requirements-dev.txt` 增加 `mypy` 与 `types-requests` / `types-PyYAML` / `types-python-dateutil`（仅开发依赖）。按渐进策略先把 `app/core`、`app/config`、`app/constants`、`app/models` 纳入 `disallow_untyped_defs` 严格模式，共补齐 **105 个函数**的参数与返回注解；被 import 的其它模块暂以 `follow_imports = silent` 只分析不报错，避免一次性引入存量告警。注解均为静态信息，运行时行为不变。
+
+> 类型注解与 mypy 门禁仍在向 `app/services`、`app/utils`、视图层与 `plugins` 推进，全部包纳入严格模式后转为 CI 必过。
 
 ## [3.3.6] - 2026-12-13
 

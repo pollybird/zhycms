@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from .user import User, LoginLog
 from .site import Site, SiteDomain, SiteScopedMixin, DEFAULT_SITE_ID
 from .column import Column, ColumnField, ColumnFieldValue

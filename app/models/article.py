@@ -1,4 +1,7 @@
+from __future__ import annotations
+
 from datetime import datetime
+from typing import Any, cast
 
 import logging
 
@@ -63,19 +66,19 @@ class Article(db.Model):
     creator = db.relationship('User', foreign_keys=[created_by])
     updater = db.relationship('User', foreign_keys=[updated_by])
 
-    def get_field_value(self, field_id):
-        for v in self.field_values:
+    def get_field_value(self, field_id: int) -> str:
+        for v in cast(list[Any], self.field_values):
             if v.field_id == field_id:
                 return v.value
         return ''
 
     # ===== status <-> is_enabled 同步工具 =====
-    def sync_enabled_from_status(self):
+    def sync_enabled_from_status(self) -> None:
         """根据 status 更新 is_enabled，保证前后台原有 is_enabled 查询仍可用。"""
         self.is_enabled = self.status in STATUSES_ENABLED
 
     @classmethod
-    def ensure_status_column(cls):
+    def ensure_status_column(cls) -> None:
         """兼容旧数据：迁移时，is_enabled=True 的文章置为 published，否则置为 draft。
 
         在首次运行 / 表创建后调用，避免历史数据 status 为空。

@@ -40,6 +40,23 @@ jobs:
         # LegacyAPIWarning 视为失败：禁止回退到 SQLAlchemy 1.x 的 Query.get() 等遗留 API
         run: pytest --timeout=120 -q -W error::sqlalchemy.exc.LegacyAPIWarning
 
+  typing:
+    runs-on: ubuntu-latest
+    # v3.3.7：类型注解按包渐进收敛，期间只观察不阻塞；全部包纳入严格模式后改为必过
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install -r requirements-dev.txt
+      - name: Run mypy
+        run: mypy
+
   release-check:
     runs-on: ubuntu-latest
     steps:

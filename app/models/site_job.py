@@ -3,6 +3,8 @@
 任务线程随请求进程执行，进度写入本表而非进程内缓存，因此多 worker
 部署时任意进程都能响应轮询请求。
 """
+from __future__ import annotations
+
 from datetime import datetime
 
 from ..extensions import db
@@ -45,8 +47,8 @@ class SiteJob(db.Model):
     )
 
     @property
-    def is_running(self):
+    def is_running(self) -> bool:
         return self.status in (JOB_PENDING, JOB_RUNNING)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f'<SiteJob {self.id} {self.job_type}:{self.status}>'

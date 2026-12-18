@@ -8,6 +8,10 @@
 MySQL 注意：显式插入 id=0 需要会话级 `NO_AUTO_VALUE_ON_ZERO`，
 由迁移 0012 负责设置；SQLite / PostgreSQL 原生支持。
 """
+from __future__ import annotations
+
+from typing import Any
+
 from datetime import datetime
 import re
 
@@ -48,12 +52,12 @@ class Site(db.Model):
         lazy='selectin')
 
     @classmethod
-    def get_default(cls):
+    def get_default(cls) -> Any:
         """返回默认站点（id=0），不存在时返回 None。"""
         return cls.query.filter_by(id=DEFAULT_SITE_ID, is_deleted=False).first()
 
     @classmethod
-    def ensure_default(cls):
+    def ensure_default(cls) -> Any:
         """幂等确保默认站点（id=0）存在，返回该站点。
 
         v3.3.2 起新装改为直接 stamp 最新迁移版本、跳过增量迁移，默认站点
@@ -77,13 +81,13 @@ class Site(db.Model):
         return site
 
     @classmethod
-    def active_sites(cls):
+    def active_sites(cls) -> list[Any]:
         """返回未删除站点（按 sort_order 降序、id 升序）。"""
         return cls.query.filter_by(is_deleted=False).order_by(
             cls.sort_order.desc(), cls.id.asc()).all()
 
     @staticmethod
-    def normalize_host(value):
+    def normalize_host(value: Any) -> str | None:
         """域名/子域规范化：去空白、转小写、去尾点；空串返回 None。"""
         if not value:
             return None
@@ -91,7 +95,7 @@ class Site(db.Model):
         return host or None
 
     @staticmethod
-    def is_valid_domain(value):
+    def is_valid_domain(value: Any) -> bool:
         """按 DNS label 规则校验完整域名（不含协议与路径）。"""
         if not value or len(value) > 253 or '..' in value:
             return False
@@ -104,7 +108,7 @@ class Site(db.Model):
                 return False
         return True
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f'<Site {self.id} {self.slug}>'
 
 
@@ -126,7 +130,7 @@ class SiteDomain(db.Model):
     domain = db.Column(db.String(255), nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.now, nullable=False)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f'<SiteDomain {self.site_id} {self.domain}>'
 
 

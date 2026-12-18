@@ -1,4 +1,8 @@
 """全量操作审计日志。"""
+from __future__ import annotations
+
+from typing import Any
+
 import logging
 from datetime import datetime
 
@@ -90,8 +94,9 @@ class AuditLog(db.Model):
     user = db.relationship('User', backref=db.backref('audit_logs', lazy='dynamic'))
 
     @classmethod
-    def record(cls, op_type, module, target_id=None, target_name=None, detail=None,
-               user=None, ip=None, user_agent=None, site_id=None):
+    def record(cls, op_type: str, module: str, target_id: Any = None, target_name: Any = None,
+               detail: Any = None, user: Any = None, ip: str | None = None,
+               user_agent: str | None = None, site_id: int | None = None) -> None:
         """快捷记录一条审计日志。
 
         user 可取 current_user；ip/user_agent 留空时从 request 填充。
@@ -138,7 +143,7 @@ class AuditLog(db.Model):
             logger.exception('审计日志写入失败，已回滚')
 
     @classmethod
-    def clean_expired(cls, keep_days=90, site_ids=None):
+    def clean_expired(cls, keep_days: int = 90, site_ids: Any = None) -> int:
         """清理过期日志，返回清理条数。
 
         site_ids 为 None 表示不限站点；传入集合时仅清理这些站点的日志

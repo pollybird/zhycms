@@ -5,6 +5,8 @@
   - webhook_events：逐订阅的投递记录（一行 = 一次事件对一个订阅的投递），
     带状态机、重试时间与幂等标识 replay_id。
 """
+from __future__ import annotations
+
 import secrets
 from datetime import datetime
 
@@ -36,26 +38,26 @@ class WebhookSubscription(db.Model):
     )
 
     @staticmethod
-    def generate_secret():
+    def generate_secret() -> str:
         return secrets.token_hex(32)
 
-    def set_secret(self, plain):
+    def set_secret(self, plain: str) -> None:
         self.secret_enc = encrypt_value(plain)
 
     @property
-    def secret(self):
+    def secret(self) -> str:
         return decrypt_value(self.secret_enc) or ''
 
     @property
-    def secret_mask(self):
+    def secret_mask(self) -> str:
         plain = self.secret
         return '********' + plain[-4:] if len(plain) >= 4 else '********'
 
     @property
-    def event_list(self):
+    def event_list(self) -> list[str]:
         return [e for e in (self.events or '').split(',') if e]
 
-    def subscribes(self, event_type):
+    def subscribes(self, event_type: str) -> bool:
         return event_type in self.event_list
 
 

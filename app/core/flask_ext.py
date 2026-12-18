@@ -1,7 +1,12 @@
 """Flask 子类与全站模板沙箱环境。"""
+from __future__ import annotations
+
+from typing import Any
+
 from flask import Flask
 from flask.templating import Environment as _FlaskTemplateEnvironment
 from jinja2.sandbox import SandboxedEnvironment
+from werkzeug.routing import MapAdapter
 
 
 class _SandboxedFlaskEnvironment(SandboxedEnvironment, _FlaskTemplateEnvironment):
@@ -13,7 +18,7 @@ class _SandboxedFlaskEnvironment(SandboxedEnvironment, _FlaskTemplateEnvironment
     前台 render_template 链与构建器直渲链不再分裂。
     """
 
-    def is_safe_attribute(self, obj, attr, value):
+    def is_safe_attribute(self, obj: Any, attr: str, value: Any) -> bool:
         # 放行模型的单下划线业务属性（栏目深度 _depth / 角色缓存 _roles，
         # 单下划线非 dunder，不构成属性内省链）；其余维持沙箱默认规则。
         if attr in ('_depth', '_roles'):
@@ -36,19 +41,19 @@ class _TemplateRequestProxy:
         'host_url', 'referrer', 'blueprint', 'query_string', 'path_info',
     })
 
-    def __init__(self, req):
+    def __init__(self, req: Any) -> None:
         object.__setattr__(self, '_request', req)
 
-    def __getattr__(self, name):
+    def __getattr__(self, name: str) -> Any:
         if name in self._ALLOWED:
             return getattr(object.__getattribute__(self, '_request'), name)
         raise AttributeError(
             f'模板上下文中不允许访问 request.{name}（安全代理白名单外属性）')
 
-    def __setattr__(self, name, value):
+    def __setattr__(self, name: str, value: Any) -> None:
         raise AttributeError('模板 request 代理为只读')
 
-    def __getitem__(self, key):
+    def __getitem__(self, key: str) -> Any:
         # Jinja foo['bar'] 语义会回退 getattr，这里显式禁止下标形式绕过
         raise TypeError('模板 request 代理不支持下标访问')
 
@@ -60,7 +65,7 @@ class _AdminPrefixAwareFlask(Flask):
     # v3.1.8：全站模板沙箱化（前台主题 SSTI 修复的运行时层）
     jinja_environment = _SandboxedFlaskEnvironment
 
-    def create_jinja_environment(self):
+    def create_jinja_environment(self) -> _FlaskTemplateEnvironment:
         env = super().create_jinja_environment()
         # Flask 默认把 config/request/session/g 放入 globals（供 import 的宏
         # 使用）。config 是 dict 子类，config.SECRET_KEY 经 getitem 回退可读，
@@ -70,12 +75,12 @@ class _AdminPrefixAwareFlask(Flask):
             env.globals.pop(key, None)
         return env
 
-    def create_url_adapter(self, request=None):
+    def create_url_adapter(self, request: Any = None) -> MapAdapter | None:
         adapter = super().create_url_adapter(request)
         return adapter
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self._original_url_for = self.jinja_env.globals.get('url_for')
         # 等模型加载后再注入我们的包装 url_for
-        self.before_first_request_funcs = []  # 避免新版弃用告警，使用 app_context_pushed
+        self.before_first_request_funcs: list[Any] = []  # 避免新版弃用告警，使用 app_context_pushed

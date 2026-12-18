@@ -16,6 +16,8 @@ v2.4.1 起 SECRET_KEY 已不再硬编码，但此前只拦截 TestingConfig 的�
 import os
 import secrets
 
+from typing import Any, NoReturn
+
 MIN_LENGTH = 32
 MIN_DISTINCT_CHARS = 10
 
@@ -30,7 +32,7 @@ WEAK_TOKENS = (
 _GENERATE_HINT = 'python -c "import secrets; print(secrets.token_hex(32))"'
 
 
-def assess_secret_key(value):
+def assess_secret_key(value: Any) -> tuple[bool, str]:
     """评估密钥强度。
 
     返回 ``(ok, reason)``：``ok`` 为 True 时 ``reason`` 为空串；
@@ -50,7 +52,7 @@ def assess_secret_key(value):
     return True, ''
 
 
-def secret_key_source():
+def secret_key_source() -> str:
     """当前生效密钥的来源：``env``（环境变量）或 ``file``（instance/secret_key）。"""
     if os.environ.get('ZHYCMS_SECRET_KEY') or os.environ.get('ZHOCMS_SECRET_KEY'):
         return 'env'
@@ -60,7 +62,7 @@ def secret_key_source():
     return 'generated'
 
 
-def _read_file_key(path):
+def _read_file_key(path: str) -> str:
     try:
         with open(path, 'r', encoding='utf-8') as f:
             return f.read().strip()
@@ -68,7 +70,7 @@ def _read_file_key(path):
         return ''
 
 
-def _regenerate_file_key():
+def _regenerate_file_key() -> str | None:
     """重新生成随机密钥并覆盖 ``instance/secret_key``，返回最终生效的密钥。
 
     多 worker 同时启动时（gunicorn 未开 preload 时每个 worker 都会初始化应用），
@@ -82,16 +84,18 @@ def _regenerate_file_key():
     except OSError:
         return None
 
+    fcntl_module: Any = None
     try:
-        import fcntl
+        import fcntl as _fcntl
+        fcntl_module = _fcntl
     except ImportError:  # Windows 等无 fcntl 的平台退化为直接生成
-        fcntl = None
+        pass
 
     lock = None
     try:
-        if fcntl is not None:
+        if fcntl_module is not None:
             lock = open(path + '.lock', 'w', encoding='utf-8')
-            fcntl.flock(lock, fcntl.LOCK_EX)
+            fcntl_module.flock(lock, fcntl_module.LOCK_EX)
         current = _read_file_key(path)
         if current and assess_secret_key(current)[0]:
             return current
@@ -104,13 +108,13 @@ def _regenerate_file_key():
     finally:
         if lock is not None:
             try:
-                fcntl.flock(lock, fcntl.LOCK_UN)
+                fcntl_module.flock(lock, fcntl_module.LOCK_UN)
             finally:
                 lock.close()
     return key
 
 
-def _fail(app, reason, source_label):
+def _fail(app: Any, reason: str, source_label: str) -> NoReturn:
     message = (
         'SECRET_KEY 强度校验未通过（%s）：%s。'
         '请设置至少 %d 位的随机密钥，例如：%s'
@@ -120,7 +124,7 @@ def _fail(app, reason, source_label):
     raise SystemExit(message)
 
 
-def enforce_secret_key(app, config_name, source=None):
+def enforce_secret_key(app: Any, config_name: str, source: str | None = None) -> None:
     """在应用初始化早期强制执行强度校验；不合格时抛 ``SystemExit``。"""
     if config_name == 'testing':
         return

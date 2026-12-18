@@ -3,6 +3,8 @@
 站点删除后仅为软删除（`sites.is_deleted=True`），内容行保留；到期前可恢复，
 到期后由定时任务先自动备份再彻底删除。
 """
+from __future__ import annotations
+
 from datetime import datetime
 
 from ..extensions import db
@@ -22,5 +24,5 @@ class SiteRecycleBin(db.Model):
     restored_at = db.Column(db.DateTime, nullable=True)
     snapshot_json = db.Column(db.Text)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f'<SiteRecycleBin site={self.site_id}>'

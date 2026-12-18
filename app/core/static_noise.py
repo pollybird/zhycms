@@ -8,13 +8,13 @@
 import os
 import secrets
 
-from flask import Response
+from flask import Flask, Response
 
 _CSRF_JS_ENDPOINT = 'csrf_js_noise'
-_source_cache = {}
+_source_cache: dict[str, str] = {}
 
 
-def _load_source(static_folder):
+def _load_source(static_folder: str) -> str:
     """读取磁盘脚本并缓存字节内容（进程内一次 IO）。"""
     cached = _source_cache.get(static_folder)
     if cached is None:
@@ -25,12 +25,12 @@ def _load_source(static_folder):
     return cached
 
 
-def register_static_fingerprint_noise(app):
+def register_static_fingerprint_noise(app: Flask) -> None:
     """注册带噪点的 csrf.js 路由（精确规则优先于 /static/<path:filename>）。"""
 
     @app.route('/static/js/csrf.js', endpoint=_CSRF_JS_ENDPOINT)
-    def csrf_js_noise():
-        body = f"{_load_source(app.static_folder)}\n/* {secrets.token_hex(32)} */\n"
+    def csrf_js_noise() -> Response:
+        body = f"{_load_source(app.static_folder or '')}\n/* {secrets.token_hex(32)} */\n"
         return Response(body, mimetype='application/javascript', headers={
             # 每次回源才产生新散列；禁用 304/强缓存，避免退化为固定指纹
             'Cache-Control': 'no-store, must-revalidate',

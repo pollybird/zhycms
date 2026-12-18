@@ -6,6 +6,8 @@
 
 布局 JSON 结构见 docs/PAGE_BUILDER.md，校验逻辑在 app/builder/schema.py。
 """
+from __future__ import annotations
+
 from datetime import datetime
 
 from ..constants import Builder as _B
@@ -61,10 +63,10 @@ class BuilderPage(db.Model):
     )
 
     @property
-    def has_published(self):
+    def has_published(self) -> bool:
         return bool(self.published_json)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f'<BuilderPage {self.scope}:{self.column_id} #{self.id}>'
 
 
@@ -84,5 +86,5 @@ class BuilderRevision(db.Model):
     )
     created_at = db.Column(db.DateTime, default=datetime.now, nullable=False)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f'<BuilderRevision page={self.page_id} #{self.id}>'

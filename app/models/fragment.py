@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from typing import Any
+
 from datetime import datetime
 
 from ..extensions import db
@@ -49,7 +53,7 @@ class Fragment(db.Model):
     )
 
     @classmethod
-    def get_dict(cls, site_id=None):
+    def get_dict(cls, site_id: int | None = None) -> dict[str, Any]:
         """返回当前站点 {slug: value} 用于模板调用。"""
         if site_id is None:
             from ..sites import current_site_id

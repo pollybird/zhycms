@@ -1,4 +1,6 @@
 """数据库备份记录与运维模型。"""
+from __future__ import annotations
+
 import os
 from datetime import datetime
 
@@ -40,12 +42,12 @@ class BackupRecord(db.Model):
     creator = db.relationship('User', backref=db.backref('backups', lazy='dynamic'))
 
     @property
-    def abs_path(self):
+    def abs_path(self) -> str:
         from ..config import BASE_DIR
         return os.path.join(BASE_DIR, 'instance', 'backups', self.filename)
 
     @classmethod
-    def cleanup_expired(cls):
+    def cleanup_expired(cls) -> tuple[int, int, list[str]]:
         """删除过期备份记录及对应文件，返回 (records_deleted, files_deleted, error_files)。"""
         expired = cls.query.filter(cls.expired_at.isnot(None), cls.expired_at < datetime.now()).all()
         records_deleted = 0

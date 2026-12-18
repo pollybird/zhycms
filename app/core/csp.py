@@ -24,7 +24,7 @@ _CSP_DIRECTIVE_ORDER = (
 )
 
 
-def _build_csp():
+def _build_csp() -> str:
     """构建 Content-Security-Policy 头（v3.1.8 F-001）。
 
     基础策略与 v3.1.7 完全一致；再从 Setting 读取 7 个指令的第三方源白名单

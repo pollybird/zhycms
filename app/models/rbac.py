@@ -13,6 +13,10 @@
     * form:manage            → 表单配置管理（字段/增删改）
 - 栏目专属权限：UserColumnPermission 可把特定栏目绑定给用户，实现精细化隔离。
 """
+from __future__ import annotations
+
+from typing import Any
+
 from datetime import datetime
 
 from ..extensions import db
@@ -154,7 +158,7 @@ class Role(db.Model):
     )
 
     @property
-    def users(self):
+    def users(self) -> list[Any]:
         """返回本角色下**未删除**的用户集合 Query（兼容模板：r.users.filter_by(...).count() 等）。
 
         注意：返回的 Query 是 FROM users，已 JOIN user_roles 限定到本角色，
@@ -169,7 +173,7 @@ class Role(db.Model):
         )
 
     @classmethod
-    def ensure_presets(cls):
+    def ensure_presets(cls) -> None:
         """幂等写入四种预设角色与权限。"""
         for code, info in PRESET_ROLES.items():
             role = cls.query.filter_by(code=code).first()
@@ -188,7 +192,7 @@ class Role(db.Model):
             RolePermission.ensure_for_role(role.id, PRESET_ROLE_PERMISSIONS.get(code, []))
 
     @classmethod
-    def get_by_code(cls, code):
+    def get_by_code(cls, code: str) -> Any:
         return cls.query.filter_by(code=code, is_deleted=False).first()
 
 
@@ -204,7 +208,7 @@ class Permission(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.now, nullable=False)
 
     @classmethod
-    def ensure_presets(cls):
+    def ensure_presets(cls) -> None:
         """幂等写入所有权限点。"""
         for code, name, desc in PERMISSION_DEFS:
             item = cls.query.filter_by(code=code).first()
@@ -235,7 +239,7 @@ class RolePermission(db.Model):
     permission = db.relationship('Permission', backref=db.backref('role_links', lazy='dynamic'))
 
     @classmethod
-    def ensure_for_role(cls, role_id, codes):
+    def ensure_for_role(cls, role_id: int, codes: Any) -> None:
         """用事务保证「先清空后重建」的幂等一致性。"""
         existing = {rp.permission_code for rp in cls.query.filter_by(role_id=role_id).all()}
         target = set(codes)
