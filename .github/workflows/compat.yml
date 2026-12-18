@@ -159,7 +159,7 @@ jobs:
       - name: Run migration smoke
         env:
           ZHYCMS_ENV: production
-          ZHYCMS_SECRET_KEY: ci-only-secret-key
+          ZHYCMS_SECRET_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
           ZHYCMS_DB_URI: opengauss+psycopg2://gaussdb:Zhycms-2026og@127.0.0.1:5432/zhycms
         run: |
           python -c "from app import create_app; create_app(); print('migration ok')"
@@ -202,7 +202,7 @@ jobs:
     env:
       POLARDB_PASSWORD: Zhycms-2026pdb
       POLARDB_URL: polardb_pg+psycopg2://zhycms:Zhycms-2026pdb@127.0.0.1:5432/zhycms
-      ZHYCMS_SECRET_KEY: ci-only-secret-key
+      ZHYCMS_SECRET_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -252,7 +252,7 @@ jobs:
       - name: Run migration smoke
         env:
           ZHYCMS_ENV: production
-          ZHYCMS_SECRET_KEY: ci-only-secret-key
+          ZHYCMS_SECRET_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
           ZHYCMS_DB_URI: polardb_pg+psycopg2://zhycms:Zhycms-2026pdb@127.0.0.1:5432/zhycms
         run: |
           python -c "from app import create_app; create_app(); print('migration ok')"

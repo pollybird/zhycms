@@ -47,7 +47,7 @@
 - **后台入口**：地址前缀可自定义（默认 `/admin`），保存后即时生效、旧地址立即 404；配置文件 `instance/admin_config.json` 权限 600。
 - **上传安全**：MIME + 后缀双重校验，危险内容硬匹配（`<?php` / `#!` / ELF 头）直接拒绝；图片后缀强制内容为 `image/*`；SHA-256 内容去重。
 - **审计日志**：后台操作全留痕，详情渲染全程 HTML 转义；v3.2.6 起审计日志与登录日志仅超级管理员、站点管理员可见，站点管理员只能查看自己 `site_admin` 授权站点的记录（列表、筛选、导出、清理、仪表盘同步过滤），内容审核员与只读查看员已移除该权限；登录日志新增 `site_id`（迁移 `0016`），存量记录 `site_id` 为 NULL 仅超管可见。
-- **会话密钥（v2.4.1 修复 CWE-798）**：不再使用源码中硬编码的默认密钥。优先级为 环境变量 `ZHYCMS_SECRET_KEY` > `instance/secret_key` 持久化文件 > 首次启动自动生成 `secrets.token_hex(32)` 并落盘（权限 600）。**部署时仍强烈建议显式设置 `ZHYCMS_SECRET_KEY` 环境变量**（旧前缀 `ZHOCMS_SECRET_KEY` 仅兼容保留）。
+- **会话密钥（v2.4.1 修复 CWE-798；v3.3.7 增加强度校验）**：不再使用源码中硬编码的默认密钥。优先级为 环境变量 `ZHYCMS_SECRET_KEY` > `instance/secret_key` 持久化文件 > 首次启动自动生成 `secrets.token_hex(32)` 并落盘（权限 600）。**部署时仍强烈建议显式设置 `ZHYCMS_SECRET_KEY` 环境变量**（旧前缀 `ZHOCMS_SECRET_KEY` 仅兼容保留）。v3.3.7 起启动时强制校验强度：长度 ≥32 位、不命中 `changeme` / `your-secret` / 测试固定值等弱值、唯一字符数 ≥10；环境变量显式配置的弱密钥直接拒绝启动（fail-closed），`instance/secret_key` 中的存量弱值会重新生成并告警（既有会话失效），testing 环境豁免。
 - **会话 Cookie**：`HttpOnly` 始终启用；显式设置 `SameSite=Lax`；生产环境（`ProductionConfig`）启用 `Secure`，仅通过 HTTPS 传输。
 - **Redis 服务端 Session（v2.5.0）**：设置环境变量 `REDIS_URL` 后，Session 从客户端 Cookie 迁移到 Redis 服务端存储，降低 XSS 窃取 Session 的风险，并支持多实例负载均衡。Redis 连接建议配置密码（`redis://:password@host:port/db`），生产环境建议 Redis 仅监听内网或通过防火墙限制访问。未配置 `REDIS_URL` 时回退 Cookie Session，行为与 v2.4.x 一致。
 - **重定向校验**：登录与语种切换的 `next` 参数仅允许站内相对路径，拒绝协议相对 URL（`//evil.com`），杜绝开放重定向钓鱼。

@@ -69,7 +69,7 @@ docker compose -f docker-compose.kingbase.yml --profile meilisearch up -d
 | `KINGBASE_PASSWORD` | `Kingbase123` | KingbaseES 密码；同时写入镜像入口的 `PASSWORD` 与客户端工具的 `KINGBASE_PASSWORD` |
 | `KINGBASE_IMAGE` | `kingbase_v009r001c010b0004_single_x86:v1` | 你自行 `docker load` 的 KingbaseES 镜像名 |
 | `WEB_PORT` | `5000` | 应用对外端口 |
-| `SECRET_KEY` | `changeme` | 应用密钥，**生产务必修改** |
+| `SECRET_KEY` | （必填，无默认值） | 应用密钥，**至少 32 位随机串**；未设置时编排拒绝启动 |
 | `GS_DB`/目标库 | `zhycms`（编排内固定） | `db-init` 首次启动自动创建；如需修改请编辑 compose 文件 |
 
 > 编排默认端口 `54321`、管理账号 `system`、`DB_MODE=pg`。应用通过

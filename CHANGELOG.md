@@ -7,6 +7,22 @@
 
 > **许可证说明**：自 v3.2.7 起，本项目许可证由 Apache License 2.0 变更为木兰宽松许可证第2版（Mulan PSL v2），全文见 [LICENSE](./LICENSE)；v3.2.6 及之前版本仍按 Apache License 2.0 提供，全文见 [LICENSE-APACHE-2.0](./LICENSE-APACHE-2.0)。
 
+## [Unreleased]
+
+**v3.3.7 技术债清理（进行中）**：本版本包含「SQLAlchemy 2.0 遗留 API 清理」「`SECRET_KEY` 强度校验」「类型注解体系」三项，以下为已完成部分。**无数据库迁移**。
+
+### Changed
+
+- **SQLAlchemy 2.0 遗留 API 清理**：`Query.get()` 在 SQLAlchemy 2.0 已废弃、并会在测试中产生 `LegacyAPIWarning`，为后续支持 3.0 做准备，共迁移 **40 处**（28 处 `.query.get()` + 12 处 `.query.get_or_404()`）为 `db.session.get(Model, ident)` 与 `db.get_or_404(Model, ident)`。分布：`app/utils/search/` 7 处（tantivy / meili / sql_like / api）、`app/admin/` 7 处（backup / fragment / builder / article）、`app/services/` 2 处（user / column）、`plugins/` 9 处（recruit / form / product）、`tests/` 15 处（7 个文件）。两者语义等价（同样走 identity map，不产生额外 SQL），业务逻辑与路由行为不变；`app/utils/backup_utils.py` 中的 `url.query.get()` 属 `urllib.parse`，与 SQLAlchemy 无关，保持原样。
+- **CI 门禁：LegacyAPIWarning 视为失败**：`.github/workflows/ci.yml` 中的两处 pytest 调用增加 `-W error::sqlalchemy.exc.LegacyAPIWarning`，防止后续提交重新引入 `Query.get()` 等 1.x 遗留 API。
+
+### Security
+
+- **`SECRET_KEY` 强度校验**：此前 `create_app` 只拦截 TestingConfig 的固定测试值，`changeme`、`123456`、`your-secret` 等弱密钥仍可正常启动。新增 `app/core/secret_strength.py`，启动时按四条规则校验：非空、长度 ≥32 位、不命中常见弱值（`changeme` / `your-secret` / `ci-only-secret-key` / 测试固定值等）、唯一字符数 ≥10。失败策略按来源区分：环境变量 `ZHYCMS_SECRET_KEY` 显式配置的弱密钥**拒绝启动**（fail-closed，报错含生成命令）；`instance/secret_key` 中的存量弱值则重新生成并告警（既有登录会话失效）；testing 环境豁免。重新生成时通过文件锁串行化并二次检查磁盘密钥，保证多 worker 同时启动也能收敛到同一密钥。原 v3.1.10 的 TestingConfig 固定值拦截并入该机制。新增 `tests/test_secret_strength.py`（21 项）。
+- **弱密钥默认值同步清理**：6 个 `docker-compose*.yml` 的 `ZHYCMS_SECRET_KEY` 由 `${SECRET_KEY:-changeme}` 改为必填 `${SECRET_KEY:?...}`，未设置时编排直接报错而非静默使用 `changeme`；`.github/workflows/compat.yml` 的固定测试密钥换为 64 位值；README、`docs/DEPLOY_KINGBASE.md`、`docs/DEPLOY_POLARDB.md`、`SECURITY.md`、`UPGRADE.md` 同步规则与升级步骤。
+
+> 类型注解与 mypy 门禁尚在进行中。
+
 ## [3.3.6] - 2026-12-13
 
 **匿名版本指纹修复 + 前台渲染与 robots 披露修复**：`/api/v1/openapi.json` 与 `/healthz?detail=1` 不再对匿名请求回显 CMS 精确版本与栈指纹；meta 标签不再可能输出字面量 "None"；robots.txt 不再原文暴露自定义后台前缀。**无数据库迁移**。

@@ -84,13 +84,11 @@ def create_app(config_name=None):
 
     # v3.1.10 VULN-018：非 testing 环境误用 TestingConfig 固定密钥时拒绝启动，
     # 防止仓库内公开的测试密钥被带入生产（ZHYCMS_SECRET_KEY 环境变量优先）。
-    from .config import TESTING_SECRET_KEY_FALLBACK
-    if config_name != 'testing' and app.config.get('SECRET_KEY') == TESTING_SECRET_KEY_FALLBACK:
-        app.logger.error(
-            '检测到非测试环境使用 TestingConfig 的固定 SECRET_KEY，'
-            '请配置环境变量 ZHYCMS_SECRET_KEY，应用拒绝启动')
-        raise SystemExit(
-            'TestingConfig SECRET_KEY must not be used outside testing')
+    # v3.3.7：扩展为完整的 SECRET_KEY 强度校验——长度 ≥32、不命中弱值、
+    # 字符重复度不过高；环境变量显式配置的弱密钥直接拒绝启动，
+    # instance/secret_key 中的存量弱值则重新生成并告警。
+    from .core.secret_strength import enforce_secret_key
+    enforce_secret_key(app, config_name)
 
     config[config_name].init_app(app)
 

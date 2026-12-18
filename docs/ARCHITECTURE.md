@@ -77,6 +77,7 @@ graph TD
     app.builder --> app
     app.builder --> app.models
     app.builder --> app.utils
+    app.core --> app
     app.core --> app.models
     app.core --> app.utils
     app.frontend --> app

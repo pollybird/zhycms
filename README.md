@@ -472,7 +472,7 @@ docker compose --profile postgres up -d   # 本地构建 + PostgreSQL
 
 ```bash
 # 方式一：直接运行
-ZHYCMS_ENV=production ZHYCMS_SECRET_KEY=your-secret python run.py
+ZHYCMS_ENV=production ZHYCMS_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')" python run.py
 
 # 方式二：gunicorn（推荐）
 gunicorn -w 4 -b 0.0.0.0:5000 "run:app"
