@@ -90,7 +90,7 @@ class ProductSearchProvider(SearchProvider):
         for p in products:
             col = col_cache.get(p.column_id)
             if col is None and p.column_id not in col_cache:
-                col = Column.query.get(p.column_id)
+                col = db.session.get(Column, p.column_id)
                 col_cache[p.column_id] = col
             doc = _product_doc(p, col, locale)
             if doc:
@@ -104,7 +104,7 @@ class ProductSearchProvider(SearchProvider):
             id=obj_id, is_enabled=True, is_deleted=False).first()
         if p is None:
             return None
-        return _product_doc(p, p.column or Column.query.get(p.column_id), locale)
+        return _product_doc(p, p.column or db.session.get(Column, p.column_id), locale)
 
     # ---- SQL 兜底 ----
 

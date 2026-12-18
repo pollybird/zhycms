@@ -4,6 +4,7 @@ from datetime import datetime
 
 from flask import current_app
 
+from ...extensions import db
 from ...models.setting import Setting
 from ...models.article import Article
 from ...models.column import Column
@@ -47,7 +48,7 @@ class MeilisearchBackend(SearchBackend):
 
     def index_article(self, article):
         import requests
-        col = Column.query.get(article.column_id)
+        col = db.session.get(Column, article.column_id)
         for loc in _index_locales():
             doc = _build_doc(article, col, loc, meili=True)
             requests.put(
@@ -143,7 +144,7 @@ class MeilisearchBackend(SearchBackend):
                 current_app.logger.warning('Meili 索引 %s 主键设置失败：%s', index_name, e)
             docs = []
             for a in articles:
-                col = Column.query.get(a.column_id)
+                col = db.session.get(Column, a.column_id)
                 docs.append(_build_doc(a, col, loc, meili=True))
             for prov in providers.values():
                 try:

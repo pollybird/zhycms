@@ -100,7 +100,7 @@ def backup_manual():
 @permission_required('system:backup')
 def backup_download(bid):
     _require_platform_ops()
-    record = BackupRecord.query.get_or_404(bid)
+    record = db.get_or_404(BackupRecord, bid)
     if record.status != 'ok':
         flash(_gettext('该备份文件状态异常，无法下载'), 'warning')
         return redirect(url_for('admin.backup_index'))
@@ -119,7 +119,7 @@ def backup_restore(bid):
     """一键恢复已有备份记录。"""
     if not current_user.is_super:
         abort(403)
-    record = BackupRecord.query.get_or_404(bid)
+    record = db.get_or_404(BackupRecord, bid)
     if record.status != 'ok':
         flash(_gettext('该备份文件状态异常，无法恢复'), 'danger')
         return redirect(url_for('admin.backup_index'))
@@ -213,7 +213,7 @@ def backup_restore_upload():
 def backup_delete(bid):
     """手动删除单条备份记录 + 物理文件。"""
     _require_platform_ops()
-    record = BackupRecord.query.get_or_404(bid)
+    record = db.get_or_404(BackupRecord, bid)
     # 先删物理文件
     try:
         path = record.abs_path

@@ -175,7 +175,7 @@ def _save_fields(column, form_data):
         seen_keys.add(f['field_key'])
 
         if f['id']:
-            field = ColumnField.query.get(f['id'])
+            field = db.session.get(ColumnField, f['id'])
             if field is None or field.column_id != column.id:
                 continue
         else:

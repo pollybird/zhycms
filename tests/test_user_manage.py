@@ -109,7 +109,7 @@ class TestUserManage:
         assert resp.status_code == 302
 
         with app.app_context():
-            assert User.query.get(uid).check_password('New123!wxyz0')
+            assert db.session.get(User, uid).check_password('New123!wxyz0')
 
     def test_non_super_cannot_grant_super(self, app):
         """非超管操作者（含 user_manage 权限）不能授予超管标志（防提权）。"""

@@ -144,7 +144,7 @@ def test_has_permission_scoped_by_site(app):
 
     from app.models.user import User
     with app.app_context():
-        u = User.query.get(uid)
+        u = db.session.get(User, uid)
         assert u.has_permission('content:edit', site_id=sid_a)
         assert not u.has_permission('content:edit', site_id=sid_b)
         # site_id=None：按全部角色判断（菜单/入口可见性）
@@ -161,7 +161,7 @@ def test_can_access_site_and_accessible_sites(app):
     from app.models.user import User
     from app.sites import accessible_sites, can_access_site
     with app.app_context():
-        u = User.query.get(uid)
+        u = db.session.get(User, uid)
         assert can_access_site(u, sid_a)
         assert not can_access_site(u, sid_b)
         assert [s.id for s in accessible_sites(u)] == [sid_a]
@@ -175,7 +175,7 @@ def test_global_role_keeps_all_site_access(app):
     from app.models.user import User
     from app.sites import can_access_site
     with app.app_context():
-        u = User.query.get(uid)
+        u = db.session.get(User, uid)
         assert can_access_site(u, DEFAULT_SITE_ID)
         assert can_access_site(u, sid_a)
 

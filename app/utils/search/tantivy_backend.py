@@ -5,6 +5,7 @@ from datetime import datetime
 
 from flask import current_app
 
+from ...extensions import db
 from ...models.article import Article, STATUS_PUBLISHED
 from ...models.column import Column
 from ..tokenizer import tokenize
@@ -164,7 +165,7 @@ class TantivyBackend(SearchBackend):
             index.reload()
 
     def index_article(self, article):
-        col = Column.query.get(article.column_id)
+        col = db.session.get(Column, article.column_id)
         uid = f'{TYPE_ARTICLE}:{article.id}'
         self._write_doc(uid, lambda loc: _to_tantivy_doc(_build_doc(article, col, loc)))
 
@@ -234,7 +235,7 @@ class TantivyBackend(SearchBackend):
                 if site_id is not None and int(a.site_id or 0) != int(site_id):
                     continue
                 if a.column_id not in columns:
-                    columns[a.column_id] = Column.query.get(a.column_id)
+                    columns[a.column_id] = db.session.get(Column, a.column_id)
                 col = columns[a.column_id]
                 fields = _localized_text(a, col, loc)
                 items.append({
@@ -332,7 +333,7 @@ class TantivyBackend(SearchBackend):
             try:
                 for a in articles:
                     try:
-                        col = Column.query.get(a.column_id)
+                        col = db.session.get(Column, a.column_id)
                         writer.add_document(_to_tantivy_doc(_build_doc(a, col, loc)))
                         indexed += 1
                     except Exception as e:

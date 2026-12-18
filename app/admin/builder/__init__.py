@@ -375,7 +375,7 @@ def _build_preview_ctx(page):
                 site_id=current_site_id()
             ).order_by(Article.published_at.desc()).first()
         if article is not None:
-            art_col = col or Column.query.get(article.column_id)
+            art_col = col or db.session.get(Column, article.column_id)
             ctx['article'] = article
             ctx['column'] = art_col
             ctx['seo'] = _seo(article=article)

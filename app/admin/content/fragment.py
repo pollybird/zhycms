@@ -56,7 +56,7 @@ def fragment_group_create():
 @admin_bp.route('/fragments/groups/<int:gid>/edit', methods=['POST'])
 @permission_required('system:settings')
 def fragment_group_edit(gid):
-    g = FragmentGroup.query.get_or_404(gid)
+    g = db.get_or_404(FragmentGroup, gid)
     g.name = (request.form.get('name') or '').strip() or g.name
     g.sort_order = safe_int(request.form.get('sort_order'), 0)
     db.session.commit()
@@ -67,7 +67,7 @@ def fragment_group_edit(gid):
 @admin_bp.route('/fragments/groups/<int:gid>/delete', methods=['POST'])
 @permission_required('system:settings')
 def fragment_group_delete(gid):
-    g = FragmentGroup.query.get_or_404(gid)
+    g = db.get_or_404(FragmentGroup, gid)
     if g.fragments.filter_by(is_deleted=False).count() > 0:
         flash(_gettext('该分组下还有碎片，请先移动或删除碎片'), 'danger')
         return redirect(url_for('admin.fragment_group_index'))

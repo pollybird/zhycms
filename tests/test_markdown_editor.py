@@ -128,7 +128,7 @@ class TestArticleMarkdown:
             follow_redirects=True)
         assert resp.status_code == 200
         with app.app_context():
-            art = Article.query.get(aid)
+            art = db.session.get(Article, aid)
             assert art.content_format == 'html'
             assert not art.content_md
 

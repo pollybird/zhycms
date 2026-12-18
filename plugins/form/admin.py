@@ -205,7 +205,7 @@ def _save_form_fields(form):
 
         fid = int(ids[i]) if i < len(ids) and ids[i].isdigit() else None
         if fid:
-            field = FormField.query.get(fid)
+            field = db.session.get(FormField, fid)
             if field is None or field.form_id != form.id:
                 continue
             keep_ids.add(fid)
@@ -298,7 +298,7 @@ def form_submissions(fid):
 @_gate
 @permission_required('form:view')
 def form_submission_detail(fid, sid):
-    sub = FormSubmission.query.get_or_404(sid)
+    sub = db.get_or_404(FormSubmission, sid)
     if sub.form_id != fid or sub.is_deleted:
         abort(404)
     if sub.form is None or sub.form.site_id != current_site_id():
@@ -314,7 +314,7 @@ def form_submission_detail(fid, sid):
 @_gate
 @permission_required('form:view')
 def form_submission_toggle_read(fid, sid):
-    sub = FormSubmission.query.get_or_404(sid)
+    sub = db.get_or_404(FormSubmission, sid)
     if sub.form_id != fid:
         abort(404)
     if sub.form is None or sub.form.site_id != current_site_id():
@@ -328,7 +328,7 @@ def form_submission_toggle_read(fid, sid):
 @_gate
 @permission_required('form:manage')
 def form_submission_delete(fid, sid):
-    sub = FormSubmission.query.get_or_404(sid)
+    sub = db.get_or_404(FormSubmission, sid)
     if sub.form is None or sub.form.site_id != current_site_id():
         abort(404)
     sub.is_deleted = True

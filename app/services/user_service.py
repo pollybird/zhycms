@@ -126,7 +126,7 @@ def _apply_global_roles(user, role_ids):
     UserRole.query.filter_by(user_id=user.id, site_id=None).delete(
         synchronize_session=False)
     for rid in role_ids:
-        if Role.query.get(rid):
+        if db.session.get(Role, rid):
             db.session.add(UserRole(user_id=user.id, role_id=rid))
 
 

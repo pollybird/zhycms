@@ -320,7 +320,7 @@ def test_site_delete_blocked_by_tutorial(admin_client, app):
     resp = admin_client.post(f'/admin/sites/{sid}/delete')
     assert resp.status_code in (302, 200)
     with app.app_context():
-        assert Site.query.get(sid) is not None
+        assert db.session.get(Site, sid) is not None
 
 
 def test_site_delete_blocked_by_builder_page(admin_client, app):
@@ -333,7 +333,7 @@ def test_site_delete_blocked_by_builder_page(admin_client, app):
     resp = admin_client.post(f'/admin/sites/{sid}/delete')
     assert resp.status_code in (302, 200)
     with app.app_context():
-        assert Site.query.get(sid) is not None
+        assert db.session.get(Site, sid) is not None
 
 
 # ============================================================
@@ -376,7 +376,7 @@ def test_member_delete_cross_site_404(client, app):
     # 会员插件未启用时路由不存在（404）；启用时应为 404/403，绝不能删除
     assert resp.status_code in (404, 403)
     with app.app_context():
-        assert Member.query.get(mid).is_deleted is False
+        assert db.session.get(Member, mid).is_deleted is False
 
 
 # ============================================================

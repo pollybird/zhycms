@@ -57,7 +57,7 @@ class SqlLikeBackend(SearchBackend):
         )
         items = []
         for a in pagination.items:
-            col = Column.query.get(a.column_id)
+            col = db.session.get(Column, a.column_id)
             items.append({
                 'id': a.id,
                 'uid': f'{TYPE_ARTICLE}:{a.id}',

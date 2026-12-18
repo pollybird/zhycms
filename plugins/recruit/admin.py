@@ -306,7 +306,7 @@ def recruit_application_index():
 @permission_required('recruit:manage')
 def recruit_application_resume(aid):
     """下载申请简历附件（download_name 用投递时的原始文件名）。"""
-    app_row = RecruitApplication.query.get_or_404(aid)
+    app_row = db.get_or_404(RecruitApplication, aid)
     if app_row.job is None or app_row.job.site_id != current_site_id():
         abort(404)
     path = resume_abs_path(app_row)
@@ -322,7 +322,7 @@ def recruit_application_resume(aid):
 @permission_required('recruit:manage')
 def recruit_application_status(aid):
     """标记申请处理状态。"""
-    app_row = RecruitApplication.query.get_or_404(aid)
+    app_row = db.get_or_404(RecruitApplication, aid)
     if app_row.job is None or app_row.job.site_id != current_site_id():
         abort(404)
     new_status = request.form.get('status', '')
@@ -345,7 +345,7 @@ def recruit_application_status(aid):
 @permission_required('recruit:manage')
 def recruit_application_delete(aid):
     """删除申请记录（硬删除；简历文件保留于上传目录，可按需清理）。"""
-    app_row = RecruitApplication.query.get_or_404(aid)
+    app_row = db.get_or_404(RecruitApplication, aid)
     if app_row.job is None or app_row.job.site_id != current_site_id():
         abort(404)
     name = app_row.name

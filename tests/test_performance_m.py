@@ -138,11 +138,11 @@ class TestM8ViewCounter:
                 _incr_view(article.id)
             # 合并前 DB 未增长（写放大收口）
             db.session.expire_all()
-            assert Article.query.get(article.id).viewed in (None, 0)
+            assert db.session.get(Article, article.id).viewed in (None, 0)
 
             _flush_view_counts()
             db.session.expire_all()
-            assert Article.query.get(article.id).viewed == 100
+            assert db.session.get(Article, article.id).viewed == 100
 
     def test_flush_without_pending_noop(self, app):
         from app.frontend.views import _flush_view_counts
@@ -167,7 +167,7 @@ class TestM8ViewCounter:
                 assert client.get(url).status_code == 200   # 命中，装饰器计数
                 _flush_view_counts()
                 db.session.expire_all()
-                assert Article.query.get(article.id).viewed == 2
+                assert db.session.get(Article, article.id).viewed == 2
             finally:
                 Setting.set('cache_enable', '')
                 db.session.commit()

@@ -7,6 +7,7 @@ from datetime import datetime
 from flask import current_app, g
 
 from ...constants import Search as _S
+from ...extensions import db
 from ...models.setting import Setting
 from ...models.article import Article
 from .documents import TYPE_ARTICLE, _get_index_root
@@ -97,7 +98,7 @@ def reindex_article(article_id):
     """文章保存/更新后重新索引（写入全部语言索引）。"""
     if Setting.get('search_index_on_save') != 'on':
         return
-    article = Article.query.get(article_id)
+    article = db.session.get(Article, article_id)
     if article is None or article.is_deleted:
         unindex_article(article_id)
         return

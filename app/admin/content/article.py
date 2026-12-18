@@ -273,7 +273,7 @@ def article_versions(cid, aid):
 def article_rollback(cid, aid, vid):
     col = Column.query.filter_by(id=cid, site_id=current_site_id()).first_or_404()
     article = Article.query.filter_by(id=aid, site_id=current_site_id()).first_or_404()
-    v = ArticleVersion.query.get_or_404(vid)
+    v = db.get_or_404(ArticleVersion, vid)
     if article.column_id != col.id or article.is_deleted or v.article_id != article.id:
         abort(404)
     try:

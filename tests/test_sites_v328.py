@@ -422,8 +422,8 @@ def test_clone_column_tree_and_article_mapping(app):
         sid = result['site_id']
         columns = Column.query.filter_by(site_id=sid).all()
         by_slug = {c.slug: c for c in columns}
-        parent = by_slug[Column.query.get(data['parent']).slug]
-        child = by_slug[Column.query.get(data['child']).slug]
+        parent = by_slug[db.session.get(Column, data['parent']).slug]
+        child = by_slug[db.session.get(Column, data['child']).slug]
         assert child.parent_id == parent.id
         articles = Article.query.filter_by(site_id=sid).all()
         assert len(articles) == 10
@@ -498,7 +498,7 @@ def test_clone_builder_maps_column_without_revisions(app):
         pages = BuilderPage.query.filter_by(site_id=sid).all()
         assert len(pages) == 1
         target_child = Column.query.filter_by(
-            site_id=sid, slug=Column.query.get(data['child']).slug).one()
+            site_id=sid, slug=db.session.get(Column, data['child']).slug).one()
         assert pages[0].column_id == target_child.id
         assert BuilderRevision.query.filter_by(
             page_id=pages[0].id).count() == 0

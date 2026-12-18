@@ -175,11 +175,12 @@ class TestTantivyBackend:
     def test_uid_replacement_no_duplicates(self, app):
         """同一文章重复索引不产生重复文档（写前删语义）。"""
         aid = self._make_indexed_article(app, '重复索引目标文章', 'tanti-col-2')
+        from app.extensions import db
         from app.models.article import Article
         from app.utils.search import TantivyBackend
         with app.app_context():
             backend = TantivyBackend()
-            article = Article.query.get(aid)
+            article = db.session.get(Article, aid)
             backend.index_article(article)  # 重复索引
             items, total = backend.search('重复索引目标', locale='zh')
             same = [i for i in items if i['uid'] == f'article:{aid}']
