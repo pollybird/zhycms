@@ -18,6 +18,7 @@ DM8 安装包、客户端工具与授权需用户自行从官方获取。
 from __future__ import annotations
 
 import logging
+from typing import Any, cast
 
 logger = logging.getLogger(__name__)
 
@@ -27,7 +28,7 @@ _INSTALL_HINT = ('缺少达梦 DM8 数据库驱动，请先安装：'
 _DIALECT_CLASS_NAME = 'ZHDMDialect'
 
 
-def _patch_sqlalchemy_compat():
+def _patch_sqlalchemy_compat() -> None:
     """为 dmSQLAlchemy 2.0.x 补齐 SQLAlchemy 2.1 移除的 API。
 
     dmSQLAlchemy 2.0.17 的 ``dmasync.py`` 依赖以下在 SQLAlchemy 2.1 中
@@ -47,10 +48,10 @@ def _patch_sqlalchemy_compat():
     if not hasattr(_sca, 'AsyncAdaptFallback_dbapi_connection'):
         class _FallbackConn(_sca.AsyncAdapt_dbapi_connection):
             __slots__ = ()
-        _sca.AsyncAdaptFallback_dbapi_connection = _FallbackConn
+        cast(Any, _sca).AsyncAdaptFallback_dbapi_connection = _FallbackConn
 
 
-def _build_classes():
+def _build_classes() -> tuple[type[Any], type[Any]]:
     """按需导入 dmSQLAlchemy 并生成方言 / DDL 编译器子类。
 
     必须惰性导入：``app.utils.dialects`` 在应用启动时无条件导入本模块，
@@ -74,7 +75,7 @@ def _build_classes():
         复合主键列放行。
         """
 
-        def get_column_specification(self, column, **kwargs):
+        def get_column_specification(self, column: Any, **kwargs: Any) -> str:
             colspec = super().get_column_specification(column, **kwargs)
             if 'IDENTITY' in colspec.upper():
                 # 父类已按 server_default=Identity 生成，避免重复追加
@@ -112,7 +113,7 @@ def _build_classes():
     return ZHDMDialect, ZHDMDDLCompiler
 
 
-def _register_alembic_impl():
+def _register_alembic_impl() -> type[Any] | None:
     """注册 Alembic DDL 实现（``__dialect__='dm'``）。
 
     Alembic 的 ``DefaultImpl.get_by_dialect()`` 按 ``dialect.name`` 查表，
@@ -129,7 +130,7 @@ def _register_alembic_impl():
     return DMImpl
 
 
-def register_dm_dialect():
+def register_dm_dialect() -> str:
     """注册方言名：dm、dm.dmPython。幂等，可重复调用。
 
     返回 ``'installed'`` 表示注册成功；``'missing'`` 表示未安装

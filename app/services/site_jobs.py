@@ -3,12 +3,16 @@
 进度持久化在 `site_jobs` 表，多 worker 部署时任意进程都能响应轮询；
 后台线程只在接收请求的进程内执行，随进程退出而结束。
 """
+from __future__ import annotations
+
 import json
 import logging
 import threading
 from datetime import datetime, timedelta
 
-from flask import current_app
+from typing import Any, Callable
+
+from flask import Flask, current_app
 
 from ..extensions import db
 from ..models.site_job import (
@@ -21,7 +25,12 @@ STALE_HOURS = 1
 KEEP_DAYS = 7
 
 
-def create_job(job_type, site_id=0, payload=None, created_by=None):
+def create_job(
+    job_type: str,
+    site_id: int = 0,
+    payload: dict[str, Any] | None = None,
+    created_by: int | None = None,
+) -> SiteJob:
     """创建一条 pending 任务并提交。"""
     job = SiteJob(
         site_id=site_id or 0,
@@ -37,7 +46,13 @@ def create_job(job_type, site_id=0, payload=None, created_by=None):
     return job
 
 
-def set_progress(job_id, progress=None, message=None, status=None, site_id=None):
+def set_progress(
+    job_id: int,
+    progress: int | None = None,
+    message: str | None = None,
+    status: str | None = None,
+    site_id: int | None = None,
+) -> SiteJob | None:
     """更新任务进度（独立提交，供后台线程与请求线程使用）。"""
     job = db.session.get(SiteJob, job_id)
     if job is None:
@@ -55,13 +70,15 @@ def set_progress(job_id, progress=None, message=None, status=None, site_id=None)
     return job
 
 
-def fail_job(job_id, message):
+def fail_job(job_id: int, message: str) -> SiteJob | None:
     return set_progress(job_id, status=JOB_FAILED, message=message)
 
 
-def start_background(app, func, *args, **kwargs):
+def start_background(
+    app: Flask, func: Callable[..., Any], *args: Any, **kwargs: Any
+) -> threading.Thread:
     """在守护线程中带应用上下文执行 func。"""
-    def _runner():
+    def _runner() -> None:
         with app.app_context():
             try:
                 func(*args, **kwargs)
@@ -76,8 +93,8 @@ def start_background(app, func, *args, **kwargs):
     return thread
 
 
-def job_to_dict(job):
-    payload = {}
+def job_to_dict(job: SiteJob) -> dict[str, Any]:
+    payload: dict[str, Any] = {}
     if job.payload_json:
         try:
             payload = json.loads(job.payload_json)
@@ -96,7 +113,7 @@ def job_to_dict(job):
     }
 
 
-def recover_stale_jobs(hours=STALE_HOURS):
+def recover_stale_jobs(hours: int = STALE_HOURS) -> int:
     """启动时把长期未更新的运行中任务标记为失败，并清理半成品站点。"""
     cutoff = datetime.now() - timedelta(hours=hours)
     stale = SiteJob.query.filter(
@@ -136,7 +153,7 @@ def recover_stale_jobs(hours=STALE_HOURS):
     return recovered
 
 
-def cleanup_old_jobs(days=KEEP_DAYS):
+def cleanup_old_jobs(days: int = KEEP_DAYS) -> int:
     """清理已完成且超过保留期的任务记录。"""
     cutoff = datetime.now() - timedelta(days=days)
     count = SiteJob.query.filter(

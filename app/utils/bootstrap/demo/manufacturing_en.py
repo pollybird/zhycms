@@ -1,4 +1,6 @@
 """英文制造业演示数据。"""
+from __future__ import annotations
+
 from datetime import datetime, timedelta
 
 from ....extensions import db
@@ -12,7 +14,7 @@ from .base import _DEMO_IMG, _add_article
 # 英文制造业演示数据：虚构企业「Ruijing Precision Works Co., Ltd.」
 # ============================================================
 
-def _generate_manufacturing_demo_en():
+def _generate_manufacturing_demo_en() -> None:
     """English manufacturing demo data: precision machinery company."""
     now = datetime.now()
 
@@ -137,7 +139,7 @@ def _generate_manufacturing_demo_en():
 
 # ============ English Manufacturing Content ============
 
-def _mfg_en_about_content():
+def _mfg_en_about_content() -> str:
     return '''<p>Ruijing Precision Works Co., Ltd. was established in 2003. It is a high-tech enterprise specializing in R&D and manufacturing of precision mechanical components, headquartered in the core manufacturing hub of the Yangtze River Delta.</p>
 <h3>Company Overview</h3>
 <p>Ruijing Precision is dedicated to providing high-quality precision components and automation solutions for equipment manufacturing, automotive, and electronics industries. The company covers 30,000 square meters, with modern climate-controlled workshops and a comprehensive testing center, employing over 300 people including a R&D team of more than 40.</p>
@@ -155,7 +157,7 @@ def _mfg_en_about_content():
 <p>To become a leading precision manufacturing solution provider, empowering the transformation and upgrading of China's manufacturing industry.</p>'''
 
 
-def _mfg_en_service_content():
+def _mfg_en_service_content() -> str:
     return '''<h3>Service Commitment</h3>
 <p>We provide 24/7 technical support, promising a 2-hour response during business hours and solutions within 4 hours for urgent issues.</p>
 <h3>Service Scope</h3>
@@ -171,7 +173,7 @@ def _mfg_en_service_content():
 Service Email: service@ruijing-precision.com</p>'''
 
 
-def _mfg_en_contact_content():
+def _mfg_en_contact_content() -> str:
     return '''<h3>Contact Us</h3>
 <p><strong>Company:</strong> Ruijing Precision Works Co., Ltd.</p>
 <p><strong>Address:</strong> No. XX, XX Road, Industrial Park, Suzhou, Jiangsu Province</p>
@@ -183,43 +185,43 @@ def _mfg_en_contact_content():
 <p><strong>Business Hours:</strong> Monday to Friday 8:30-17:30</p>'''
 
 
-def _mfg_en_news_content_1():
+def _mfg_en_news_content_1() -> str:
     return f'''<p>Recently, following a rigorous audit by an authoritative certification body, Ruijing Precision Works Co., Ltd. officially passed the ISO 9001:2015 quality management certification, marking a recognized milestone in the company's quality management.</p>
 <p>ISO 9001 is an internationally recognized quality management standard. The certification process rigorously audits the entire process including design, procurement, production, inspection, and sales. This achievement reflects Ruijing Precision's long-standing commitment to quality-first principles.</p>
 <p>The company's leadership stated that this certification will serve as an opportunity to further improve the quality management system and provide customers with better products and services.</p>'''
 
 
-def _mfg_en_news_content_2():
+def _mfg_en_news_content_2() -> str:
     return '''<p>To meet growing customer demand, the company has recently added two imported five-axis machining centers, further enhancing its capability for complex component machining.</p>
 <p>The new equipment features high rigidity and precision, enabling multi-face machining in a single setup, significantly improving efficiency and consistency. After commissioning, the precision component production capacity is expected to increase by 40%.</p>
 <p>This is an important step in the company's 2026 capacity expansion plan. The company will continue to invest in advanced equipment based on market demand.</p>'''
 
 
-def _mfg_en_news_content_3():
+def _mfg_en_news_content_3() -> str:
     return '''<p>Ruijing Precision's 2026 Annual Technology Exchange Conference was successfully held at the headquarters. The conference themed "Lean Manufacturing · Smart Future" brought all employees together for this event.</p>
 <p>The conference reviewed the achievements of the past year and recognized outstanding teams and individuals. The technical department heads shared cutting-edge trends in precision machining, and multiple project teams presented process improvement case studies.</p>
 <p>In the closing remarks, the company's general manager outlined the development direction for the new year, encouraging all employees to continue focusing on technological innovation to create greater value for customers.</p>'''
 
 
-def _mfg_en_industry_content_1():
+def _mfg_en_industry_content_1() -> str:
     return '''<p>Recently, the Ministry of Industry and Information Technology officially released the "Smart Manufacturing Development Plan (2026-2030)," proposing the goal of achieving comprehensive digitization, networking, and intelligence in manufacturing by 2030.</p>
 <p>The plan outlines multiple supportive policies, including increasing technological transformation investment, encouraging smart manufacturing equipment R&D, promoting industrial internet applications, and strengthening talent development. The plan specifically emphasizes supporting SMEs in intelligent transformation and encouraging professional service providers to offer comprehensive solutions.</p>
 <p>Industry experts indicate that the release of this plan will bring new development opportunities for the equipment manufacturing industry, especially in high-end equipment and precision manufacturing.</p>'''
 
 
-def _mfg_en_industry_content_2():
+def _mfg_en_industry_content_2() -> str:
     return '''<p>As Industry 4.0 deepens, more manufacturing companies are exploring intelligent transformation paths. Smart manufacturing has become key to enhancing competitiveness.</p>
 <p>Currently, the main application scenarios of smart manufacturing in SMEs include digital workshops, intelligent production lines, remote equipment monitoring, and quality traceability. Through intelligent transformation, companies can significantly improve production efficiency and reduce operating costs.</p>
 <p>Experts point out that SMEs face challenges such as funding and talent in smart manufacturing transformation, and recommend implementing in phases, starting with projects that have short payback periods.</p>'''
 
 
-def _mfg_en_industry_content_3():
+def _mfg_en_industry_content_3() -> str:
     return '''<p>According to a recently released market research report, the high-end equipment manufacturing industry maintains steady growth, serving as an important pillar of manufacturing transformation and upgrading.</p>
 <p>The report shows that in 2025, the value-added of high-end equipment manufacturing grew by over 10% year-on-year, with industrial robots, CNC machine tools, and automated production lines performing particularly well. Dual-driven by policy support and market demand, industry prosperity continues to rise.</p>
 <p>For precision component manufacturers, the rapid development of high-end equipment means more supporting opportunities and higher technical requirements.</p>'''
 
 
-def _mfg_en_product_shaft():
+def _mfg_en_product_shaft() -> str:
     return '''<h3>Product Overview</h3>
 <p>The high-precision spindle is a core component of CNC machine tools, made of premium alloy steel, precision-ground and dynamically balanced, with rotational accuracy ≤0.003mm.</p>
 <h3>Technical Specifications</h3>
@@ -235,7 +237,7 @@ def _mfg_en_product_shaft():
 <p>Widely used in CNC lathes, machining centers, grinding machines, and precision measuring equipment.</p>'''
 
 
-def _mfg_en_product_gear():
+def _mfg_en_product_gear() -> str:
     return '''<h3>Product Overview</h3>
 <p>The precision gear assembly is made of premium alloy steel with carburizing and quenching, achieving gear accuracy of GB/T 10095 Grade 5, with smooth transmission, low noise, and long service life.</p>
 <h3>Technical Specifications</h3>
@@ -250,7 +252,7 @@ def _mfg_en_product_gear():
 <p>Suitable for industrial robots, precision reducers, automated production lines, machine tool transmission systems, etc.</p>'''
 
 
-def _mfg_en_product_line():
+def _mfg_en_product_line() -> str:
     return '''<h3>Product Overview</h3>
 <p>The automated assembly line is custom-designed for electronics and automotive parts industries, integrating feeding, assembly, inspection, and unloading processes for fully automated production.</p>
 <h3>System Features</h3>
@@ -265,7 +267,7 @@ def _mfg_en_product_line():
 <p>Successfully applied in automotive sensor assembly, electronic connector assembly, home appliance controller assembly, and more.</p>'''
 
 
-def _mfg_en_product_robot():
+def _mfg_en_product_robot() -> str:
     return '''<h3>Product Overview</h3>
 <p>The six-axis industrial robot workstation supports welding, handling, palletizing, dispensing, and other processes. End effectors and fixtures can be customized based on customer process requirements.</p>
 <h3>Technical Specifications</h3>
@@ -280,7 +282,7 @@ def _mfg_en_product_robot():
 <p>Automotive manufacturing, metal processing, electronic assembly, logistics and warehousing, etc.</p>'''
 
 
-def _mfg_en_init_fragments(company, brand):
+def _mfg_en_init_fragments(company: str, brand: str) -> None:
     """Initialize fragments (English manufacturing)."""
     grp_contact = FragmentGroup(name='Contact Info', sort_order=100)
     grp_home = FragmentGroup(name='Home Content', sort_order=90)

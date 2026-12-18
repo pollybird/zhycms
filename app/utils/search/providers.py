@@ -1,4 +1,8 @@
 """插件搜索内容提供者协议（v3.3.6 自 app/utils/search.py 拆出）。"""
+from __future__ import annotations
+
+from typing import Any, Iterator, cast
+
 from flask import current_app
 
 
@@ -22,39 +26,47 @@ class SearchProvider:
 
     type = ''
 
-    def iter_docs(self, locale):
+    def iter_docs(self, locale: str) -> Iterator[dict[str, Any]]:
         return iter(())
 
-    def get_doc(self, obj_id, locale):
+    def get_doc(self, obj_id: int, locale: str) -> dict[str, Any] | None:
         return None
 
-    def sql_search(self, keyword, locale, page=1, per_page=20, site_id=None):
+    def sql_search(
+        self,
+        keyword: str,
+        locale: str,
+        page: int = 1,
+        per_page: int = 20,
+        site_id: int | None = None,
+    ) -> tuple[list[dict[str, Any]], int]:
         """SQL 兜底检索。site_id 为 None 表示不限站点（含旧版插件兼容）。"""
         return [], 0
 
-    def build_url(self, item):
+    def build_url(self, item: dict[str, Any]) -> str:
         return '#'
 
 
-def get_search_providers():
+def get_search_providers() -> dict[str, SearchProvider]:
     """收集启用插件的搜索提供者，返回 {type: provider}。
 
     每次调用遍历插件注册表（量小，开销可忽略）；单个插件异常静默跳过。
     """
-    providers = {}
+    providers: dict[str, SearchProvider] = {}
     try:
         from ...plugin_system import _registry, enabled_slugs
         enabled = set(enabled_slugs())
         for rec in _registry:
             if rec.slug not in enabled or rec.instance is None:
                 continue
+            prov: Any
             try:
                 prov = rec.instance.get_search_provider()
             except Exception:
                 current_app.logger.exception(
                     '插件 %s 搜索提供者初始化失败', rec.slug)
                 prov = None
-            if prov is not None and getattr(prov, 'type', ''):
+            if prov is not None and cast(bool, getattr(prov, 'type', '')):
                 providers[prov.type] = prov
     except Exception as e:
         # 插件隔离：插件注册表不可用时降级为「无插件内容」，不影响内置搜索

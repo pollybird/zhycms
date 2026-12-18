@@ -8,6 +8,8 @@
   校验/压缩/缩略图仍在本地临时文件上完成，发布后云驱动自动清理本地副本。
 - v3.1.2 M2：子目录白名单 + 二次校验 _safe_sub_dir()，拒绝路径穿越。
 """
+from __future__ import annotations
+
 import os
 import re
 import io
@@ -16,7 +18,10 @@ import uuid
 import xml.etree.ElementTree as ET
 from datetime import datetime
 
+from typing import Any, cast
+
 from flask import current_app, url_for
+from werkzeug.datastructures import FileStorage
 
 from ..extensions import db
 from .storage import (
@@ -64,11 +69,11 @@ _SVG_LOCAL_URL_RE = re.compile(r'^url\(\s*#[A-Za-z_][\w:.-]*\s*\)$')
 _SVG_LOCAL_HREF_RE = re.compile(r'^#[A-Za-z_][\w:.-]*$')
 
 
-def _xml_local_name(name):
+def _xml_local_name(name: Any) -> str:
     return name.rsplit('}', 1)[-1] if isinstance(name, str) else ''
 
 
-def _sanitize_svg(data):
+def _sanitize_svg(data: bytes) -> bytes:
     """解析并重建 SVG，仅保留静态绘图所需的元素和属性。"""
     if re.search(br'<!\s*(?:DOCTYPE|ENTITY)', data, re.IGNORECASE):
         raise ValueError('SVG 不允许包含 DTD 或实体声明')
@@ -78,7 +83,7 @@ def _sanitize_svg(data):
     ET.register_namespace('', 'http://www.w3.org/2000/svg')
     ET.register_namespace('xlink', 'http://www.w3.org/1999/xlink')
 
-    def clean(element):
+    def clean(element: ET.Element) -> None:
         tag = _xml_local_name(element.tag)
         for attr_name in list(element.attrib):
             local_attr = _xml_local_name(attr_name)
@@ -110,7 +115,7 @@ def _sanitize_svg(data):
     return ET.tostring(root, encoding='utf-8', xml_declaration=True)
 
 
-def _safe_sub_dir(sub_dir):
+def _safe_sub_dir(sub_dir: Any) -> str:
     """二次校验并归一化上传子目录（v3.1.2 M2）。
 
     规则：
@@ -136,7 +141,7 @@ def _safe_sub_dir(sub_dir):
     return '/'.join(parts)
 
 
-def _detect_mime(file_stream, original_name=''):
+def _detect_mime(file_stream: Any, original_name: str = '') -> str:
     """MIME 类型二次校验：优先 python-magic，失败用 Pillow 对图片 sniffing + 内置 mimetypes。"""
     file_stream.seek(0)
     head = file_stream.read(4096)
@@ -166,7 +171,7 @@ def _detect_mime(file_stream, original_name=''):
             img.verify()
             # verify 之后文件指针失效，再开一次
             img2 = Image.open(io.BytesIO(head))
-            return f'image/{img2.format.lower()}'
+            return f'image/{cast(str, img2.format).lower()}'
         except (OSError, ValueError) as e:
             current_app.logger.warning('Pillow 校验图片失败（%s）：%s', original_name, e)
             return 'application/octet-stream'
@@ -182,7 +187,7 @@ def _detect_mime(file_stream, original_name=''):
     return 'application/octet-stream'
 
 
-def allowed_file(filename, allowed_exts=None):
+def allowed_file(filename: str | None, allowed_exts: str | list[str] | None = None) -> bool:
     """检查文件后缀是否被允许（保留原接口，兼容）。"""
     if not filename or '.' not in filename:
         return False
@@ -194,7 +199,7 @@ def allowed_file(filename, allowed_exts=None):
     return ext in allowed_exts
 
 
-def _mime_matches_ext(mime, ext):
+def _mime_matches_ext(mime: str | None, ext: str | None) -> bool:
     """粗粒度判定 MIME 是否与后缀匹配。"""
     ext = (ext or '').lower()
     mime = (mime or '').lower()
@@ -224,7 +229,7 @@ def _mime_matches_ext(mime, ext):
     return True  # 未知后缀宽松放行（后缀校验已限制）
 
 
-def _sha256_of_stream(stream):
+def _sha256_of_stream(stream: Any) -> str:
     stream.seek(0)
     h = hashlib.sha256()
     while True:
@@ -236,7 +241,8 @@ def _sha256_of_stream(stream):
     return h.hexdigest()
 
 
-def _compress_and_thumb(src_path, ext, quality=80, thumb_width=300):
+def _compress_and_thumb(src_path: str, ext: str, quality: int | None = 80,
+                        thumb_width: int | None = 300) -> tuple[int | None, str | None, str | None]:
     """对 src_path 的图片执行压缩 + 生成缩略图；返回 (compressed_size, thumb_url, thumb_rel_path) 或 (None, None, None)。"""
     try:
         from PIL import Image
@@ -252,7 +258,7 @@ def _compress_and_thumb(src_path, ext, quality=80, thumb_width=300):
         if fmt:
             if fmt == 'JPEG' and img.mode not in ('RGB', 'L'):
                 img = img.convert('RGB')
-            save_kwargs = {}
+            save_kwargs: dict[str, Any] = {}
             if fmt in ('JPEG', 'WEBP'):
                 save_kwargs['quality'] = int(quality) if quality else 80
                 save_kwargs['optimize'] = True
@@ -267,7 +273,7 @@ def _compress_and_thumb(src_path, ext, quality=80, thumb_width=300):
             ratio = tw / float(img.size[0]) if img.size[0] > 0 else 1
             th = int(img.size[1] * ratio)
             img2 = Image.open(src_path)
-            img2.thumbnail((tw, th), Image.LANCZOS)
+            img2.thumbnail((tw, th), cast(Any, Image).LANCZOS)
             thumb_dir = os.path.dirname(src_path)
             base = os.path.basename(src_path)
             thumb_name = f'thumb_{base}'
@@ -280,8 +286,8 @@ def _compress_and_thumb(src_path, ext, quality=80, thumb_width=300):
             upload_root = current_app.config['UPLOAD_FOLDER']
             rel = os.path.relpath(thumb_path, upload_root).replace(os.sep, '/')
             rel_full = f'uploads/{rel}' if not rel.startswith('uploads/') else rel
-            thumb_rel = rel_full
-            thumb_url = url_for('static', filename=rel_full)
+            thumb_rel: str | None = rel_full
+            thumb_url: str | None = url_for('static', filename=rel_full)
         except Exception as e:
             current_app.logger.warning('生成缩略图失败（%s），跳过：%s', src_path, e)
             thumb_rel, thumb_url = None, None
@@ -291,7 +297,7 @@ def _compress_and_thumb(src_path, ext, quality=80, thumb_width=300):
         return None, None, None
 
 
-def _file_still_exists(dup):
+def _file_still_exists(dup: Any) -> bool:
     """去重复用前确认文件在其归属存储上仍存在（本地查磁盘，云端查对象）。
 
     云端校验异常或插件禁用时信任历史记录（CDN URL 仍可访问），不阻断复用。
@@ -317,8 +323,9 @@ def _file_still_exists(dup):
         return True
 
 
-def save_upload_file(file_storage, sub_dir='', allowed_exts=None, max_size=None,
-                     storage_scope='auto'):
+def save_upload_file(file_storage: FileStorage, sub_dir: str = '',
+                     allowed_exts: str | list[str] | None = None, max_size: int | None = None,
+                     storage_scope: str = 'auto') -> tuple[str | None, str | None, str | None]:
     """保存上传文件（升级版）：返回 (相对路径/对象key, 文件URL, 错误信息)。
 
     storage_scope:
@@ -437,8 +444,9 @@ def save_upload_file(file_storage, sub_dir='', allowed_exts=None, max_size=None,
 
     # 6. 图片压缩 + 缩略图（模块6；本地临时文件上处理）
     compressed_size = 0
-    thumb_rel = None
-    width = height = None
+    thumb_rel: str | None = None
+    width: int | None = None
+    height: int | None = None
     kind = 'image' if ext in IMAGE_EXTS else ('document' if ext in ('pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt') else 'file')
     if kind == 'image' and Setting.get('upload_image_auto_compress') == 'on':
         try:
@@ -469,7 +477,7 @@ def save_upload_file(file_storage, sub_dir='', allowed_exts=None, max_size=None,
         thumb_url = None
         if thumb_rel:
             try:
-                thumb_url = driver.save(thumb_abs, thumb_rel)
+                thumb_url = driver.save(cast(str, thumb_abs), thumb_rel)
             except StorageError as e:
                 # 缩略图发布失败不阻断主文件
                 current_app.logger.warning('缩略图发布失败（不影响主文件）： %s', e)

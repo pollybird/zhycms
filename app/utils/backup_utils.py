@@ -5,6 +5,8 @@
 - MySQL / PostgreSQL / PolarDB for PostgreSQL：优先调用 system `mysqldump` / `pg_dump`，失败则回退到应用层导出为 JSON（数据行数有限制时可用）
 - openGauss / KingbaseES / 达梦 DM8：调用各自厂商工具
 """
+from __future__ import annotations
+
 import os
 import io
 import gzip
@@ -14,6 +16,8 @@ import subprocess
 import hashlib
 from datetime import datetime, timedelta
 
+from typing import Any, cast
+
 from flask import current_app
 
 from ..extensions import db
@@ -21,7 +25,7 @@ from ..models.backup import BackupRecord, TRIGGER_MANUAL, TRIGGER_SCHEDULED
 from ..models.setting import Setting
 
 
-def _db_type_and_path():
+def _db_type_and_path() -> tuple[str, str, str | None, int | None, str | None, str | None]:
     """返回 (db_type, db_name_or_path, host, port, user, password)。
 
     统一用 ``make_url`` 解析，兼容用户名/密码中的特殊字符，并识别
@@ -45,11 +49,11 @@ def _db_type_and_path():
     # v3.3.0：build_uri() 对 socket 连接把路径放在 query（MySQL: unix_socket，
     # PostgreSQL/openGauss/KingbaseES: host），此时 url.host 为空，需要回退到 query 取。
     socket_key = 'unix_socket' if backend == 'mysql' else 'host'
-    host = url.query.get(socket_key) or url.host
+    host = cast(str, url.query.get(socket_key)) or url.host
     return backend, url.database or '', host, url.port, url.username or '', url.password or ''
 
 
-def _bin_tool(name, db_type=None):
+def _bin_tool(name: str, db_type: str | None = None) -> str:
     """定位外部数据库工具路径（v3.3.0）。
 
     优先级：``DB_DUMP_BIN_DIR`` 配置/环境变量 > 信创库专用 bin 目录
@@ -111,7 +115,7 @@ def _bin_tool(name, db_type=None):
     return shutil.which(name) or name
 
 
-def _tool_env(db_type, password=None):
+def _tool_env(db_type: str, password: str | None = None) -> dict[str, str]:
     """构造外部工具运行环境：密码 + openGauss 动态库搜索路径。
 
     KingbaseES 的客户端工具（ksql / sys_dump / sys_restore）不识别
@@ -132,18 +136,18 @@ def _tool_env(db_type, password=None):
     return env
 
 
-def _backup_dir():
+def _backup_dir() -> str:
     return current_app.config.get('BACKUP_FOLDER') or os.path.join(
         os.path.abspath(os.path.dirname(os.path.dirname(os.path.dirname(__file__)))),
         'instance', 'backups'
     )
 
 
-def _ts():
+def _ts() -> str:
     return datetime.now().strftime('%Y%m%d_%H%M%S')
 
 
-def _expired_at():
+def _expired_at() -> datetime | None:
     try:
         days = int(Setting.get('backup_keep_days', '30'))
     except ValueError:
@@ -157,7 +161,8 @@ def _expired_at():
 # 执行备份
 # ============================================================
 
-def create_backup(trigger=TRIGGER_MANUAL, remark='', created_by=None):
+def create_backup(trigger: str = TRIGGER_MANUAL, remark: str = '',
+                  created_by: Any = None) -> tuple[BackupRecord | None, str | None]:
     """创建一次备份，写入 BackupRecord；返回 (record, None) 或 (None, error_msg)。"""
     db_type, db_name_or_path, host, port, user, pwd = _db_type_and_path()
     backup_dir = _backup_dir()
@@ -168,7 +173,7 @@ def create_backup(trigger=TRIGGER_MANUAL, remark='', created_by=None):
     dest_path = os.path.join(backup_dir, filename)
 
     ok = False
-    err_msg = None
+    err_msg: str | None = None
     try:
         if db_type == 'sqlite':
             ok = _backup_sqlite(db_name_or_path, dest_path)
@@ -211,7 +216,7 @@ def create_backup(trigger=TRIGGER_MANUAL, remark='', created_by=None):
     return (record, None) if ok else (None, err_msg or 'backup failed')
 
 
-def _backup_sqlite(src_path, dest_path):
+def _backup_sqlite(src_path: str, dest_path: str) -> bool:
     """SQLite 备份：复制 db 文件后 gzip 压缩。"""
     # 使用 sqlite3.backup API（通过 SQLAlchemy engine.raw_connection()）
     import sqlite3 as _sq
@@ -228,7 +233,7 @@ def _backup_sqlite(src_path, dest_path):
             temp_path = dest_path[:-3]  # 去掉 .gz
             dst = _sq.connect(temp_path)
             try:
-                raw_conn.driver_connection.backup(dst)
+                cast(Any, raw_conn.driver_connection).backup(dst)
             finally:
                 dst.close()
         finally:
@@ -250,7 +255,8 @@ def _backup_sqlite(src_path, dest_path):
         return False
 
 
-def _backup_mysql(dest_path, dbname, host, port, user, pwd):
+def _backup_mysql(dest_path: str, dbname: str, host: str | None, port: int,
+                  user: str | None, pwd: str | None) -> bool:
     """调用 mysqldump；失败回退 JSON。"""
     cmd = [_bin_tool('mysqldump', 'mysql'), '--default-character-set=utf8mb4']
     if host and host.startswith('/'):
@@ -264,7 +270,8 @@ def _backup_mysql(dest_path, dbname, host, port, user, pwd):
     return _run_dump_with_gzip(cmd, dest_path, fallback_json=True)
 
 
-def _backup_pg(dest_path, dbname, host, port, user, pwd, db_type='postgresql'):
+def _backup_pg(dest_path: str, dbname: str, host: str | None, port: int,
+               user: str | None, pwd: str | None, db_type: str = 'postgresql') -> bool:
     """调用 pg_dump（PostgreSQL / PolarDB-PG）/ gs_dump（openGauss）/ sys_dump（KingbaseES）导出纯 SQL。"""
     is_og = db_type == 'opengauss'
     tool_name = ('sys_dump' if db_type == 'kingbase'
@@ -288,7 +295,8 @@ def _backup_pg(dest_path, dbname, host, port, user, pwd, db_type='postgresql'):
     return _run_dump_with_gzip(cmd, dest_path, env=env, fallback_json=True)
 
 
-def _backup_dm(dest_path, schema, host, port, user, pwd):
+def _backup_dm(dest_path: str, schema: str, host: str | None, port: int,
+               user: str | None, pwd: str | None) -> bool:
     """调用达梦 ``dexp`` 导出 SCHEMAS 为二进制 DMP，再 gzip 压缩。
 
     dexp 无 ``PGPASSWORD`` 之类的环境变量密码机制，连接串只能通过
@@ -339,7 +347,8 @@ def _backup_dm(dest_path, schema, host, port, user, pwd):
                 pass
 
 
-def _run_og_dump_with_gzip(cmd, dest_path, dbname, env):
+def _run_og_dump_with_gzip(cmd: list[str], dest_path: str, dbname: str,
+                           env: dict[str, str]) -> bool:
     """gs_dump 输出到临时文件，成功后 gzip 压缩并清理。"""
     tmp_sql = dest_path + '.tmp.sql'
     try:
@@ -365,11 +374,12 @@ def _run_og_dump_with_gzip(cmd, dest_path, dbname, env):
     return _backup_json(dest_path)
 
 
-def _run_dump_with_gzip(cmd, dest_path, env=None, fallback_json=False):
+def _run_dump_with_gzip(cmd: list[str], dest_path: str, env: dict[str, str] | None = None,
+                        fallback_json: bool = False) -> bool:
     try:
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
         with gzip.open(dest_path, 'wb') as f_out:
-            shutil.copyfileobj(proc.stdout, f_out)
+            shutil.copyfileobj(cast(Any, proc.stdout), f_out)
         rc = proc.wait(timeout=600)
         if rc == 0:
             return True
@@ -386,18 +396,18 @@ def _run_dump_with_gzip(cmd, dest_path, env=None, fallback_json=False):
     return False
 
 
-def _backup_json(dest_path):
+def _backup_json(dest_path: str) -> bool:
     """兜底备份：用 ORM 把所有表导出为 JSON（适合小规模数据）。"""
     try:
-        data = {}
+        data: dict[str, Any] = {}
         insp = db.inspect(db.engine)
         tbls = insp.get_table_names()
         # 按方言引用标识符（MySQL/MariaDB 反引号，PG 双引号）
         _q = db.engine.dialect.identifier_preparer.quote
         for t in tbls:
-            rows = []
+            rows: list[Any] = []
             for row in db.session.execute(db.text(f'SELECT * FROM {_q(t)}')).mappings().all():
-                d = {}
+                d: dict[str, Any] = {}
                 for k, v in dict(row).items():
                     if isinstance(v, datetime):
                         d[k] = v.isoformat()
@@ -417,7 +427,7 @@ def _backup_json(dest_path):
 # 备份恢复
 # ============================================================
 
-def restore_backup(record_or_filename):
+def restore_backup(record_or_filename: Any) -> tuple[bool, str]:
     """恢复备份。返回 (ok, message)。"""
     if isinstance(record_or_filename, BackupRecord):
         path = record_or_filename.abs_path
@@ -441,7 +451,7 @@ def restore_backup(record_or_filename):
         return False, f'restore error: {e}'
 
 
-def _restore_sqlite(gz_path):
+def _restore_sqlite(gz_path: str) -> tuple[bool, str]:
     """解压 .gz 后替换 SQLite db 文件（替换前备份一份当前库以防万一）。"""
     db_type, db_path, *_ = _db_type_and_path()
     import sqlite3 as _sq
@@ -464,7 +474,7 @@ def _restore_sqlite(gz_path):
         src = _sq.connect(tmp_path)
         try:
             # 方向：src(备份文件) -> 当前库连接，才是「恢复」
-            src.backup(raw_conn.driver_connection)
+            src.backup(cast(Any, raw_conn.driver_connection))
             raw_conn.commit()
         finally:
             src.close()
@@ -489,7 +499,7 @@ def _restore_sqlite(gz_path):
     return True, 'SQLite 恢复成功'
 
 
-def _restore_mysql(gz_path):
+def _restore_mysql(gz_path: str) -> tuple[bool, str]:
     """解压 .gz 后通过 `mysql` CLI 导入。"""
     db_type, dbname, host, port, user, pwd = _db_type_and_path()
     sql_path = gz_path + '.sql'
@@ -544,7 +554,7 @@ def _restore_mysql(gz_path):
             pass
 
 
-def _restore_pg(gz_path):
+def _restore_pg(gz_path: str) -> tuple[bool, str]:
     db_type, dbname, host, port, user, pwd = _db_type_and_path()
     is_og = db_type == 'opengauss'
     is_kb = db_type == 'kingbase'
@@ -603,7 +613,7 @@ def _restore_pg(gz_path):
             pass
 
 
-def _restore_dm(gz_path):
+def _restore_dm(gz_path: str) -> tuple[bool, str]:
     """解压 ``.dmp.gz`` 后通过达梦 ``dimp`` 导入当前 Schema。"""
     _, schema, host, port, user, pwd = _db_type_and_path()
     tool = _bin_tool('dimp', 'dm')
@@ -660,7 +670,7 @@ def _restore_dm(gz_path):
                 pass
 
 
-def _restore_json(gz_path):
+def _restore_json(gz_path: str) -> tuple[bool, str]:
     """恢复 JSON 备份：逐表清空 + 批量 insert（小数据集）。"""
     with gzip.open(gz_path, 'rt', encoding='utf-8') as f:
         data = json.load(f)
@@ -698,7 +708,7 @@ def _restore_json(gz_path):
             placeholders = ','.join(['?'] * len(cols)) if dialect == 'sqlite' else ','.join(['%s'] * len(cols))
             colsql = ','.join(_q(c) for c in cols)
             stmt = f'INSERT INTO {_q(t)} ({colsql}) VALUES ({placeholders})'
-            batch = []
+            batch: list[list[Any]] = []
             for r in rows:
                 batch.append([r.get(c) for c in cols])
                 if len(batch) >= 500:
@@ -718,7 +728,7 @@ def _restore_json(gz_path):
 # 定时备份入口（调度器调用）
 # ============================================================
 
-def run_scheduled_backup():
+def run_scheduled_backup() -> tuple[BackupRecord | None, str | None] | None:
     if Setting.get('backup_enable_scheduled') != 'on':
         return None
     return create_backup(trigger=TRIGGER_SCHEDULED, remark='scheduled auto backup')
@@ -728,10 +738,10 @@ def run_scheduled_backup():
 # 系统运维监控指标
 # ============================================================
 
-def system_monitor_stats():
+def system_monitor_stats() -> dict[str, Any]:
     """返回 {disk_used_gb, disk_total_gb, db_size_mb, uptime_seconds, ...}。"""
     from ..config import BASE_DIR
-    res = {}
+    res: dict[str, Any] = {}
     # 磁盘占用（INSTANCE 目录所在分区）
     try:
         path = BASE_DIR

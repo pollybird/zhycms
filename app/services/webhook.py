@@ -10,15 +10,20 @@
 投递语义：at-least-once。重试保持同一 replay_id（X-ZhyCMS-Delivery），
 消费方应据此幂等；建议同时校验签名时间戳偏差 ≤ 5 分钟。
 """
+from __future__ import annotations
+
 import json
 import time
 import uuid
 from collections import deque
 from datetime import datetime, timedelta
 
+from typing import Any, cast
+
 import requests
 from flask import current_app
 from sqlalchemy import text
+from sqlalchemy.engine import CursorResult
 
 from ..extensions import db
 from ..models.audit import OP_OTHER, MODULE_OTHER
@@ -45,7 +50,7 @@ REQUEST_TIMEOUT = 5
 ERROR_BODY_LIMIT = 2048     # last_error 最多保留的响应/错误文本长度
 
 # 进程内限流滑窗（Redis 不可用时的单进程兜底）
-_LOCAL_WINDOWS = {}
+_LOCAL_WINDOWS: dict[int, deque[float]] = {}
 _RATE_FALLBACK_WARNED = False
 
 
@@ -53,7 +58,7 @@ _RATE_FALLBACK_WARNED = False
 # 事件发射
 # ============================================================
 
-def emit(event_type, site_id, payload):
+def emit(event_type: str, site_id: int | None, payload: Any) -> int:
     """为当前站点订阅了该事件类型的启用订阅各插入一条投递记录。
 
     返回插入条数；任何异常仅记录日志，不影响主业务。
@@ -66,7 +71,7 @@ def emit(event_type, site_id, payload):
         if not subs:
             return 0
         now = datetime.now()
-        events = []
+        events: list[WebhookEvent] = []
         for sub in subs:
             replay_id = uuid.uuid4().hex
             body = json.dumps({
@@ -90,7 +95,7 @@ def emit(event_type, site_id, payload):
         return 0
 
 
-def create_test_event(subscription):
+def create_test_event(subscription: WebhookSubscription) -> WebhookEvent:
     """后台「发送测试」：为单个订阅生成 webhook.test 事件（异步投递）。"""
     payload = {'message': 'ZhyCMS Webhook 测试',
                'timestamp': datetime.now().isoformat()}
@@ -113,7 +118,7 @@ def create_test_event(subscription):
 # 签名
 # ============================================================
 
-def sign(secret, timestamp, body):
+def sign(secret: str, timestamp: Any, body: str | bytes) -> str:
     """hex(HMAC(secret, f"{t}.".encode() + body))；算法由加密配置决定。"""
     if isinstance(body, str):
         body = body.encode('utf-8')
@@ -126,13 +131,13 @@ def sign(secret, timestamp, body):
 # 投递
 # ============================================================
 
-def _allowed_schemes():
+def _allowed_schemes() -> tuple[str, ...]:
     if Setting.get('webhook_allow_http') == 'on':
         return ('https', 'http')
     return ('https',)
 
 
-def validate_target_url(url):
+def validate_target_url(url: str) -> str:
     """发送/保存前校验目标地址：协议白名单 + 内网地址限制。"""
     if Setting.get('webhook_allow_private') == 'on':
         # 显式放行内网时仍限制协议与主机名格式
@@ -142,14 +147,14 @@ def validate_target_url(url):
                                     allow_schemes=_allowed_schemes())
 
 
-def _rate_ok(subscription_id):
+def _rate_ok(subscription_id: int) -> bool:
     """每订阅每秒最多 RATE_PER_SECOND 次；优先 Redis 计数，退化进程内滑窗。"""
     second = int(time.time())
     try:
         from ..extensions import cache
         key = f'zhycms:webhook:rl:{subscription_id}:{second}'
         cache.add(key, 0, timeout=3)
-        count = cache.inc(key)
+        count = cast(Any, cache).inc(key)
         if count is not None:
             return count <= RATE_PER_SECOND
     except Exception as e:
@@ -168,16 +173,17 @@ def _rate_ok(subscription_id):
     return True
 
 
-def _claim(event_id):
+def _claim(event_id: int) -> bool:
     """抢占式领取：仅当事件仍为 pending 时置为 delivering，返回是否成功。"""
     result = db.session.execute(
         text("UPDATE webhook_events SET status='delivering' "
              "WHERE id=:id AND status='pending'"), {'id': event_id})
     db.session.commit()
-    return result.rowcount == 1
+    # Session.execute 声明为 Result，UPDATE 语句实际返回带 rowcount 的 CursorResult
+    return cast(CursorResult[Any], result).rowcount == 1
 
 
-def _final_failure_audit(event):
+def _final_failure_audit(event: WebhookEvent) -> None:
     try:
         audit_log(OP_OTHER, MODULE_OTHER, target_id=event.id,
                   target_name=event.event_type,
@@ -190,7 +196,9 @@ def _final_failure_audit(event):
         current_app.logger.warning('Webhook 失败审计写入失败：%s', e)
 
 
-def _finish_failure(event, error, status_code=None):
+def _finish_failure(
+    event: WebhookEvent, error: str | None, status_code: int | None = None
+) -> None:
     """统一失败处理：重试或终态 failed。"""
     event.attempts = (event.attempts or 0) + 1
     event.last_status_code = status_code
@@ -206,7 +214,7 @@ def _finish_failure(event, error, status_code=None):
         _final_failure_audit(event)
 
 
-def _deliver(event):
+def _deliver(event: WebhookEvent) -> str:
     sub = db.session.get(WebhookSubscription, event.subscription_id)
     if sub is None or not sub.enabled:
         event.status = WebhookEvent.STATUS_FAILED
@@ -260,7 +268,7 @@ def _deliver(event):
     return 'retried' if event.status == WebhookEvent.STATUS_PENDING else 'failed'
 
 
-def deliver_due_events(limit=20):
+def deliver_due_events(limit: int = 20) -> dict[str, int]:
     """领取并投递到期事件，返回统计 {claimed, success, failed, retried}。"""
     now = datetime.now()
     due = WebhookEvent.query.filter(
@@ -273,13 +281,15 @@ def deliver_due_events(limit=20):
             continue  # 已被其他 worker 抢占
         stats['claimed'] += 1
         event = db.session.get(WebhookEvent, row.id)
+        if event is None:
+            continue
         result = _deliver(event)
         if result in stats:
             stats[result] += 1
     return stats
 
 
-def retry_event(event_id, site_id=None):
+def retry_event(event_id: int, site_id: int | None = None) -> WebhookEvent | None:
     """后台手动重试：重置为 pending、attempts=0。"""
     query = WebhookEvent.query.filter_by(id=event_id)
     if site_id is not None:
@@ -298,7 +308,7 @@ def retry_event(event_id, site_id=None):
 # 外部 cron 入口：python -m app.services.webhook --once
 # ============================================================
 
-def main(argv=None):
+def main(argv: Any = None) -> None:
     import argparse
     parser = argparse.ArgumentParser(description='ZhyCMS Webhook 投递器')
     parser.add_argument('--once', action='store_true', help='投递一轮到期事件后退出')

@@ -1,4 +1,6 @@
 """演示数据生成与清理编排。"""
+from __future__ import annotations
+
 from flask import current_app
 
 from ....extensions import db
@@ -13,7 +15,7 @@ from .manufacturing_zh import _generate_manufacturing_demo
 from .service import _generate_service_demo
 
 
-def generate_demo_data(industry='manufacturing'):
+def generate_demo_data(industry: str = 'manufacturing') -> None:
     """生成演示数据。
 
     industry: 'manufacturing' 制造业 / 'service' 服务业
@@ -35,7 +37,7 @@ def generate_demo_data(industry='manufacturing'):
     _seed_builder_demo_layouts()
 
 
-def _clean_demo_data():
+def _clean_demo_data() -> None:
     """清理旧的演示数据（栏目/文章/碎片），保留用户与站点设置。
 
     友情链接/自定义表单改由对应插件演示数据钩子负责清理与重建。

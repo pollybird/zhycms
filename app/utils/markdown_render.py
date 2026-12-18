@@ -7,8 +7,11 @@
 markdown 依赖缺失时降级为 html.escape 纯文本转义 + 告警日志，
 保证后台不 500（兜底分支，正常部署不会触发）。
 """
+from __future__ import annotations
+
 import html as _html
 import logging
+from typing import Any
 
 try:
     import markdown as _md
@@ -20,12 +23,12 @@ except ImportError:  # pragma: no cover - 依赖缺失兜底
 _EXTENSIONS = ['extra', 'sane_lists', 'nl2br']
 
 
-def is_available():
+def is_available() -> bool:
     """markdown 依赖是否可用（供「编辑设置」页只读展示排障）。"""
     return _HAS_MD
 
 
-def render(text):
+def render(text: str) -> str:
     """Markdown 源码 → HTML 字符串；空值返回 ''。
 
     内联 HTML 透传（与 CKEditor sourceEditing 同信任模型，不额外清洗）。
@@ -39,7 +42,8 @@ def render(text):
     return _md.markdown(text, extensions=_EXTENSIONS, output_format='html5')
 
 
-def apply_editor_form(obj, form_data, form_field, attr):
+def apply_editor_form(obj: Any, form_data: Any, form_field: str,
+                      attr: str) -> None:
     """把表单富文本字段按格式双写到对象（v3.1.5，唯一写入口）。
 
     :param obj: 目标模型实例（Article/Column/Fragment 或其翻译）

@@ -1,7 +1,10 @@
 """Tantivy 后端（v3.3.6 自 app/utils/search.py 拆出）。"""
+from __future__ import annotations
+
 import os
 import json
 from datetime import datetime
+from typing import Any, Callable
 
 from flask import current_app
 
@@ -24,21 +27,21 @@ from .providers import get_search_providers
 
 # {locale: Index} 单例缓存存放于包级 app.utils.search._tantivy_indexes，
 # 供测试整体重置；本模块一律通过 _index_cache() 访问，避免引用断开。
-def _index_cache():
+def _index_cache() -> dict[str, Any]:
     from app.utils import search as _pkg
     return _pkg._tantivy_indexes
-_tantivy_schema = None
+_tantivy_schema: Any = None
 
 # v3.2.0 站群：schema 版本标记（新增 site_id 字段）。标记不一致视为索引陈旧，
 # 启动自检时触发后台重建，避免旧 schema 索引读取异常。
 _SCHEMA_VERSION = '2'
 
 
-def _schema_marker_path(index_dir):
+def _schema_marker_path(index_dir: str) -> str:
     return os.path.join(index_dir, '.schema_version')
 
 
-def index_needs_rebuild():
+def index_needs_rebuild() -> bool:
     """索引缺失或 schema 版本陈旧时返回 True（供启动自检使用）。"""
     from ..i18n_content import get_default_locale
     index_dir = _get_index_dir(get_default_locale())
@@ -54,7 +57,7 @@ def index_needs_rebuild():
 _WRITER_HEAP = 50_000_000  # tantivy writer 堆内存（50MB 默认值，CMS 量级充裕）
 
 
-def _get_tantivy_schema():
+def _get_tantivy_schema() -> Any:
     """返回 Tantivy 索引 schema（惰性构建，进程级缓存）。
 
     仅 uid/type/id 存储（stored），展示字段不入索引——检索命中后按 id
@@ -79,7 +82,7 @@ def _get_tantivy_schema():
     return _tantivy_schema
 
 
-def _get_tantivy_index(locale, create=False):
+def _get_tantivy_index(locale: str, create: bool = False) -> Any:
     """获取指定语言的 Tantivy 索引（单例）。
 
     create=False 且索引不存在时返回 None（供搜索回退判断）。
@@ -117,7 +120,7 @@ def _get_tantivy_index(locale, create=False):
     return idx
 
 
-def _to_tantivy_doc(doc):
+def _to_tantivy_doc(doc: dict[str, Any]) -> Any:
     """把 _build_doc/_provider_doc 产出的 dict 转为 tantivy.Document。
 
     文本字段经 tokenize() 预分词（pkuseg）；日期保持 datetime。
@@ -140,7 +143,7 @@ class TantivyBackend(SearchBackend):
 
     # ---------- 写入 ----------
 
-    def _write_doc(self, uid, doc_factory):
+    def _write_doc(self, uid: str, doc_factory: Callable[[str], Any]) -> None:
         """单文档"写前删 + 新增"（模拟 Whoosh update_document）。
 
         doc_factory: 返回 tantivy.Document 或 None（None 表示仅删除）。
@@ -164,28 +167,28 @@ class TantivyBackend(SearchBackend):
                 del writer
             index.reload()
 
-    def index_article(self, article):
+    def index_article(self, article: Article) -> None:
         col = db.session.get(Column, article.column_id)
         uid = f'{TYPE_ARTICLE}:{article.id}'
         self._write_doc(uid, lambda loc: _to_tantivy_doc(_build_doc(article, col, loc)))
 
-    def unindex_article(self, article_id):
+    def unindex_article(self, article_id: int) -> None:
         self.unindex_object(TYPE_ARTICLE, article_id)
 
-    def index_object(self, type_, obj_id):
+    def index_object(self, type_: str, obj_id: int) -> None:
         """索引/更新插件内容单条记录（写入全部语言索引）。"""
         prov = get_search_providers().get(type_)
         if prov is None:
             return
         uid = f'{type_}:{obj_id}'
 
-        def factory(loc):
+        def factory(loc: str) -> Any:
             raw = prov.get_doc(obj_id, loc)
             return _to_tantivy_doc(_provider_doc(prov, raw)) if raw is not None else None
 
         self._write_doc(uid, factory)
 
-    def unindex_object(self, type_, obj_id):
+    def unindex_object(self, type_: str, obj_id: int) -> None:
         uid = f'{type_}:{obj_id}'
         for loc in _index_locales():
             index = _get_tantivy_index(loc)
@@ -205,14 +208,19 @@ class TantivyBackend(SearchBackend):
     # ---------- 检索 ----------
 
     @staticmethod
-    def _doc_first(doc, field, default=None):
+    def _doc_first(doc: Any, field: str, default: Any = None) -> Any:
         """tantivy Document 字段取单值（绑定层一律返回列表）。"""
         values = doc[field]
         if not values:
             return default
         return values[0]
 
-    def _hydrate(self, hits, loc, site_id=None):
+    def _hydrate(
+        self,
+        hits: list[tuple[Any, Any, Any]],
+        loc: str,
+        site_id: int | None = None,
+    ) -> list[dict[str, Any]]:
         """按 uid/type/id 回库水合展示字段（保持 tantivy 相关度顺序）。
 
         文章：一次 IN 查询取回、逐栏目缓存、t_field 按当前语言解析；
@@ -220,13 +228,13 @@ class TantivyBackend(SearchBackend):
         v3.2.0：site_id 非 None 时二次过滤，杜绝跨站内容串出。
         """
         article_ids = [oid for _uid, type_, oid in hits if type_ == TYPE_ARTICLE]
-        articles = {}
+        articles: dict[Any, Any] = {}
         if article_ids:
             for a in Article.query.filter(Article.id.in_(article_ids)).all():
                 articles[a.id] = a
         providers = get_search_providers()
-        columns = {}
-        items = []
+        columns: dict[Any, Any] = {}
+        items: list[dict[str, Any]] = []
         for uid, type_, oid in hits:
             if type_ == TYPE_ARTICLE:
                 a = articles.get(oid)
@@ -271,7 +279,14 @@ class TantivyBackend(SearchBackend):
                 })
         return items
 
-    def search(self, keyword, page=1, per_page=20, locale=None, site_id=None):
+    def search(
+        self,
+        keyword: str,
+        page: int = 1,
+        per_page: int = 20,
+        locale: str | None = None,
+        site_id: int | None = None,
+    ) -> tuple[list[dict[str, Any]], int]:
         loc = _search_locale(locale)
         index = _get_tantivy_index(loc)
         if index is None:
@@ -300,7 +315,7 @@ class TantivyBackend(SearchBackend):
         searcher = index.searcher()
         offset = (page - 1) * per_page
         result = searcher.search(query, limit=per_page, offset=offset, count=True)
-        hits = []
+        hits: list[tuple[Any, Any, Any]] = []
         for _score, addr in result.hits:
             doc = searcher.doc(addr)
             hits.append((
@@ -312,7 +327,7 @@ class TantivyBackend(SearchBackend):
 
     # ---------- 运维 ----------
 
-    def rebuild_all(self):
+    def rebuild_all(self) -> tuple[int, int]:
         import shutil
         # 重建：清空整个索引根目录（含旧 Whoosh 残壳与各语言子目录）
         from app.utils import search as _pkg_root
@@ -362,9 +377,9 @@ class TantivyBackend(SearchBackend):
             index.reload()
         return indexed, errors
 
-    def health(self):
+    def health(self) -> tuple[bool, str]:
         try:
-            parts = []
+            parts: list[str] = []
             for loc in _index_locales():
                 index = _get_tantivy_index(loc)
                 count = 0

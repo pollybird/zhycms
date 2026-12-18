@@ -3,6 +3,10 @@
 从 app/admin/system/users.py 的 user_create / user_edit 内联逻辑抽离而来。
 v3.2.3：角色分配支持站点维度（user_roles.site_id），并收敛站点管理员的操作边界。
 """
+from __future__ import annotations
+
+from typing import Any, cast
+
 from flask_login import current_user
 from flask_babel import gettext as _gettext
 from sqlalchemy.exc import IntegrityError
@@ -19,7 +23,7 @@ from ..models.audit import OP_CREATE, OP_UPDATE, MODULE_USER
 # 操作者范围（v3.2.3）
 # ============================================================
 
-def is_platform_admin(user=None):
+def is_platform_admin(user: User | None = None) -> bool:
     """是否为平台级管理员：超级管理员或拥有 site:manage（站点管理）权限。"""
     u = user or current_user
     if not getattr(u, 'is_authenticated', False):
@@ -27,7 +31,7 @@ def is_platform_admin(user=None):
     return bool(getattr(u, 'is_super', False) or u.has_permission('site:manage'))
 
 
-def managed_site_ids(user=None):
+def managed_site_ids(user: User | None = None) -> set[int]:
     """操作者可管理的站点 id 集合。
 
     平台管理员 → 全部启用站点；其余（站点管理员）→ 自己可访问的站点。
@@ -40,7 +44,7 @@ def managed_site_ids(user=None):
     return {s.id for s in accessible_sites(u)}
 
 
-def log_visible_site_ids(user=None):
+def log_visible_site_ids(user: User | None = None) -> set[int] | None:
     """审计/登录日志可见站点范围。
 
     返回 None 表示不限（超级管理员、具备 site:manage 的平台管理员、或持有
@@ -52,8 +56,9 @@ def log_visible_site_ids(user=None):
         return set()
     if getattr(u, 'is_super', False) or u.has_permission('site:manage'):
         return None
-    managed, has_global = set(), False
-    for assignment in (u.role_assignments or []):
+    managed: set[int] = set()
+    has_global = False
+    for assignment in (cast(list[Any], u.role_assignments) or []):
         role = getattr(assignment, 'role', None)
         if role is None or role.code != 'site_admin':
             continue
@@ -64,7 +69,7 @@ def log_visible_site_ids(user=None):
     return None if has_global else managed
 
 
-def assignable_site_roles():
+def assignable_site_roles() -> list[Role]:
     """站点内可分配的角色（站点管理员/审核员/编辑/只读查看员）。"""
     return (Role.query
             .filter(Role.is_deleted.is_(False),
@@ -72,7 +77,7 @@ def assignable_site_roles():
             .order_by(Role.id.asc()).all())
 
 
-def user_in_scope(target, user=None):
+def user_in_scope(target: User | None, user: User | None = None) -> bool:
     """目标账号是否完全处于操作者的管理范围内。
 
     平台管理员可管理全部账号；站点管理员仅能管理「角色全部落在自己管理的
@@ -103,9 +108,11 @@ def user_in_scope(target, user=None):
 # 表单解析 / 分配
 # ============================================================
 
-def _site_role_selections(form_data, managed_ids, allowed_role_ids):
+def _site_role_selections(
+    form_data: Any, managed_ids: set[int], allowed_role_ids: set[int]
+) -> dict[int, int]:
     """读取 `site_role_<站点id>` 下拉，返回 {site_id: role_id}（仅管理范围内）。"""
-    result = {}
+    result: dict[int, int] = {}
     for key in form_data.keys():
         if not key.startswith('site_role_'):
             continue
@@ -121,7 +128,7 @@ def _site_role_selections(form_data, managed_ids, allowed_role_ids):
     return result
 
 
-def _apply_global_roles(user, role_ids):
+def _apply_global_roles(user: User, role_ids: list[int]) -> None:
     """重建账号的全局角色（site_id IS NULL）。"""
     UserRole.query.filter_by(user_id=user.id, site_id=None).delete(
         synchronize_session=False)
@@ -130,7 +137,9 @@ def _apply_global_roles(user, role_ids):
             db.session.add(UserRole(user_id=user.id, role_id=rid))
 
 
-def _apply_site_roles(user, *, managed_ids, role_map):
+def _apply_site_roles(
+    user: User, *, managed_ids: set[int], role_map: dict[int, int]
+) -> None:
     """重建账号在管理范围内站点的角色，范围外的站点授权保持不动。"""
     if managed_ids:
         UserRole.query.filter(
@@ -141,7 +150,9 @@ def _apply_site_roles(user, *, managed_ids, role_map):
         db.session.add(UserRole(user_id=user.id, role_id=rid, site_id=sid))
 
 
-def _apply_site_permissions(user, form_data, managed_ids):
+def _apply_site_permissions(
+    user: User, form_data: Any, managed_ids: set[int]
+) -> None:
     """v3.2.0 站群：按表单重建账号的站点专属权限（每站可审核/可发布）。"""
     if managed_ids:
         UserSitePermission.query.filter(
@@ -161,22 +172,22 @@ def _apply_site_permissions(user, form_data, managed_ids):
         ))
 
 
-def _requested_super(form_data):
+def _requested_super(form_data: Any) -> bool:
     """表单是否勾选了超管标志；非超管操作者一律视为 False（防提权）。"""
     if form_data.get('is_super') != 'on':
         return False
     return bool(current_user.is_super)
 
 
-def create_user(*, form_data):
+def create_user(*, form_data: Any) -> tuple[User | None, list[tuple[str, str]]]:
     """创建后台账号。
 
     :param form_data: 表单数据（request.form）
     :returns: (user_or_None, messages)
     """
-    messages = []
+    messages: list[tuple[str, str]] = []
 
-    def _flash(msg, category='info'):
+    def _flash(msg: str, category: str = 'info') -> None:
         messages.append((category, msg))
 
     username = (form_data.get('username') or '').strip().lower()
@@ -263,16 +274,18 @@ def create_user(*, form_data):
     return user, messages
 
 
-def update_user(user, *, form_data):
+def update_user(
+    user: User, *, form_data: Any
+) -> tuple[User | None, list[tuple[str, str]]]:
     """更新后台账号。
 
     :param user: 待更新的 User 实例
     :param form_data: 表单数据（request.form）
     :returns: (user_or_None, messages)
     """
-    messages = []
+    messages: list[tuple[str, str]] = []
 
-    def _flash(msg, category='info'):
+    def _flash(msg: str, category: str = 'info') -> None:
         messages.append((category, msg))
 
     nickname = (form_data.get('nickname') or '').strip()

@@ -4,9 +4,13 @@
 certbot、不修改服务器配置。证书根目录可通过 `SSL_CERT_ROOT` 配置，
 便于自定义部署与测试。
 """
+from __future__ import annotations
+
 import logging
 import os
 from datetime import datetime, time, timezone
+
+from typing import Any
 
 from flask import current_app
 
@@ -27,13 +31,13 @@ MAX_WARN_DAYS = 90
 AUDIT_EVENT = 'ssl_expiry'
 
 
-def certificate_root():
+def certificate_root() -> str:
     """证书根目录（可通过 SSL_CERT_ROOT 覆盖，便于自定义部署与测试）。"""
     return current_app.config.get(
         'SSL_CERT_ROOT', '/etc/letsencrypt/live') or '/etc/letsencrypt/live'
 
 
-def read_certificate_expiry(cert_path):
+def read_certificate_expiry(cert_path: str) -> datetime:
     """读取 PEM 证书到期时间，返回带 UTC 时区的 datetime。
 
     使用 cryptography 公开接口解析，避免依赖 CPython 内部 API。
@@ -50,7 +54,7 @@ def read_certificate_expiry(cert_path):
     return expires
 
 
-def get_warn_days():
+def get_warn_days() -> int:
     """剩余天数告警阈值：默认 10，非法值回退 10，范围 1-90。"""
     try:
         days = int(Setting.get('ssl_expiry_warn_days', str(DEFAULT_WARN_DAYS)))
@@ -63,7 +67,9 @@ def get_warn_days():
     return days
 
 
-def check_site_certificate(site, base_domain=None, warn_days=None):
+def check_site_certificate(
+    site: Any, base_domain: Any = None, warn_days: int | None = None
+) -> dict[str, Any]:
     """检查单个站点主主机名的证书状态。
 
     返回 {site_id, host, configured, expires_at, days_left, status, error}。
@@ -112,7 +118,9 @@ def check_site_certificate(site, base_domain=None, warn_days=None):
     return result
 
 
-def check_expiring_certificates(warn_days=None, sites=None):
+def check_expiring_certificates(
+    warn_days: int | None = None, sites: Any = None
+) -> dict[str, Any]:
     """批量检查站点证书，逐站隔离异常。
 
     返回 {checked, warn_days, results, expiring, expired, missing, invalid, errors}。
@@ -125,8 +133,8 @@ def check_expiring_certificates(warn_days=None, sites=None):
     if sites is None:
         sites = Site.active_sites()
 
-    results = []
-    errors = []
+    results: list[dict[str, Any]] = []
+    errors: list[dict[str, Any]] = []
     for site in sites:
         try:
             results.append(check_site_certificate(
@@ -136,7 +144,7 @@ def check_expiring_certificates(warn_days=None, sites=None):
             logger.warning('站点 %s 证书检查失败：%s',
                            getattr(site, 'id', '?'), e)
 
-    def _pick(status):
+    def _pick(status: str) -> list[dict[str, Any]]:
         return [r for r in results if r['status'] == status]
 
     return {
@@ -151,7 +159,7 @@ def check_expiring_certificates(warn_days=None, sites=None):
     }
 
 
-def _already_notified(site_id):
+def _already_notified(site_id: Any) -> bool:
     """同站同日只提醒一次：先查缓存，缓存异常时查当天审计。"""
     today = datetime.now().date()
     cache_key = f'ssl-expiry:{site_id}:{today.strftime("%Y%m%d")}'
@@ -178,7 +186,7 @@ def _already_notified(site_id):
         return False
 
 
-def _send_notifications(items):
+def _send_notifications(items: list[dict[str, Any]]) -> None:
     """按配置渠道发送提醒；未配置渠道时静默跳过。"""
     if not items:
         return
@@ -228,7 +236,9 @@ def _send_notifications(items):
             logger.warning('证书到期企业微信提醒发送失败：%s', e)
 
 
-def run_daily_check(sites=None, notify=True, warn_days=None):
+def run_daily_check(
+    sites: Any = None, notify: bool = True, warn_days: int | None = None
+) -> dict[str, Any]:
     """每日巡检：告警临期/过期证书，写审计并按渠道提醒。
 
     同站同日只提醒一次；单个站点失败不影响其他站点。

@@ -3,8 +3,12 @@
 从 app/admin/content/article.py 的 _save_article / _save_article_translations
 抽离而来。视图层只负责 HTTP 协议转换，业务逻辑在此独立可测。
 """
+from __future__ import annotations
+
 import time
 from datetime import datetime
+
+from typing import Any, cast
 
 from flask import current_app
 from flask_babel import gettext as _gettext
@@ -12,6 +16,8 @@ from flask_babel import gettext as _gettext
 from ..extensions import db
 from ..constants import Upload as _U
 from ..models.article import Article, ArticleFieldValue, ArticleTranslation
+from ..models.column import Column
+from ..models.user import User
 from ..models.workflow import (
     STATUS_DRAFT, STATUS_REVIEW, STATUS_PUBLISHED, STATUS_ARCHIVED,
     ArticleVersion,
@@ -23,7 +29,15 @@ from ..utils.markdown_render import apply_editor_form
 from ..models.audit import OP_CREATE, OP_UPDATE, MODULE_ARTICLE
 
 
-def save_article(article, column, fields, *, form_data, files_data, current_user):
+def save_article(
+    article: Article | None,
+    column: Column,
+    fields: Any,
+    *,
+    form_data: Any,
+    files_data: Any,
+    current_user: User,
+) -> tuple[Article | None, list[tuple[str, str]]]:
     """创建或更新文章，自动同步 enabled ↔ status，创建版本快照。
 
     :param article: Article 实例；为 None 表示新建
@@ -35,12 +49,12 @@ def save_article(article, column, fields, *, form_data, files_data, current_user
     :returns: (article_or_None, messages)
               messages 为 [(category, message), ...]，调用方负责 flash
     """
-    messages = []
+    messages: list[tuple[str, str]] = []
     # v3.3.4：保存链路分段耗时（Markdown 渲染 / commit / 快照 / 清缓存+索引）
     t_start = time.monotonic()
-    timings = {}
+    timings: dict[str, float] = {}
 
-    def _flash(msg, category='info'):
+    def _flash(msg: str, category: str = 'info') -> None:
         messages.append((category, msg))
 
     title = (form_data.get('title') or '').strip()
@@ -49,7 +63,7 @@ def save_article(article, column, fields, *, form_data, files_data, current_user
         return None, messages
 
     is_new = article is None
-    if is_new:
+    if article is None:
         article = Article(column_id=column.id, site_id=column.site_id)
     else:
         # 清理旧的自定义字段值，重建
@@ -211,7 +225,7 @@ def save_article(article, column, fields, *, form_data, files_data, current_user
     return article, messages
 
 
-def _save_article_translations(article, form_data):
+def _save_article_translations(article: Article, form_data: Any) -> None:
     """保存文章各语种翻译（v2.5.0）。
 
     表单字段命名：{field}_{locale}，如 title_en / content_en。
@@ -223,7 +237,7 @@ def _save_article_translations(article, form_data):
         return
 
     # 已有翻译记录（按 locale 索引）
-    existing = {tr.locale: tr for tr in article.translations}
+    existing = {tr.locale: tr for tr in cast(list[Any], article.translations)}
 
     trans_fields = ('title', 'summary', 'content', 'seo_title', 'seo_keywords', 'seo_description')
     for loc in locales:

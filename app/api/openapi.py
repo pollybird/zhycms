@@ -4,7 +4,13 @@
 ``build_spec`` 遍历 Flask 路由表合并生成契约；脚本据此输出 YAML，
 门禁脚本反向校验"所有 /api/v1 路由都有契约或显式排除"。
 """
+from __future__ import annotations
+
 import re
+
+from typing import Any, Callable, Iterator
+
+from flask import Flask
 
 # 明确不进入公开契约的路由（endpoint 名）。新增排除项必须写明原因。
 OPENAPI_SKIP = {
@@ -22,13 +28,20 @@ _PATH_PARAM_RE = re.compile(r'<(?:[^:<>]+:)?([^<>]+)>')
 API_SPEC_VERSION = '1.0.0'
 
 
-def openapi_doc(summary, tags=None, params=None, body=None, responses=None,
-                auth='both', write=False):
+def openapi_doc(
+    summary: str,
+    tags: list[str] | None = None,
+    params: list[Any] | None = None,
+    body: dict[str, Any] | None = None,
+    responses: dict[str, Any] | None = None,
+    auth: str = 'both',
+    write: bool = False,
+) -> Callable[[Any], Any]:
     """为 API 视图挂载 OpenAPI 元数据。
 
     auth: ``both`` = JWT 或静态 Token；``jwt`` = 仅 Bearer JWT；``none`` = 公开。
     """
-    def decorator(view_func):
+    def decorator(view_func: Any) -> Any:
         view_func.__openapi__ = {
             'summary': summary,
             'tags': list(tags or []),
@@ -42,12 +55,12 @@ def openapi_doc(summary, tags=None, params=None, body=None, responses=None,
     return decorator
 
 
-def _normalize_path(rule):
+def _normalize_path(rule: Any) -> str:
     """把 Flask 参数语法转换为 OpenAPI 路径参数语法。"""
     return _PATH_PARAM_RE.sub(lambda m: '{%s}' % m.group(1), str(rule))
 
 
-def _operation(meta):
+def _operation(meta: dict[str, Any]) -> dict[str, Any]:
     op = {
         'summary': meta.get('summary') or '',
         'tags': meta.get('tags') or [],
@@ -70,7 +83,9 @@ def _operation(meta):
     return op
 
 
-def iter_api_rules(app):
+def iter_api_rules(
+    app: Flask,
+) -> Iterator[tuple[Any, list[str], str, dict[str, Any] | None]]:
     """产出 (rule, methods, endpoint, meta) 供生成器与门禁复用。"""
     for rule in app.url_map.iter_rules():
         path = str(rule.rule)
@@ -82,9 +97,9 @@ def iter_api_rules(app):
         yield rule, methods, rule.endpoint, meta
 
 
-def build_spec(app):
+def build_spec(app: Flask) -> dict[str, Any]:
     """根据路由表与元数据生成 OpenAPI 3.0 字典。"""
-    paths = {}
+    paths: dict[str, dict[str, Any]] = {}
     for rule, methods, _endpoint, meta in iter_api_rules(app):
         if meta is None:
             continue

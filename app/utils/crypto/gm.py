@@ -3,10 +3,13 @@
 密文格式：``gm1:`` + URL-safe Base64(iv[16] ‖ ciphertext ‖ mac[32])，
 采用 Encrypt-then-MAC，解密先校验 HMAC 再解 SM4。
 """
+from __future__ import annotations
+
 import base64
 import hmac
 import logging
 import os
+from typing import Any
 
 from werkzeug.security import check_password_hash
 
@@ -26,16 +29,16 @@ _IV_BYTES = 16
 _MAC_BYTES = 32
 
 
-def _sm4_module():
+def _sm4_module() -> Any:
     from gmssl import sm4
     return sm4
 
 
-def _b64encode(data):
+def _b64encode(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).decode('ascii')
 
 
-def _b64decode(text):
+def _b64decode(text: str) -> bytes:
     padding = '=' * (-len(text) % 4)
     return base64.urlsafe_b64decode(text + padding)
 
@@ -43,12 +46,12 @@ def _b64decode(text):
 class GmProvider(CryptoProvider):
     name = 'gm'
 
-    def __init__(self, key):
+    def __init__(self, key: str | None) -> None:
         self._key = key
         self._sm4_key = keys.sm4_key(key) if key else b''
         self._mac_key = keys.mac_key(key) if key else b''
 
-    def is_available(self):
+    def is_available(self) -> bool:
         if not self._key or not self._sm4_key or not self._mac_key:
             return False
         if not digests.native_sm3_available():
@@ -59,7 +62,7 @@ class GmProvider(CryptoProvider):
             return False
         return True
 
-    def encrypt(self, plain):
+    def encrypt(self, plain: str) -> str:
         sm4 = _sm4_module()
         iv = os.urandom(_IV_BYTES)
         cipher = sm4.CryptSM4()
@@ -68,7 +71,7 @@ class GmProvider(CryptoProvider):
         mac = digests.hmac_sm3(self._mac_key, iv + ciphertext)
         return GM_PREFIX + _b64encode(iv + ciphertext + mac)
 
-    def decrypt(self, token):
+    def decrypt(self, token: str) -> str:
         if not token.startswith(GM_PREFIX):
             raise DecryptionError('非国密密文')
         try:
@@ -90,19 +93,19 @@ class GmProvider(CryptoProvider):
         except Exception as e:
             raise DecryptionError(f'SM4 解密失败：{e}') from e
 
-    def digest(self, data):
+    def digest(self, data: bytes | str) -> bytes:
         return digests.sm3_digest(data)
 
-    def hmac_hex(self, key, msg):
+    def hmac_hex(self, key: bytes | str, msg: bytes | str) -> str:
         return digests.hmac_sm3_hex(key, msg)
 
-    def password_hash(self, raw):
+    def password_hash(self, raw: str) -> str:
         salt = os.urandom(_SALT_BYTES)
         iterations = _KDF_ITERATIONS
         derived = digests.pbkdf2_sm3(raw.encode('utf-8'), salt, iterations)
         return f'{PASSWORD_PREFIX}{iterations}${_b64encode(salt)}${_b64encode(derived)}'
 
-    def password_verify(self, stored, raw):
+    def password_verify(self, stored: str | None, raw: str) -> bool:
         if not stored:
             return False
         if stored.startswith(PASSWORD_PREFIX):
@@ -121,7 +124,7 @@ class GmProvider(CryptoProvider):
         # 兼容旧版 werkzeug scrypt 哈希（仅用于登录校验，成功后触发 rehash）
         return check_password_hash(stored, raw)
 
-    def needs_rehash(self, stored):
+    def needs_rehash(self, stored: str | None) -> bool:
         if not stored or not stored.startswith(PASSWORD_PREFIX):
             return True
         try:

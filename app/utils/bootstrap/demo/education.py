@@ -1,4 +1,6 @@
 """教育行业演示数据。"""
+from __future__ import annotations
+
 from datetime import datetime, timedelta
 
 from ....extensions import db
@@ -12,7 +14,7 @@ from .base import _DEMO_IMG, _add_article
 # 教育行业演示数据：虚构机构「启明教育培训学校」（v2.6.3）
 # ============================================================
 
-def _generate_education_demo():
+def _generate_education_demo() -> None:
     """教育行业演示数据：K12 课外辅导与素质教育培训机构。"""
     now = datetime.now()
 

@@ -1,4 +1,6 @@
 """服务业演示数据。"""
+from __future__ import annotations
+
 from datetime import datetime, timedelta
 
 from ....extensions import db
@@ -12,7 +14,7 @@ from .base import _DEMO_IMG, _add_article
 # 服务业演示数据：虚构企业「云岚咨询管理有限公司」
 # ============================================================
 
-def _generate_service_demo():
+def _generate_service_demo() -> None:
     """服务业演示数据：企业管理咨询服务公司。"""
     now = datetime.now()
 
@@ -159,7 +161,7 @@ def _generate_service_demo():
 
 # ============ 服务业内容 ============
 
-def _svc_about_content():
+def _svc_about_content() -> str:
     return '''<p>云岚咨询管理有限公司成立于2015年，是一家专注于企业管理咨询的专业服务机构，总部位于上海。</p>
 <h3>公司简介</h3>
 <p>云岚咨询致力于为成长型企业提供战略咨询、人力资源、组织发展、企业培训等专业服务。公司拥有一支由资深顾问与行业专家组成的团队，累计服务客户超过200家，覆盖制造、科技、金融、零售等多个行业。</p>
@@ -177,7 +179,7 @@ def _svc_about_content():
 <p>成为最受企业信赖的管理咨询合作伙伴，助力中国成长型企业持续成长。</p>'''
 
 
-def _svc_contact_content():
+def _svc_contact_content() -> str:
     return '''<h3>联系我们</h3>
 <p><strong>公司名称：</strong>云岚咨询管理有限公司</p>
 <p><strong>地　　址：</strong>上海市浦东新区XX路XX号XX大厦X楼</p>
@@ -189,43 +191,43 @@ def _svc_contact_content():
 <p><strong>工作时间：</strong>周一至周五 9:00-18:00</p>'''
 
 
-def _svc_news_content_1():
+def _svc_news_content_1() -> str:
     return '''<p>近日，云岚咨询管理有限公司正式发布《2026企业管理咨询行业白皮书》，深度解析行业趋势与服务模式创新。</p>
 <p>本白皮书基于对全国300余家企业调研数据，结合云岚咨询多年实战经验，从战略、人力、组织、数字化等维度系统分析了企业管理咨询行业的发展现状与未来趋势。</p>
 <p>白皮书指出，随着经济环境变化与数字化转型深入，企业对管理咨询的需求正从单一项目向长期陪跑式服务转变，咨询机构需要具备更强的行业洞察与落地能力。</p>'''
 
 
-def _svc_news_content_2():
+def _svc_news_content_2() -> str:
     return '''<p>为更好服务华南地区客户，云岚咨询深圳办公室正式投入运营，标志着公司业务版图进一步扩展。</p>
 <p>新办公室位于深圳市福田中心区，配备了完整的咨询团队与项目支持体系，可就近为珠三角地区客户提供战略咨询、人力资源、企业培训等全系列服务。</p>
 <p>这是公司继北京、杭州之后设立的第三个区域办公室，未来还将根据业务发展需要继续完善全国服务网络。</p>'''
 
 
-def _svc_news_content_3():
+def _svc_news_content_3() -> str:
     return '''<p>云岚咨询2026年度咨询师大会在上海总部圆满召开，本次大会以"智汇未来·共启新程"为主题，全体咨询师共同参加了此次活动。</p>
 <p>大会回顾了过去一年公司取得的成绩，并对优秀项目团队进行了表彰。多位资深合伙人分享了咨询服务方法论与典型案例，新入职顾问也进行了交流发言。</p>
 <p>公司创始人在总结发言中明确了新一年的发展方向，鼓励全体顾问持续学习，以专业能力为客户创造更大价值。</p>'''
 
 
-def _svc_insight_content_1():
+def _svc_insight_content_1() -> str:
     return '''<p>数字化转型已成为企业发展的必选项，但许多企业在转型过程中只关注技术升级，忽视了组织能力与人才体系的同步重塑，导致转型效果不及预期。</p>
 <p>成功的数字化转型需要"技术+组织+人才"三位一体推进：在引入数字化工具的同时，重塑业务流程、调整组织架构、培养数字化人才。这对HR与管理层提出了新的要求。</p>
 <p>建议企业从战略高度统筹数字化转型，避免技术先行、组织滞后的失衡局面。</p>'''
 
 
-def _svc_insight_content_2():
+def _svc_insight_content_2() -> str:
     return '''<p>面对复杂多变的市场环境，中小企业在人才竞争上面临更大挑战。如何吸引与留住核心人才，成为决定企业能否持续成长的关键。</p>
 <p>相比大型企业，中小企业难以单纯依靠薪酬竞争。更可行的路径是：清晰的成长愿景、灵活的发展空间、有竞争力的长期激励（如股权激励）、以及良好的企业文化。</p>
 <p>建议中小企业从战略高度规划人才体系，将人才管理与企业发展战略紧密结合，避免临时性与被动应对。</p>'''
 
 
-def _svc_insight_content_3():
+def _svc_insight_content_3() -> str:
     return '''<p>随着企业管理理念的演进，人力资源管理者的角色正在发生深刻变化：从传统的考核者，转变为业务伙伴与赋能者。</p>
 <p>现代绩效管理不再局限于年度考核与打分，更强调持续反馈、能力发展与目标对齐。OKR、持续反馈、发展性评估等新工具日益普及。</p>
 <p>这对HR的专业能力提出了更高要求：需要深入理解业务，具备数据洞察与变革推动能力，真正成为业务的战略合作伙伴。</p>'''
 
 
-def _svc_service_strategy():
+def _svc_service_strategy() -> str:
     return '''<h3>服务简介</h3>
 <p>战略规划咨询帮助企业系统梳理内外部环境，明确发展方向与路径，制定可落地的战略规划。</p>
 <h3>服务内容</h3>
@@ -240,7 +242,7 @@ def _svc_service_strategy():
 <p>《战略规划报告》《战略落地实施计划》《关键举措清单》</p>'''
 
 
-def _svc_service_business_model():
+def _svc_service_business_model() -> str:
     return '''<h3>服务简介</h3>
 <p>通过商业模式画布等工具，帮助企业审视现有模式，找到新的增长点与价值创造方式。</p>
 <h3>服务内容</h3>
@@ -255,7 +257,7 @@ def _svc_service_business_model():
 <p>业务增长乏力、寻求第二曲线、进入新市场、应对行业变革等。</p>'''
 
 
-def _svc_service_hr():
+def _svc_service_hr() -> str:
     return '''<h3>服务简介</h3>
 <p>从组织架构、岗位体系到薪酬激励，帮助企业打造完善的人力资源体系，支撑业务发展。</p>
 <h3>服务内容</h3>
@@ -270,7 +272,7 @@ def _svc_service_hr():
 <p>《组织架构方案》《岗位说明书》《薪酬体系方案》《绩效管理制度》</p>'''
 
 
-def _svc_service_equity():
+def _svc_service_equity() -> str:
     return '''<h3>服务简介</h3>
 <p>为成长型企业设计科学的股权激励方案，吸引并留住核心人才，实现企业与员工共赢。</p>
 <h3>服务内容</h3>
@@ -285,7 +287,7 @@ def _svc_service_equity():
 <p>拟上市企业、成长型科技企业、合伙人制企业等。</p>'''
 
 
-def _svc_service_leadership():
+def _svc_service_leadership() -> str:
     return '''<h3>服务简介</h3>
 <p>针对中高层管理者设计的系统化领导力提升项目，帮助管理者从业务骨干成长为卓越领导。</p>
 <h3>课程模块</h3>
@@ -300,7 +302,7 @@ def _svc_service_leadership():
 <p>主题讲授、案例研讨、行动学习、教练辅导、复盘反思相结合，周期3-6个月。</p>'''
 
 
-def _svc_case_tech():
+def _svc_case_tech() -> str:
     return '''<h3>项目背景</h3>
 <p>某科技企业经过快速扩张后，组织架构臃肿、流程冗长、决策效率低下，影响业务发展。</p>
 <h3>解决方案</h3>
@@ -314,7 +316,7 @@ def _svc_case_tech():
 <p>决策周期缩短50%，跨部门协作效率提升30%，员工满意度显著提升。</p>'''
 
 
-def _svc_case_mfg():
+def _svc_case_mfg() -> str:
     return '''<h3>项目背景</h3>
 <p>某传统制造企业希望借助数字化提升运营效率，但缺乏清晰路径与内部能力。</p>
 <h3>解决方案</h3>
@@ -328,7 +330,7 @@ def _svc_case_mfg():
 <p>生产效率提升25%，库存周转提升40%，订单交付周期缩短30%。</p>'''
 
 
-def _svc_init_fragments(company, brand):
+def _svc_init_fragments(company: str, brand: str) -> None:
     """初始化碎片数据（服务业）。"""
     grp_contact = FragmentGroup(name='联系方式', sort_order=100)
     grp_home = FragmentGroup(name='首页内容', sort_order=90)

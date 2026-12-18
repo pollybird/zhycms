@@ -30,6 +30,8 @@ v3.1.9（GitCode issue #14 VULN-022）：增加 **别名映射 + 赋值传播**�
 说明：审计仅作用于后台上传的第三方插件包；仓库内预装官方插件
 （如 oss_storage 使用 importlib 按需加载 SDK）不经过本审计。
 """
+from __future__ import annotations
+
 import ast
 import os
 
@@ -76,7 +78,7 @@ _BANNED_DUNDER_ATTRS = frozenset({
 })
 
 
-def _qualified_name(node):
+def _qualified_name(node: ast.AST) -> str | None:
     """把 ast.Call 的 func 解析为 'a.b.c' 限定名（仅 Name/Attribute 链）。"""
     parts = []
     cur = node
@@ -90,7 +92,8 @@ def _qualified_name(node):
     return None
 
 
-def _resolve_qualified(qname, bindings):
+def _resolve_qualified(qname: str | None,
+                       bindings: dict[str, str]) -> str | None:
     """把限定名首段按别名/赋值映射还原为真实模块名。"""
     if not qname:
         return qname
@@ -99,7 +102,7 @@ def _resolve_qualified(qname, bindings):
     return base + sep + rest if sep else base
 
 
-def _collect_bindings(tree):
+def _collect_bindings(tree: ast.AST) -> dict[str, str]:
     """Pass 1：收集 import 别名与赋值传播映射（作用域不敏感）。
 
     不区分作用域、不做完整符号表：宁可误报，不可漏过。
@@ -142,7 +145,7 @@ def _collect_bindings(tree):
     return bindings
 
 
-def _audit_node(node, bindings):
+def _audit_node(node: ast.AST, bindings: dict[str, str]) -> str | None:
     """检查单个 AST 节点（基于别名/赋值映射还原），返回违规原因或 None。"""
     if isinstance(node, ast.Import):
         for alias in node.names:
@@ -188,7 +191,8 @@ def _audit_node(node, bindings):
     return None
 
 
-def audit_python_source(content, filename='<source>'):
+def audit_python_source(content: str,
+                        filename: str = '<source>') -> tuple[bool, str]:
     """审计单个 Python 源码内容（AST 两遍分析）。返回 (ok, reason)。"""
     if not content:
         return True, ''
@@ -205,7 +209,7 @@ def audit_python_source(content, filename='<source>'):
     return True, ''
 
 
-def audit_plugin_package(root):
+def audit_plugin_package(root: str) -> tuple[bool, list[tuple[str, str]]]:
     """递归审计插件包目录下全部 .py 文件。
 
     返回 (ok, violations)；violations 为 [(相对路径, 原因), ...]。

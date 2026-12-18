@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import logging
 import re
+from typing import Any
 
 from sqlalchemy import schema
 from sqlalchemy.dialects.postgresql.base import PGDDLCompiler
@@ -47,7 +48,7 @@ class KingbaseDDLCompiler(PGDDLCompiler):
     ``unique=True`` 列在列定义中补充 ``UNIQUE`` 关键字。
     """
 
-    def get_column_specification(self, column, **kwargs):
+    def get_column_specification(self, column: Any, **kwargs: Any) -> str:
         colspec = super().get_column_specification(column, **kwargs)
         if not column.unique:
             return colspec
@@ -75,7 +76,7 @@ class KingbaseDialect(PGDialect_psycopg2):
     supports_transactional_ddl = True
     ddl_compiler = KingbaseDDLCompiler
 
-    def _get_server_version_info(self, connection):
+    def _get_server_version_info(self, connection: Any) -> tuple[int, ...]:
         # 优先 SHOW server_version（V9R1C10 返回 "12.1" → (12, 1)），
         # 失败回退 SHOW server_version_num（"120001" → (12, 1)）。
         for sql in ("SHOW server_version", "SHOW server_version_num"):
@@ -108,7 +109,7 @@ class KingbaseDialect(PGDialect_psycopg2):
         return (12, 1)
 
 
-def _register_alembic_impl():
+def _register_alembic_impl() -> type[Any] | None:
     """注册 Alembic DDL 实现。
 
     Alembic 的 ``DefaultImpl.get_by_dialect()`` 按 ``dialect.name`` 查表，
@@ -126,7 +127,7 @@ def _register_alembic_impl():
     return KingbaseImpl
 
 
-def register_kingbase_dialect():
+def register_kingbase_dialect() -> str:
     """注册方言名：kingbase、kingbase.psycopg2。幂等，可重复调用。
 
     KingbaseES 无官方 PyPI SQLAlchemy 方言包，始终注册本模块内置实现。

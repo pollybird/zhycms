@@ -4,15 +4,19 @@
 文档内嵌图片自动保存到上传目录，超过 100KB 的位图用 Pillow 压缩。
 依赖 mammoth（docx→HTML）与 Pillow（图片压缩），均为纯 Python，跨平台。
 """
+from __future__ import annotations
+
 import io
 import os
 import re
 import uuid
 from datetime import datetime
+from typing import Any, cast
 
 import mammoth
 from PIL import Image
 from flask import current_app, url_for
+from werkzeug.datastructures import FileStorage
 
 # 内嵌图片超过该大小（字节）时进行压缩
 IMAGE_COMPRESS_THRESHOLD = 100 * 1024
@@ -59,10 +63,10 @@ _ALLOWED_ATTRS = {
 }
 
 
-def _save_docx_image(data, content_type):
+def _save_docx_image(data: bytes, content_type: str | None) -> str:
     """保存 docx 内嵌图片，返回可访问的 URL。超过阈值的位图会被压缩。"""
     # 从 content_type（如 'image/png'）推断后缀
-    ext = 'png'
+    ext: str | None = 'png'
     if content_type and '/' in content_type:
         sub = content_type.split('/', 1)[1].lower()
         ext = {'jpeg': 'jpg', 'x-emf': 'emf', 'x-wmf': 'wmf'}.get(sub, sub)
@@ -87,7 +91,7 @@ def _save_docx_image(data, content_type):
     return url_for('static', filename=rel_path)
 
 
-def _compress_image(raw):
+def _compress_image(raw: bytes) -> tuple[bytes | None, str | None]:
     """用 Pillow 压缩位图，返回 (字节, 后缀)；失败返回 (None, None)。
 
     带透明通道的图保持 PNG 优化压缩；其余转 JPEG。过宽的图会等比缩放。
@@ -102,7 +106,8 @@ def _compress_image(raw):
     # 等比缩放到最大宽度
     if img.width > IMAGE_MAX_WIDTH:
         ratio = IMAGE_MAX_WIDTH / float(img.width)
-        img = img.resize((IMAGE_MAX_WIDTH, int(img.height * ratio)), Image.LANCZOS)
+        img = img.resize((IMAGE_MAX_WIDTH, int(img.height * ratio)),
+                         cast(Any, Image).LANCZOS)
 
     has_alpha = img.mode in ('RGBA', 'LA') or (img.mode == 'P' and 'transparency' in img.info)
     out = io.BytesIO()
@@ -117,10 +122,10 @@ def _compress_image(raw):
         return None, None
 
 
-def _clean_html(html):
+def _clean_html(html: str) -> str:
     """剥离转换结果中残留的属性（style/class 等），仅保留白名单标签与属性。"""
 
-    def _clean_tag(match):
+    def _clean_tag(match: re.Match[str]) -> str:
         closing = match.group(1)  # '/' 或 ''
         tag = match.group(2).lower()
         attrs = match.group(3) or ''
@@ -146,7 +151,7 @@ def _clean_html(html):
                   _clean_tag, html)
 
 
-def convert_docx_to_html(file_storage):
+def convert_docx_to_html(file_storage: FileStorage) -> tuple[str, list[str]]:
     """把上传的 .docx 转换为干净 HTML，返回 (html, messages)。
 
     保留标题/段落/表格/列表结构与基本文本语义（加粗/斜体等），丢弃字体等格式；
@@ -154,7 +159,7 @@ def convert_docx_to_html(file_storage):
     """
     file_storage.stream.seek(0)
 
-    def _convert_image(image):
+    def _convert_image(image: Any) -> dict[str, str]:
         with image.open() as image_bytes:
             data = image_bytes.read()
         return {'src': _save_docx_image(data, image.content_type)}

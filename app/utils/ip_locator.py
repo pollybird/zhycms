@@ -3,16 +3,18 @@
 优先使用 http://ip-api.com/json/ 免费接口（有请求频率限制）；
 失败时回退本地判断：仅对比 IP 网段与上次登录 IP 前两段是否一致，不一致则视为「异地」。
 """
+from __future__ import annotations
+
 import logging
 
 import requests as _requests
 
 logger = logging.getLogger(__name__)
 
-_cache = {}  # ip -> city / None
+_cache: dict[str, str] = {}  # ip -> city / None
 
 
-def locate_city(ip, timeout=3):
+def locate_city(ip: str, timeout: int = 3) -> str:
     """返回城市/地区字符串；失败或内网 IP 返回空字符串。"""
     if not ip:
         return ''
@@ -34,7 +36,7 @@ def locate_city(ip, timeout=3):
     return ''
 
 
-def is_abnormal_login(current_ip, last_ip):
+def is_abnormal_login(current_ip: str, last_ip: str) -> bool:
     """粗略判断是否异地登录（前两段 IP 不同即视为异地，提醒用）。"""
     if not current_ip or not last_ip:
         return False

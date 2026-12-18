@@ -1,9 +1,11 @@
 """默认站点设置初始化。"""
+from __future__ import annotations
+
 from ...extensions import db
 from ...models.setting import Setting
 
 
-def init_default_settings():
+def init_default_settings() -> None:
     """初始化默认站点配置（不创建管理员）。"""
     for key, value in Setting.DEFAULTS.items():
         if not Setting.query.filter_by(key=key).first():

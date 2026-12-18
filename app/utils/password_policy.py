@@ -7,6 +7,10 @@
 v3.2.4：策略改为后台「安全设置」中可配置（仅超级管理员），默认值仍为
 v3.1.10 的严格策略（12 位 + 大小写 + 数字 + 特殊字符）。
 """
+from __future__ import annotations
+
+from typing import Any
+
 from flask import has_app_context
 from flask_babel import gettext as _gettext
 
@@ -31,11 +35,11 @@ DEFAULT_POLICY = {
 }
 
 
-def _truthy(raw):
+def _truthy(raw: Any) -> bool:
     return str(raw or '').strip().lower() in ('on', '1', 'true', 'yes')
 
 
-def _clamp_length(value):
+def _clamp_length(value: Any) -> int:
     try:
         length = int(value)
     except (TypeError, ValueError):
@@ -43,9 +47,9 @@ def _clamp_length(value):
     return max(MIN_LENGTH_LOWER, min(MIN_LENGTH_UPPER, length))
 
 
-def get_password_policy():
+def get_password_policy() -> dict[str, Any]:
     """读取当前密码复杂度策略；无应用上下文或读取失败时回退默认严格策略。"""
-    values = {}
+    values: dict[str, Any] = {}
     if has_app_context():
         from ..models.setting import Setting
         values = {
@@ -66,7 +70,7 @@ def get_password_policy():
     }
 
 
-def password_policy_hint():
+def password_policy_hint() -> str:
     """返回当前密码策略的可读提示（表单占位/说明文案用）。"""
     policy = get_password_policy()
     labels = [label for key, label in (
@@ -81,7 +85,7 @@ def password_policy_hint():
         policy['min_length'], '、'.join(labels))
 
 
-def validate_password(password):
+def validate_password(password: str | None) -> tuple[bool, str]:
     """按当前策略校验新密码。返回 (ok, message)，message 为空串表示通过。"""
     password = password or ''
     policy = get_password_policy()

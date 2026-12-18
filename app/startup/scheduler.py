@@ -1,14 +1,20 @@
 """APScheduler 定时任务初始化（备份、清理、指标、Webhook 投递）。"""
+from __future__ import annotations
+
 import os
 import re
 import threading
 import time
 import uuid
 
+from typing import Any
+
+from flask import Flask
+
 from ..extensions import cache, set_scheduler
 
 
-def _acquire_scheduler_leadership(app):
+def _acquire_scheduler_leadership(app: Flask) -> str | None:
     """多 worker 下通过 Redis 竞争调度器领导者，避免定时任务重复执行。"""
     token = f'{os.getpid()}:{uuid.uuid4().hex}'
     try:
@@ -21,9 +27,9 @@ def _acquire_scheduler_leadership(app):
     return None
 
 
-def _start_leader_renewal(app, sched, token):
+def _start_leader_renewal(app: Flask, sched: Any, token: str) -> None:
     """后台线程续期领导者锁；锁丢失时停止当前进程的调度器。"""
-    def _loop():
+    def _loop() -> None:
         with app.app_context():
             while True:
                 time.sleep(30)
@@ -41,7 +47,7 @@ def _start_leader_renewal(app, sched, token):
     threading.Thread(target=_loop, daemon=True, name='zhycms-sched-leader').start()
 
 
-def _setup_scheduler(app):
+def _setup_scheduler(app: Flask) -> Any:
     """启动 APScheduler。
 
     多 worker + Redis 时仅领导者进程执行定时任务；可通过
@@ -76,7 +82,7 @@ def _setup_scheduler(app):
     sched = BackgroundScheduler(daemon=True, timezone='Asia/Shanghai')
 
     # 任务1：定时自动备份
-    def scheduled_backup_job():
+    def scheduled_backup_job() -> None:
         with app.app_context():
             from ..utils.backup_utils import run_scheduled_backup
             try:
@@ -85,7 +91,7 @@ def _setup_scheduler(app):
                 app.logger.exception('scheduled backup failed')
 
     # 任务2：清理过期审计日志 + 过期备份 + 站点备份 + 到期回收站
-    def cleanup_job():
+    def cleanup_job() -> None:
         with app.app_context():
             from ..models import AuditLog, BackupRecord, Setting
             try:
@@ -119,7 +125,7 @@ def _setup_scheduler(app):
 
     # 任务3（v3.1.3 M8，GitCode issue #3）：浏览量缓存增量周期合并回 DB（~60s）。
     # 多 worker（gunicorn）不启动内置调度器时，由请求内阈值（200 次）兜底触发合并。
-    def view_flush_job():
+    def view_flush_job() -> None:
         with app.app_context():
             try:
                 from ..frontend.views import _flush_view_counts
@@ -130,7 +136,7 @@ def _setup_scheduler(app):
     sched.add_job(view_flush_job, IntervalTrigger(seconds=60), id='zhycms_view_flush', replace_existing=True)
 
     # 任务4：每天 00:30 写入站点资源指标快照（磁盘/文章/浏览量/缓存）
-    def site_metrics_job():
+    def site_metrics_job() -> None:
         with app.app_context():
             try:
                 from ..services.site_metrics import snapshot_daily
@@ -142,7 +148,7 @@ def _setup_scheduler(app):
                   id='zhycms_site_metrics', replace_existing=True)
 
     # 任务5：每天 08:00 巡检站点证书，剩余 10 天内到期时告警
-    def ssl_expiry_job():
+    def ssl_expiry_job() -> None:
         with app.app_context():
             try:
                 from ..services.site_ssl import run_daily_check
@@ -154,7 +160,7 @@ def _setup_scheduler(app):
                   id='zhycms_ssl_expiry', replace_existing=True)
 
     # 任务6（v3.2.12）：Webhook 到期事件投递（10s），多 worker 下仅领导者执行
-    def webhook_delivery_job():
+    def webhook_delivery_job() -> None:
         with app.app_context():
             try:
                 from ..services.webhook import deliver_due_events

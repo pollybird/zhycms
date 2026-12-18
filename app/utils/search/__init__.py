@@ -19,6 +19,10 @@
   rebuild_all           全量重建（后台任务测试 patch 为慢函数）
   _rebuild_status_path  重建状态文件路径
 """
+from __future__ import annotations
+
+from typing import Any
+
 from . import documents as _documents
 from .documents import (
     TYPE_ARTICLE, _strip_html, _get_index_dir, _index_locales, _search_locale,
@@ -42,7 +46,7 @@ from .api import (
 
 # 默认实现指向子模块；被替换时仅修改包属性即可全局生效
 _get_index_root = _documents._get_index_root
-_tantivy_indexes = {}
+_tantivy_indexes: dict[str, Any] = {}
 _rebuild_status_path = _api._rebuild_status_path
 
 __all__ = [

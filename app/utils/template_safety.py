@@ -8,6 +8,8 @@
 规则来源：v3.1.8 安全计划步骤 0 已对仓库内全部官方主题扫描，候选规则零命中，
 官方主题不受本审计影响。
 """
+from __future__ import annotations
+
 import os
 import re
 
@@ -52,7 +54,7 @@ _REQUEST_ALLOWED_ATTRS = frozenset({
 _TEMPLATE_EXTS = ('.html', '.htm', '.j2', '.jinja', '.jinja2')
 
 
-def _audit_expressions(content):
+def _audit_expressions(content: str) -> tuple[bool, str]:
     """表达式片段级审计（v3.1.8 二次加固）。返回 (ok, reason)。"""
     for m in _EXPR_RE.finditer(content):
         expr = m.group(0)
@@ -72,7 +74,7 @@ def _audit_expressions(content):
     return True, ''
 
 
-def audit_template(content):
+def audit_template(content: str) -> tuple[bool, str]:
     """审计单个模板内容。返回 (ok, reason)，ok=False 时 reason 为命中说明。"""
     if not content:
         return True, ''
@@ -86,7 +88,7 @@ def audit_template(content):
     return _audit_expressions(content)
 
 
-def audit_theme_templates(root):
+def audit_theme_templates(root: str) -> tuple[bool, list[tuple[str, str]]]:
     """递归审计目录下全部模板文件。
 
     返回 (ok, violations)；violations 为 [(相对路径, 原因), ...]。

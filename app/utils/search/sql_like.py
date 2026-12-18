@@ -1,5 +1,8 @@
 """SQL LIKE 回退后端（v3.3.6 自 app/utils/search.py 拆出）。"""
+from __future__ import annotations
+
 from datetime import datetime
+from typing import Any
 
 from flask import current_app
 
@@ -19,13 +22,20 @@ from .providers import get_search_providers
 class SqlLikeBackend(SearchBackend):
     """使用 SQL LIKE 的简单搜索后端（文章 + 启用插件内容，支持翻译表匹配）。"""
 
-    def index_article(self, article):
+    def index_article(self, article: Any) -> None:
         pass  # SQL 后端无需索引
 
-    def unindex_article(self, article_id):
+    def unindex_article(self, article_id: int) -> None:
         pass
 
-    def _search_articles(self, like, loc, page, per_page, site_id=None):
+    def _search_articles(
+        self,
+        like: str,
+        loc: str,
+        page: int,
+        per_page: int,
+        site_id: int | None = None,
+    ) -> tuple[list[dict[str, Any]], int]:
         """文章 LIKE 检索（非默认语言同时匹配翻译表）。返回 (items, total)。"""
         from ..i18n_content import t_field, get_default_locale
         q = Article.query.filter(
@@ -55,7 +65,7 @@ class SqlLikeBackend(SearchBackend):
         pagination = q.order_by(Article.published_at.desc()).paginate(
             page=page, per_page=per_page, error_out=False
         )
-        items = []
+        items: list[dict[str, Any]] = []
         for a in pagination.items:
             col = db.session.get(Column, a.column_id)
             items.append({
@@ -72,7 +82,14 @@ class SqlLikeBackend(SearchBackend):
             })
         return items, pagination.total
 
-    def search(self, keyword, page=1, per_page=20, locale=None, site_id=None):
+    def search(
+        self,
+        keyword: str,
+        page: int = 1,
+        per_page: int = 20,
+        locale: str | None = None,
+        site_id: int | None = None,
+    ) -> tuple[list[dict[str, Any]], int]:
         """合并检索文章与启用插件内容（各来源取当前页窗口后按时间归并排序）。"""
         # v3.1.9 VULN-010：转义 LIKE 通配符，避免 %/_ 放大结果集
         like = f'%{escape_like(keyword)}%'
@@ -84,7 +101,8 @@ class SqlLikeBackend(SearchBackend):
         for prov in get_search_providers().values():
             try:
                 # v3.2.2：向插件传递 site_id；旧版插件签名无该参数时保持兼容
-                kwargs = {'page': 1, 'per_page': window}
+                kwargs: dict[str, Any] = {'page': 1, 'per_page': window}
+                params: Any
                 try:
                     params = inspect.signature(prov.sql_search).parameters
                 except (TypeError, ValueError):
@@ -107,7 +125,7 @@ class SqlLikeBackend(SearchBackend):
         start = (page - 1) * per_page
         return items[start:start + per_page], total
 
-    def rebuild_all(self):
+    def rebuild_all(self) -> tuple[int, int]:
         count = Article.query.filter_by(is_deleted=False).count()
         for prov in get_search_providers().values():
             try:
@@ -118,6 +136,6 @@ class SqlLikeBackend(SearchBackend):
                     '插件 %s 重建计数失败', prov.type)
         return count, 0
 
-    def health(self):
+    def health(self) -> tuple[bool, str]:
         return True, 'SQL LIKE（无需外部服务）'
 

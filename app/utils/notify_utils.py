@@ -8,10 +8,13 @@
   - 组装 subject / html_content / markdown_content
   - 调用本模块 send_email / send_wechat_webhook
 """
+from __future__ import annotations
+
 import smtplib
 from email.mime.text import MIMEText
 from email.header import Header
 from email.utils import formataddr
+from typing import Any, cast
 
 from flask import current_app
 
@@ -22,7 +25,8 @@ from ..models.setting import Setting
 # 邮件传输
 # ============================================================
 
-def send_email(subject, html_content, to_addrs, sender_display_name=None):
+def send_email(subject: str, html_content: str, to_addrs: list[str],
+               sender_display_name: str | None = None) -> bool:
     """通过配置的 SMTP 发送一封 HTML 邮件。
 
     参数：
@@ -50,8 +54,9 @@ def send_email(subject, html_content, to_addrs, sender_display_name=None):
     msg = MIMEText(html_content, 'html', 'utf-8')
     msg['From'] = formataddr((str(Header(sender_name, 'utf-8')), sender_address))
     msg['To'] = ', '.join(to_addrs)
-    msg['Subject'] = Header(subject, 'utf-8')
+    msg['Subject'] = cast(str, Header(subject, 'utf-8'))
 
+    smtp: smtplib.SMTP
     try:
         if use_ssl:
             smtp = smtplib.SMTP_SSL(host, port, timeout=15)
@@ -72,7 +77,8 @@ def send_email(subject, html_content, to_addrs, sender_display_name=None):
 # 企业微信群机器人 Webhook 传输
 # ============================================================
 
-def send_wechat_webhook(markdown_content, mentioned_mobiles=None):
+def send_wechat_webhook(markdown_content: str,
+                        mentioned_mobiles: list[str] | None = None) -> bool:
     """向配置的企业微信群机器人 Webhook 发送一条 markdown 消息。
 
     参数：
@@ -96,7 +102,7 @@ def send_wechat_webhook(markdown_content, mentioned_mobiles=None):
     except ImportError:
         return False
 
-    data = {
+    data: dict[str, Any] = {
         'msgtype': 'markdown',
         'markdown': {'content': markdown_content},
     }

@@ -2,14 +2,18 @@
 
 无内部后端依赖，处于搜索包依赖最底层。
 """
+from __future__ import annotations
+
 import os
 import re
 import html as html_lib
 from datetime import datetime
+from typing import Any
 
 from flask import current_app
 
-from ...models.article import STATUS_PUBLISHED
+from ...models.article import Article, STATUS_PUBLISHED
+from ...models.column import Column
 
 
 # 内容类型标识（索引文档 uid 前缀）
@@ -20,7 +24,7 @@ TYPE_ARTICLE = 'article'
 # 工具函数
 # ============================================================
 
-def _strip_html(text):
+def _strip_html(text: str) -> str:
     """去除 HTML 标签并反转义实体。"""
     if not text:
         return ''
@@ -35,7 +39,7 @@ def _strip_html(text):
     return text
 
 
-def _get_index_root():
+def _get_index_root() -> str:
     """返回 Tantivy 索引根目录 instance/search_index/。"""
     base = os.path.dirname(os.path.dirname(os.path.dirname(
         os.path.dirname(os.path.abspath(__file__)))))
@@ -44,7 +48,7 @@ def _get_index_root():
     return root
 
 
-def _get_index_dir(locale):
+def _get_index_dir(locale: str) -> str:
     """返回某语言的 Tantivy 索引目录 instance/search_index/<locale>/。"""
     from app.utils import search as _pkg
     d = os.path.join(_pkg._get_index_root(), locale)
@@ -54,7 +58,7 @@ def _get_index_dir(locale):
 
 # ---------- 多语言辅助 ----------
 
-def _index_locales():
+def _index_locales() -> list[str]:
     """返回需要维护索引的语言代码列表。
 
     i18n 开启：默认语言 + 全部可用语种；关闭：仅默认语言。
@@ -73,7 +77,7 @@ def _index_locales():
         return ['zh']
 
 
-def _search_locale(locale):
+def _search_locale(locale: str | None) -> str:
     """归一化搜索语言：i18n 关闭或 locale 无效时回退默认语言。"""
     try:
         from ..i18n_content import i18n_enabled, get_available_locales, get_default_locale
@@ -88,7 +92,7 @@ def _search_locale(locale):
         return 'zh'
 
 
-def _localized_text(article, col, locale):
+def _localized_text(article: Article, col: Column | None, locale: str) -> dict[str, Any]:
     """解析文章在指定语言下的检索字段（翻译 → 回退主表）。"""
     from ..i18n_content import t_field
     title = t_field(article, 'title', locale) or article.title or ''
@@ -106,11 +110,13 @@ def _localized_text(article, col, locale):
     }
 
 
-def _build_doc(article, col, locale, meili=False):
+def _build_doc(
+    article: Article, col: Column | None, locale: str, meili: bool = False
+) -> dict[str, Any]:
     """构造文章写入索引的文档 dict。meili=True 时日期转 ISO 字符串。"""
     fields = _localized_text(article, col, locale)
     published = article.published_at or datetime.now()
-    doc = {
+    doc: dict[str, Any] = {
         'id': article.id,
         'uid': f'{TYPE_ARTICLE}:{article.id}',
         'type': TYPE_ARTICLE,
@@ -129,14 +135,16 @@ def _build_doc(article, col, locale, meili=False):
     return doc
 
 
-def _provider_doc(prov, raw, meili=False):
+def _provider_doc(
+    prov: Any, raw: dict[str, Any], meili: bool = False
+) -> dict[str, Any]:
     """归一化插件提供者产出的文档 dict 为索引文档。
 
     raw 至少含 id / title；content 可为 HTML（统一剥标签）；published_at 为
     datetime；提供者只需保证仅产出上架且未删除的内容。
     """
     published = raw.get('published_at') or datetime.now()
-    doc = {
+    doc: dict[str, Any] = {
         'id': raw.get('id'),
         'uid': f'{prov.type}:{raw.get("id")}',
         'type': prov.type,
@@ -155,7 +163,7 @@ def _provider_doc(prov, raw, meili=False):
     return doc
 
 
-def _result_item(doc):
+def _result_item(doc: dict[str, Any]) -> dict[str, Any]:
     """从索引文档统一构造搜索结果 dict。"""
     return {
         'id': doc.get('id'),

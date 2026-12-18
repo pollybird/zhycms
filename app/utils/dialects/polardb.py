@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import logging
 import re
+from typing import Any
 
 from sqlalchemy.dialects.postgresql.psycopg2 import PGDialect_psycopg2
 
@@ -38,7 +39,7 @@ class PolarDBPGDialect(PGDialect_psycopg2):
     supports_statement_cache = True
     supports_transactional_ddl = True
 
-    def _get_server_version_info(self, connection):
+    def _get_server_version_info(self, connection: Any) -> tuple[int, ...]:
         # 正常路径：父类可解析 "PostgreSQL 15.x (PolarDB 15.x.x.x build ...)"。
         try:
             return super()._get_server_version_info(connection)
@@ -75,7 +76,7 @@ class PolarDBPGDialect(PGDialect_psycopg2):
         return (15, 0)
 
 
-def _register_alembic_impl():
+def _register_alembic_impl() -> type[Any] | None:
     """注册 Alembic DDL 实现（复用 PostgreSQL 实现）。
 
     Alembic 的 ``DefaultImpl.get_by_dialect()`` 按 ``dialect.name`` 查表，
@@ -92,7 +93,7 @@ def _register_alembic_impl():
     return PolarDBPGImpl
 
 
-def register_polardb_dialect():
+def register_polardb_dialect() -> str:
     """注册方言名：polardb_pg、polardb_pg.psycopg2。幂等，可重复调用。
 
     PolarDB-PG 无独立 PyPI 方言包，始终注册本模块内置实现。

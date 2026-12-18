@@ -10,13 +10,17 @@
     导致状态已变更但版本记录缺失的不一致状态；
   - 视图层只负责取对象、flash 消息与重定向。
 """
+from __future__ import annotations
+
 from datetime import datetime
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from flask import current_app
 from flask_babel import gettext as _gettext
 
 from ..extensions import db
+from ..models.article import Article
+from ..models.user import User
 from ..models.workflow import (
     STATUS_DRAFT, STATUS_REVIEW, STATUS_PUBLISHED, STATUS_ARCHIVED,
     ArticleVersion,
@@ -36,7 +40,7 @@ ACTION_PUBLISH = 'publish'
 ACTION_ARCHIVE = 'archive'
 
 # 状态迁移表：from_states 为空表示不限制来源状态
-_TRANSITIONS = {
+_TRANSITIONS: dict[str, dict[str, Any]] = {
     ACTION_SUBMIT_REVIEW: {
         'from_states': (STATUS_DRAFT, STATUS_ARCHIVED),
         'to_state': STATUS_REVIEW,
@@ -114,11 +118,11 @@ class TransitionResult(NamedTuple):
     redirect：'index' 回文章列表页，'edit' 回编辑页（如驳回原因缺失时）。
     """
     ok: bool
-    messages: list
+    messages: list[tuple[str, str]]
     redirect: str = 'index'
 
 
-def can_transition(status, action):
+def can_transition(status: str, action: str) -> bool:
     """判断某状态是否允许执行该动作（只看状态机，不含权限判断）。"""
     spec = _TRANSITIONS.get(action)
     if spec is None:
@@ -126,7 +130,13 @@ def can_transition(status, action):
     return not spec['from_states'] or status in spec['from_states']
 
 
-def transition_article(article, action, *, user, reject_reason=None):
+def transition_article(
+    article: Article,
+    action: str,
+    *,
+    user: User,
+    reject_reason: str | None = None,
+) -> TransitionResult:
     """执行一次文章状态流转（校验 → 改字段 → 快照 → 单次提交 → 审计）。
 
     :param article: 已持久化的 Article 实例
@@ -196,7 +206,7 @@ def transition_article(article, action, *, user, reject_reason=None):
     return TransitionResult(True, [('success', success)])
 
 
-def _article_url(article):
+def _article_url(article: Article) -> str:
     """文章前台 URL（Webhook 载荷用），异常时回退相对路径。"""
     try:
         from flask import url_for
@@ -208,7 +218,7 @@ def _article_url(article):
         return f'/column/{slug}/article/{article.id}'
 
 
-def _emit_workflow_webhook(article):
+def _emit_workflow_webhook(article: Article) -> None:
     """v3.2.12：发布/归档成功后发射 Webhook 事件（失败不影响主流程）。"""
     if article.status not in (STATUS_PUBLISHED, STATUS_ARCHIVED):
         return

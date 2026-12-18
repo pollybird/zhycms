@@ -8,7 +8,10 @@
 - 无 Redis：不启用黑名单，依赖短期 access token（默认 15 分钟）；
 - Redis 运行期故障：查询/写入均降级放行或跳过，只告警，不抛 500。
 """
+from __future__ import annotations
+
 import logging
+from typing import Any
 
 from flask import current_app
 
@@ -17,17 +20,17 @@ logger = logging.getLogger(__name__)
 KEY_PREFIX = 'zhycms:jwt:blacklist:'
 
 
-def _client():
+def _client() -> Any:
     """返回启动时注入的 Redis 客户端；未启用黑名单时为 None。"""
     return current_app.config.get('JWT_BLOCKLIST_REDIS')
 
 
-def is_enabled():
+def is_enabled() -> bool:
     """当前是否启用服务端吊销。"""
     return _client() is not None
 
 
-def revoke(jti, expires_in):
+def revoke(jti: str | None, expires_in: int | None) -> bool:
     """把 jti 写入黑名单，expires_in 为剩余秒数。返回是否写入成功。"""
     client = _client()
     if client is None or not jti:
@@ -41,7 +44,7 @@ def revoke(jti, expires_in):
         return False
 
 
-def is_revoked(jti):
+def is_revoked(jti: str | None) -> bool:
     """判断 jti 是否已被吊销；Redis 故障时降级放行并告警。"""
     client = _client()
     if client is None or not jti:

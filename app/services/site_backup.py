@@ -4,6 +4,8 @@ ZIP 结构：manifest.json + data/{table}.jsonl + uploads/site{sid}/...
 导出逐行写入，不一次性加载全站数据；导入按「父表 → 子表」重映射主键，
 并重建上传文件索引。会员、提交记录、日志、版本历史与用户/角色表不导出。
 """
+from __future__ import annotations
+
 import hashlib
 import io
 import json
@@ -15,6 +17,8 @@ import stat
 import zipfile
 from datetime import date, datetime, timedelta
 from decimal import Decimal
+
+from typing import Any, cast
 
 from flask import current_app
 from sqlalchemy import Date, DateTime, MetaData, Table, inspect, text
@@ -37,7 +41,7 @@ MAX_ARCHIVE_MB = 4096
 DOWNLOAD_MAX_AGE = 30 * 60  # 签名下载 30 分钟有效
 
 # 表清单显式维护：父表在前，子表通过父 ID 关联；排除会员/提交/日志/版本/用户角色
-BACKUP_TABLES = (
+BACKUP_TABLES: tuple[dict[str, Any], ...] = (
     {'name': 'settings', 'site': True, 'where': 'site_id = :sid', 'fks': {}},
     {'name': 'fragments', 'site': True, 'where': 'site_id = :sid', 'fks': {}},
     {'name': 'fragment_translations', 'site': False,
@@ -111,7 +115,7 @@ class BackupError(Exception):
 # 序列化
 # ============================================================
 
-def _encode_value(value):
+def _encode_value(value: Any) -> Any:
     if isinstance(value, datetime):
         return {'__t': 'datetime', 'v': value.isoformat()}
     if isinstance(value, date):
@@ -123,18 +127,18 @@ def _encode_value(value):
     return value
 
 
-def _decode_value(value):
+def _decode_value(value: Any) -> Any:
     if isinstance(value, dict) and '__t' in value:
         kind = value.get('__t')
         raw = value.get('v')
         if kind == 'datetime':
-            return datetime.fromisoformat(raw)
+            return datetime.fromisoformat(cast(str, raw))
         if kind == 'date':
-            return date.fromisoformat(raw)
+            return date.fromisoformat(cast(str, raw))
         if kind == 'decimal':
-            return Decimal(raw)
+            return Decimal(cast(str, raw))
         if kind == 'bytes':
-            return bytes.fromhex(raw)
+            return bytes.fromhex(cast(str, raw))
     if isinstance(value, list):
         return [_decode_value(v) for v in value]
     if isinstance(value, dict):
@@ -142,7 +146,7 @@ def _decode_value(value):
     return value
 
 
-def _json_line(row):
+def _json_line(row: dict[str, Any]) -> str:
     return json.dumps({k: _encode_value(v) for k, v in row.items()},
                       ensure_ascii=False) + '\n'
 
@@ -151,30 +155,30 @@ def _json_line(row):
 # 路径与文件
 # ============================================================
 
-def _upload_root():
+def _upload_root() -> str:
     return os.path.abspath(current_app.config['UPLOAD_FOLDER'])
 
 
-def _site_upload_dir(site_id):
+def _site_upload_dir(site_id: int) -> str:
     return os.path.join(_upload_root(), f'site{site_id}')
 
 
-def _backup_root():
+def _backup_root() -> str:
     base = current_app.config.get('BACKUP_FOLDER') or os.path.join(
         current_app.instance_path, 'backups')
     return os.path.join(base, 'sites')
 
 
-def _site_backup_dir(site_id):
+def _site_backup_dir(site_id: int) -> str:
     return os.path.join(_backup_root(), str(site_id))
 
 
-def _safe_slug(slug):
+def _safe_slug(slug: str | None) -> str:
     cleaned = re.sub(r'[^a-z0-9_-]+', '-', (slug or 'site').lower()).strip('-')
     return cleaned or 'site'
 
 
-def _max_unzip_bytes():
+def _max_unzip_bytes() -> int:
     try:
         mb = int(Setting.get('site_backup_max_unzip_mb', '2048') or 2048)
     except (TypeError, ValueError):
@@ -182,7 +186,7 @@ def _max_unzip_bytes():
     return max(1, mb) * 1024 * 1024
 
 
-def _max_archive_bytes():
+def _max_archive_bytes() -> int:
     limit = _max_unzip_bytes() / 2
     try:
         upload_mb = int(Setting.get('upload_single_max_size_mb', '0') or 0)
@@ -192,7 +196,7 @@ def _max_archive_bytes():
     return int(min(limit, MAX_ARCHIVE_MB * 1024 * 1024))
 
 
-def backup_path(site_id, filename):
+def backup_path(site_id: int, filename: str | None) -> str:
     """校验文件名并返回绝对路径；非法路径抛 ValueError。"""
     if not filename or not FILENAME_RE.match(filename):
         raise ValueError('备份文件名不合法')
@@ -208,14 +212,14 @@ def backup_path(site_id, filename):
 INCOMING_RE = re.compile(r'^[0-9a-f]{32}\.zip$')
 
 
-def incoming_dir():
+def incoming_dir() -> str:
     """导入暂存目录（位于备份根目录下的 _incoming）。"""
     path = os.path.join(_backup_root(), '_incoming')
     os.makedirs(path, exist_ok=True)
     return path
 
 
-def save_incoming(file_storage):
+def save_incoming(file_storage: Any) -> str:
     """把上传的 ZIP 暂存到 _incoming，返回文件名。"""
     import uuid
     filename = f'{uuid.uuid4().hex}.zip'
@@ -224,8 +228,8 @@ def save_incoming(file_storage):
     return filename
 
 
-def incoming_path(filename):
-    if not INCOMING_RE.match(filename or ''):
+def incoming_path(filename: str | None) -> str:
+    if not filename or not INCOMING_RE.match(filename):
         raise BackupError('导入文件标识不合法')
     path = os.path.abspath(os.path.join(incoming_dir(), filename))
     if os.path.commonpath([incoming_dir(), path]) != incoming_dir():
@@ -233,7 +237,7 @@ def incoming_path(filename):
     return path
 
 
-def discard_incoming(filename):
+def discard_incoming(filename: str) -> None:
     try:
         path = incoming_path(filename)
     except BackupError:
@@ -249,14 +253,16 @@ def discard_incoming(filename):
 # 导出
 # ============================================================
 
-def _table_exists(name):
+def _table_exists(name: str) -> bool:
     try:
         return inspect(db.engine).has_table(name)
     except SQLAlchemyError:
         return False
 
 
-def _write_table(zf, spec, site_id):
+def _write_table(
+    zf: zipfile.ZipFile, spec: dict[str, Any], site_id: int
+) -> int:
     name = spec['name']
     if not _table_exists(name):
         return 0
@@ -276,7 +282,7 @@ def _write_table(zf, spec, site_id):
     return count
 
 
-def _write_uploads(zf, site_id):
+def _write_uploads(zf: zipfile.ZipFile, site_id: int) -> tuple[int, int]:
     root = _site_upload_dir(site_id)
     if not os.path.isdir(root):
         return 0, 0
@@ -298,7 +304,9 @@ def _write_uploads(zf, site_id):
     return files, total
 
 
-def export_site(site_id, created_by=None, filename=None):
+def export_site(
+    site_id: int, created_by: int | None = None, filename: str | None = None
+) -> dict[str, Any]:
     """导出站点为 ZIP，返回 {filename, path, size, tables, uploads}。"""
     site = db.session.get(Site, site_id)
     if site is None:
@@ -311,7 +319,7 @@ def export_site(site_id, created_by=None, filename=None):
     final_path = backup_path(site_id, name)
     tmp_path = final_path + '.part'
 
-    manifest = {
+    manifest: dict[str, Any] = {
         'format': FORMAT_NAME,
         'format_version': FORMAT_VERSION,
         # v3.3.5：上传去重/索引 content_hash 为非安全摘要，保持 SHA-256
@@ -326,7 +334,8 @@ def export_site(site_id, created_by=None, filename=None):
             'domain': site.domain,
             'subdomain': site.subdomain,
             # v3.3.4：附加域名（旧备份无该字段时导入按空列表处理）
-            'domains': [row.domain for row in (site.domain_entries or [])],
+            'domains': [row.domain for row in
+                        (cast(list[Any], site.domain_entries) or [])],
             'theme': site.theme,
             'seo_title': site.seo_title,
             'seo_keywords': site.seo_keywords,
@@ -385,7 +394,7 @@ def export_site(site_id, created_by=None, filename=None):
 # 导入
 # ============================================================
 
-def _read_manifest(zf):
+def _read_manifest(zf: zipfile.ZipFile) -> dict[str, Any]:
     try:
         raw = zf.read('manifest.json')
     except KeyError:
@@ -405,7 +414,7 @@ def _read_manifest(zf):
     return manifest
 
 
-def _check_zip_safety(zf):
+def _check_zip_safety(zf: zipfile.ZipFile) -> None:
     limit = _max_unzip_bytes()
     total = 0
     for info in zf.infolist():
@@ -422,7 +431,7 @@ def _check_zip_safety(zf):
             raise BackupError('备份包压缩比异常')
 
 
-def inspect_backup(zip_path):
+def inspect_backup(zip_path: str) -> dict[str, Any]:
     """读取备份摘要，供导入前确认；非法包抛 BackupError。"""
     if not os.path.isfile(zip_path):
         raise BackupError('备份文件不存在')
@@ -445,7 +454,7 @@ def inspect_backup(zip_path):
     }
 
 
-def _existing_site_values():
+def _existing_site_values() -> tuple[set[str], set[str], set[str]]:
     rows = db.session.query(
         Site.slug, Site.domain, Site.subdomain).all()
     slugs = {r[0] for r in rows if r[0]}
@@ -459,7 +468,7 @@ def _existing_site_values():
     return slugs, domains, subdomains
 
 
-def _rename_domain(domain, n):
+def _rename_domain(domain: str | None, n: int) -> str | None:
     if not domain:
         return None
     head, sep, tail = domain.partition('.')
@@ -468,7 +477,7 @@ def _rename_domain(domain, n):
     return f'{head}-copy{n}.{tail}'
 
 
-def _create_site_from_manifest(meta):
+def _create_site_from_manifest(meta: dict[str, Any]) -> Site:
     slugs, domains, subdomains = _existing_site_values()
     base_slug = (meta.get('slug') or 'site').lower()
     slug = base_slug
@@ -519,10 +528,10 @@ def _create_site_from_manifest(meta):
             continue
         if extra in domains:
             n = 1
-            renamed = _rename_domain(extra, n)
+            renamed = _rename_domain(extra, n) or extra
             while renamed in domains:
                 n += 1
-                renamed = _rename_domain(extra, n)
+                renamed = _rename_domain(extra, n) or extra
             extra = renamed
         domains.add(extra)
         db.session.add(SiteDomain(site_id=site.id, domain=extra))
@@ -530,14 +539,14 @@ def _create_site_from_manifest(meta):
     return site
 
 
-def _rewrite_uploads(value, old_sid, new_sid):
+def _rewrite_uploads(value: Any, old_sid: Any, new_sid: Any) -> Any:
     if not isinstance(value, str) or old_sid is None:
         return value
     return (value.replace(f'/uploads/site{old_sid}/', f'/uploads/site{new_sid}/')
             .replace(f'uploads/site{old_sid}/', f'uploads/site{new_sid}/'))
 
 
-def _coerce_column_value(column, value):
+def _coerce_column_value(column: Any, value: Any) -> Any:
     """SQLite 通过 text() 查询返回的时间值是字符串，导入前按反射类型还原。"""
     if value is None or not isinstance(value, str):
         return value
@@ -554,7 +563,14 @@ def _coerce_column_value(column, value):
     return value
 
 
-def _restore_table(zf, spec, site, old_sid, id_maps, warnings):
+def _restore_table(
+    zf: zipfile.ZipFile,
+    spec: dict[str, Any],
+    site: Site,
+    old_sid: Any,
+    id_maps: dict[str, dict[Any, Any]],
+    warnings: list[str],
+) -> int:
     name = spec['name']
     path = f'data/{name}.jsonl'
     if path not in zf.namelist():
@@ -612,7 +628,7 @@ def _restore_table(zf, spec, site, old_sid, id_maps, warnings):
     return count
 
 
-def _restore_uploads(zf, old_sid, new_sid):
+def _restore_uploads(zf: zipfile.ZipFile, old_sid: Any, new_sid: int) -> int:
     """把 uploads/site{old}/ 内容解压到站点目录，返回文件数。"""
     root = _site_upload_dir(new_sid)
     os.makedirs(root, exist_ok=True)
@@ -641,7 +657,7 @@ def _restore_uploads(zf, old_sid, new_sid):
     return count
 
 
-def _rebuild_upload_index(site_id):
+def _rebuild_upload_index(site_id: int) -> int:
     """按站点物理文件重建 uploaded_files 索引。"""
     UploadedFile.query.filter_by(site_id=site_id).delete(
         synchronize_session=False)
@@ -684,8 +700,12 @@ def _rebuild_upload_index(site_id):
     return count
 
 
-def import_site_backup(zip_path, target_site_id=None, mode='new',
-                       created_by=None):
+def import_site_backup(
+    zip_path: str,
+    target_site_id: int | None = None,
+    mode: str = 'new',
+    created_by: int | None = None,
+) -> dict[str, Any]:
     """导入站点备份，返回 {site_id, counts, warnings}。"""
     if mode not in ('new', 'overwrite', 'rename'):
         raise BackupError('导入模式不合法')
@@ -706,9 +726,9 @@ def import_site_backup(zip_path, target_site_id=None, mode='new',
     else:
         site = _create_site_from_manifest(summary['site'])
 
-    id_maps = {}
-    warnings = []
-    counts = {}
+    id_maps: dict[str, dict[Any, Any]] = {}
+    warnings: list[str] = []
+    counts: dict[str, int] = {}
     site_id = site.id
     site_name = site.name
     try:
@@ -748,12 +768,12 @@ def import_site_backup(zip_path, target_site_id=None, mode='new',
 # 列表、删除与保留清理
 # ============================================================
 
-def list_site_backups(site_id):
+def list_site_backups(site_id: int) -> list[dict[str, Any]]:
     """列出站点备份文件，按创建时间倒序。"""
     site_dir = _site_backup_dir(site_id)
     if not os.path.isdir(site_dir):
         return []
-    items = []
+    items: list[dict[str, Any]] = []
     for filename in os.listdir(site_dir):
         if not FILENAME_RE.match(filename):
             continue
@@ -778,7 +798,9 @@ def list_site_backups(site_id):
     return items
 
 
-def delete_site_backup(site_id, filename, operator_id=None):
+def delete_site_backup(
+    site_id: int, filename: str, operator_id: int | None = None
+) -> bool:
     """删除备份文件，写审计。"""
     path = backup_path(site_id, filename)
     if not os.path.isfile(path):
@@ -793,7 +815,7 @@ def delete_site_backup(site_id, filename, operator_id=None):
     return True
 
 
-def cleanup_expired_site_backups():
+def cleanup_expired_site_backups() -> int:
     """按 site_backup_keep_days 清理过期备份；0 表示不自动清理。"""
     try:
         keep_days = int(Setting.get('site_backup_keep_days', '30') or 0)

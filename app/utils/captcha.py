@@ -1,13 +1,17 @@
 """简单的图片验证码生成。"""
+from __future__ import annotations
+
 import io
 import random
 import secrets
 import string
+from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
 
 
-def generate_captcha(length=4, width=120, height=40):
+def generate_captcha(length: int = 4, width: int = 120,
+                     height: int = 40) -> tuple[str, bytes]:
     """生成验证码图片，返回 (验证码文本, PNG 二进制数据)。"""
     # v3.1.9 VULN-020：验证码文本使用密码学安全随机源（random 为 MT 可预测）
     alphabet = string.ascii_uppercase + string.digits
@@ -19,7 +23,7 @@ def generate_captcha(length=4, width=120, height=40):
     draw = ImageDraw.Draw(image)
 
     # 尝试加载系统字体
-    font = None
+    font: Any = None
     for path in [
         '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
         '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf',

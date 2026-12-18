@@ -9,17 +9,20 @@
 - 部署注意：默认模型首次初始化时自动下载至 ~/.pkuseg/（已存在则跳过）；
   离线环境可预置该目录，Docker 镜像构建期预热（见 Dockerfile）。
 """
+from __future__ import annotations
+
 import re
 import threading
+from typing import Any
 
-_seg = None
+_seg: Any = None
 _seg_lock = threading.Lock()
 
 # 至少含一个文字/字母/数字的 token 才保留（纯标点丢弃）
 _WORD_RE = re.compile(r'[\w一-鿿]', re.UNICODE)
 
 
-def get_segmenter():
+def get_segmenter() -> Any:
     """返回 pkuseg 分词器单例（首次调用时初始化并加载模型）。"""
     global _seg
     if _seg is None:
@@ -33,7 +36,7 @@ def get_segmenter():
     return _seg
 
 
-def tokenize(text):
+def tokenize(text: str) -> str:
     """中英文混排文本 → 空格连接的分词串（供 Tantivy 索引/查询）。
 
     空输入返回空串；token 仅保留含文字/字母/数字的片段；ASCII 小写化。

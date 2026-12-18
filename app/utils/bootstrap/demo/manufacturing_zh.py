@@ -1,4 +1,6 @@
 """制造业演示数据（中文）。"""
+from __future__ import annotations
+
 from datetime import datetime, timedelta
 
 from ....extensions import db
@@ -12,7 +14,7 @@ from .base import _DEMO_IMG, _add_article
 # 制造业演示数据：虚构企业「瑞景精工有限公司」
 # ============================================================
 
-def _generate_manufacturing_demo():
+def _generate_manufacturing_demo() -> None:
     """制造业演示数据：精密机械制造企业。"""
     now = datetime.now()
 
@@ -139,7 +141,7 @@ def _generate_manufacturing_demo():
 
 # ============ 制造业内容 ============
 
-def _mfg_about_content():
+def _mfg_about_content() -> str:
     return '''<p>瑞景精工有限公司成立于2003年，是一家专注于精密机械零部件研发与制造的高新技术企业，总部位于长三角制造业核心区域。</p>
 <h3>公司简介</h3>
 <p>瑞景精工致力于为装备制造、汽车工业、电子信息等行业提供高品质的精密零部件与自动化解决方案。公司占地3万平方米，拥有现代化恒温车间与完善的检测中心，员工300余人，其中技术研发团队40余人。</p>
@@ -157,7 +159,7 @@ def _mfg_about_content():
 <p>成为国内领先的精密制造解决方案提供商，助力中国制造业转型升级。</p>'''
 
 
-def _mfg_service_content():
+def _mfg_service_content() -> str:
     return '''<h3>服务承诺</h3>
 <p>我们提供 7×24 小时技术支持服务，承诺工作时间内 2 小时响应，紧急问题 4 小时内提供解决方案。</p>
 <h3>服务内容</h3>
@@ -173,7 +175,7 @@ def _mfg_service_content():
 服务邮箱：service@ruijing-jinggong.com</p>'''
 
 
-def _mfg_contact_content():
+def _mfg_contact_content() -> str:
     return '''<h3>联系我们</h3>
 <p><strong>公司名称：</strong>瑞景精工有限公司</p>
 <p><strong>地　　址：</strong>江苏省苏州市工业园区XX路XX号</p>
@@ -185,43 +187,43 @@ def _mfg_contact_content():
 <p><strong>工作时间：</strong>周一至周五 8:30-17:30</p>'''
 
 
-def _mfg_news_content_1():
+def _mfg_news_content_1() -> str:
     return f'''<p>近日，经权威认证机构审核，瑞景精工有限公司正式通过 ISO 9001:2015 质量管理体系认证，标志着公司在质量管理方面获得权威认可。</p>
 <p>ISO 9001 是国际通用的质量管理体系标准，其认证过程严格审核企业的设计开发、采购、生产、检验、销售服务等全过程。此次获评，是瑞景精工长期坚持质量第一方针的成果。</p>
 <p>公司负责人表示，将以此次认证为契机，持续完善质量管理体系，为客户提供更优质的产品与服务。</p>'''
 
 
-def _mfg_news_content_2():
+def _mfg_news_content_2() -> str:
     return '''<p>为满足日益增长的客户订单需求，公司近期新引进两台进口五轴联动加工中心，进一步提升了复杂零部件的加工能力。</p>
 <p>新设备具备高刚性、高精度特点，可一次装夹完成多面加工，显著提升加工效率与一致性。投产后，公司精密零部件产能预计提升40%。</p>
 <p>这是公司2026年度产能扩充计划的重要一步，未来还将根据市场需求持续投入先进设备。</p>'''
 
 
-def _mfg_news_content_3():
+def _mfg_news_content_3() -> str:
     return '''<p>瑞景精工2026年度技术交流大会在总部圆满召开，本次大会以"精益制造·智造未来"为主题，全体员工参加了此次活动。</p>
 <p>大会回顾了过去一年公司取得的成绩，并对优秀团队和个人进行了表彰。技术部门负责人分享了精密加工领域的前沿趋势，多个项目团队进行了工艺改进案例分享。</p>
 <p>公司总经理在总结发言中明确了新一年的发展方向，鼓励全体员工继续以技术创新为核心，为客户创造更大价值。</p>'''
 
 
-def _mfg_industry_content_1():
+def _mfg_industry_content_1() -> str:
     return '''<p>近日，工业和信息化部正式发布《智能制造发展规划（2026-2030年）》，提出到2030年实现制造业数字化、网络化、智能化全面普及的目标。</p>
 <p>规划明确提出多项支持政策，包括加大技改投入、鼓励智能制造装备研发、推动工业互联网应用、加强人才培养等。规划特别强调要支持中小企业智能化改造，鼓励专业服务商提供整体解决方案。</p>
 <p>业内专家表示，该规划的发布将为装备制造业带来新的发展机遇，尤其是高端装备与精密制造领域前景广阔。</p>'''
 
 
-def _mfg_industry_content_2():
+def _mfg_industry_content_2() -> str:
     return '''<p>随着工业4.0的深入推进，越来越多的制造企业开始探索智能化转型路径。智能制造已成为提升企业竞争力的关键。</p>
 <p>目前，智能制造在中小企业中的应用场景主要包括：数字化车间、智能产线、设备远程监控、质量追溯等。通过智能化改造，企业可以显著提升生产效率，降低运营成本。</p>
 <p>专家指出，中小企业在智能制造转型方面面临资金、人才等挑战，建议分阶段实施，优先选择回报周期短的项目。</p>'''
 
 
-def _mfg_industry_content_3():
+def _mfg_industry_content_3() -> str:
     return '''<p>根据最新发布的市场研究报告，高端装备制造业保持稳健增长态势，成为制造业转型升级的重要支撑。</p>
 <p>报告显示，2025年高端装备制造业增加值同比增长超过10%，其中工业机器人、数控机床、自动化生产线等细分领域表现亮眼。政策支持与市场需求双轮驱动，行业景气度持续提升。</p>
 <p>对于精密零部件制造企业而言，高端装备的快速发展意味着更多配套机会与更高技术要求。</p>'''
 
 
-def _mfg_product_shaft():
+def _mfg_product_shaft() -> str:
     return '''<h3>产品简介</h3>
 <p>高精度主轴是数控机床的核心部件，采用优质合金钢材料，经过精密磨削与动平衡校正，回转精度≤0.003mm。</p>
 <h3>技术参数</h3>
@@ -237,7 +239,7 @@ def _mfg_product_shaft():
 <p>广泛应用于数控车床、加工中心、磨床等精密机床，以及精密测量设备。</p>'''
 
 
-def _mfg_product_gear():
+def _mfg_product_gear() -> str:
     return '''<h3>产品简介</h3>
 <p>精密齿轮组件采用优质合金钢材料，经过渗碳淬火工艺，齿轮精度可达 GB/T 10095 5级，传动平稳、噪音低、寿命长。</p>
 <h3>技术参数</h3>
@@ -252,7 +254,7 @@ def _mfg_product_gear():
 <p>适用于工业机器人、精密减速机、自动化生产线、机床传动系统等场景。</p>'''
 
 
-def _mfg_product_line():
+def _mfg_product_line() -> str:
     return '''<h3>产品简介</h3>
 <p>自动化装配生产线为电子、汽车零部件等行业定制设计，集成上料、装配、检测、下料等工序，实现全自动化生产。</p>
 <h3>系统特点</h3>
@@ -267,7 +269,7 @@ def _mfg_product_line():
 <p>已成功应用于汽车传感器装配、电子连接器装配、家电控制器装配等多个领域。</p>'''
 
 
-def _mfg_product_robot():
+def _mfg_product_robot() -> str:
     return '''<h3>产品简介</h3>
 <p>六轴工业机器人工作站支持焊接、搬运、码垛、涂胶等多种工艺，可根据客户工艺需求定制末端执行器与工装夹具。</p>
 <h3>技术规格</h3>
@@ -282,7 +284,7 @@ def _mfg_product_robot():
 <p>汽车制造、金属加工、电子装配、物流仓储等行业。</p>'''
 
 
-def _mfg_init_fragments(company, brand):
+def _mfg_init_fragments(company: str, brand: str) -> None:
     """初始化碎片数据（制造业）。"""
     grp_contact = FragmentGroup(name='联系方式', sort_order=100)
     grp_home = FragmentGroup(name='首页内容', sort_order=90)

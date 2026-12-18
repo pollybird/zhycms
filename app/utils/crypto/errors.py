@@ -1,4 +1,5 @@
 """加密模块异常类型。"""
+from __future__ import annotations
 
 
 class CryptoError(Exception):

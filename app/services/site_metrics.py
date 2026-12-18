@@ -3,10 +3,14 @@
 所有统计都在服务层完成，模板只负责渲染。缓存后端不可用时返回 None，
 由页面显示 `--`，绝不让指标页因为统计失败而 500。
 """
+from __future__ import annotations
+
 import logging
 import os
 from datetime import date as date_cls
 from datetime import datetime
+
+from typing import Any
 
 from flask import current_app, g, has_app_context
 from sqlalchemy import func
@@ -29,7 +33,7 @@ _PLUGIN_MODELS = (
 )
 
 
-def _count_model(model, site_id):
+def _count_model(model: Any, site_id: int) -> int:
     """按站点统计模型行数；模型没有 site_id 时返回 0。"""
     if not hasattr(model, 'site_id'):
         return 0
@@ -40,9 +44,9 @@ def _count_model(model, site_id):
     return int(query.scalar() or 0)
 
 
-def _plugin_counts(site_id):
+def _plugin_counts(site_id: int) -> dict[str, int]:
     """统计各插件内容数量；单个插件异常不影响其他插件。"""
-    counts = {}
+    counts: dict[str, int] = {}
     for key, module_name, class_name in _PLUGIN_MODELS:
         try:
             module = __import__(module_name, fromlist=[class_name])
@@ -53,7 +57,7 @@ def _plugin_counts(site_id):
     return counts
 
 
-def _cache_entry_count(site_id):
+def _cache_entry_count(site_id: int) -> int | None:
     """统计包含 `site{sid}` 的缓存键数量；后端不支持时返回 None。"""
     try:
         backend = getattr(cache, 'cache', None)
@@ -92,7 +96,7 @@ def _cache_entry_count(site_id):
         return None
 
 
-def _upload_root():
+def _upload_root() -> str | None:
     try:
         configured = current_app.config.get('UPLOAD_FOLDER')
     except RuntimeError:
@@ -105,7 +109,7 @@ def _upload_root():
         return None
 
 
-def _disk_usage_bytes(site_id):
+def _disk_usage_bytes(site_id: int) -> int:
     """扫描 `uploads/site{sid}` 累加文件大小；目录不存在返回 0。"""
     root = _upload_root()
     if not root:
@@ -130,7 +134,7 @@ def _disk_usage_bytes(site_id):
     return total
 
 
-def collect_site_metrics(site_id, refresh=False):
+def collect_site_metrics(site_id: Any, refresh: bool = False) -> dict[str, Any]:
     """采集单个站点的指标。
 
     同一请求内默认复用 `g` 上的结果；`refresh=True` 或 `?refresh=1`
@@ -174,9 +178,9 @@ def collect_site_metrics(site_id, refresh=False):
     return result
 
 
-def collect_all_sites(refresh=False):
+def collect_all_sites(refresh: bool = False) -> list[dict[str, Any]]:
     """采集全部启用站点的指标，附带站点展示字段。"""
-    rows = []
+    rows: list[dict[str, Any]] = []
     for site in Site.active_sites():
         metrics = collect_site_metrics(site.id, refresh=refresh)
         row = dict(metrics)
@@ -193,7 +197,7 @@ def collect_all_sites(refresh=False):
     return rows
 
 
-def snapshot_daily(date=None):
+def snapshot_daily(date: date_cls | None = None) -> int:
     """把当天指标写入快照表，返回成功处理的站点数。
 
     同一站点同一天重复执行只更新不新增；单个站点失败会回滚该站点的
@@ -225,7 +229,7 @@ def snapshot_daily(date=None):
     return written
 
 
-def format_bytes(value):
+def format_bytes(value: Any) -> str:
     """把字节数格式化为 B/KB/MB/GB/TB；None 返回 `--`。"""
     if value is None:
         return '--'
@@ -242,7 +246,7 @@ def format_bytes(value):
     return '--'
 
 
-def format_number(value):
+def format_number(value: Any) -> str:
     """把数字格式化为千分位；None 返回 `--`。"""
     if value is None:
         return '--'

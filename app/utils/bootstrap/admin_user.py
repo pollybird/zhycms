@@ -1,11 +1,15 @@
 """初始管理员创建。"""
+from __future__ import annotations
+
 from flask import current_app
 
 from ...extensions import db
 from ...models.user import User
 
 
-def create_admin(username, password, nickname='超级管理员'):
+def create_admin(
+    username: str, password: str, nickname: str = '超级管理员'
+) -> User | None:
     """创建第一个管理员账号（超级管理员），并分配 RBAC 超级管理员角色。"""
     if User.query.filter_by(is_deleted=False).first():
         return None

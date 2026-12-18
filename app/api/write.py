@@ -4,7 +4,11 @@
 所有写操作复用后台服务层并落审计日志，站点取请求解析结果，
 禁止请求体指定 ``site_id``。
 """
+from __future__ import annotations
+
 from datetime import date
+
+from typing import Any, cast
 
 from flask import g, request
 from werkzeug.datastructures import MultiDict
@@ -15,6 +19,7 @@ from ..models.article import Article
 from ..models.column import Column, ColumnField
 from ..models.fragment import Fragment
 from ..models.setting import Setting
+from ..models.user import User
 from ..services.article_service import save_article
 from ..services.column_service import save_column
 from ..sites import current_site_id
@@ -29,26 +34,28 @@ _FRAGMENT_TYPES = frozenset({
 })
 
 
-def _write_limit():
+def _write_limit() -> str:
     return f"{Setting.get('api_rate_limit_write', '30')} per minute"
 
 
-def _write_key():
+def _write_key() -> str:
     return f"{getattr(g, 'api_identity', 'anonymous')}:{request.remote_addr}"
 
 
-def _json_body():
+def _json_body() -> dict[str, Any]:
     data = request.get_json(silent=True)
     return data if isinstance(data, dict) else {}
 
 
-def _form_data(payload, fields=()):
+def _form_data(
+    payload: dict[str, Any], fields: Any = ()
+) -> MultiDict[str, str]:
     """把 JSON 转为服务层期望的表单映射（布尔转 on/空串）。
 
     自定义字段按 ``fields`` 的 field_key（或直接写字段 id）映射为
     ``field_<id>``，与后台表单命名保持一致。
     """
-    form = MultiDict()
+    form: MultiDict[str, str] = MultiDict()
     for key, value in payload.items():
         if isinstance(value, bool):
             form[key] = 'on' if value else ''
@@ -67,7 +74,9 @@ def _form_data(payload, fields=()):
     return form
 
 
-def _column_form(payload, column=None):
+def _column_form(
+    payload: dict[str, Any], column: Column | None = None
+) -> MultiDict[str, str]:
     """构造 save_column 需要的表单映射。
 
     ``save_column`` 面向后台表单，用 ``getlist`` 读取自定义字段数组；
@@ -102,7 +111,7 @@ def _column_form(payload, column=None):
             ):
                 if key not in form:
                     form[key] = val
-        for tr in column.translations:
+        for tr in cast(list[Any], column.translations):
             for key, val in (
                 ('name', tr.name or ''),
                 ('summary', tr.summary or ''),
@@ -136,14 +145,14 @@ def _column_form(payload, column=None):
     return form
 
 
-def _apply_cover(article, payload):
+def _apply_cover(article: Article, payload: dict[str, Any]) -> None:
     """JSON 请求无文件上传，封面按字符串 URL 写入。"""
     if 'cover' in payload:
         article.cover = str(payload.get('cover') or '').strip() or None
         db.session.commit()
 
 
-def _current_writer():
+def _current_writer() -> User | None:
     _check_jwt()
     user = active_user_for_identity(getattr(g, 'api_identity', None))
     if user is None:
@@ -151,7 +160,7 @@ def _current_writer():
     return user
 
 
-def _deny(user, permission, column=None):
+def _deny(user: User, permission: str, column: Column | None = None) -> bool:
     if user.is_super:
         return False
     if not user.has_permission(permission, site_id=current_site_id()):
@@ -161,7 +170,7 @@ def _deny(user, permission, column=None):
     return False
 
 
-def _find_column(column_id):
+def _find_column(column_id: Any) -> Column | None:
     try:
         column_id = int(column_id)
     except (TypeError, ValueError):
@@ -170,7 +179,7 @@ def _find_column(column_id):
         id=column_id, site_id=current_site_id(), is_deleted=False).first()
 
 
-def _find_article(article_id):
+def _find_article(article_id: Any) -> Article | None:
     try:
         article_id = int(article_id)
     except (TypeError, ValueError):
@@ -179,7 +188,7 @@ def _find_article(article_id):
         id=article_id, site_id=current_site_id(), is_deleted=False).first()
 
 
-def _article_payload(article):
+def _article_payload(article: Article) -> dict[str, Any]:
     return {
         'id': article.id,
         'title': article.title,
@@ -216,7 +225,7 @@ def _article_payload(article):
         'fields': {'type': 'object'},
     }},
 )
-def create_article():
+def create_article() -> Any:
     user = _current_writer()
     if user is None:
         return api_err(401, '账号不可用或令牌已失效')
@@ -266,7 +275,7 @@ def create_article():
         'fields': {'type': 'object'},
     }},
 )
-def update_article(article_id):
+def update_article(article_id: int) -> Any:
     user = _current_writer()
     if user is None:
         return api_err(401, '账号不可用或令牌已失效')
@@ -281,7 +290,7 @@ def update_article(article_id):
     target = _find_column(payload['column_id']) if payload.get('column_id') else column
     if target is None:
         return api_err(404, '目标栏目不存在')
-    if target.id != column.id and _deny(user, 'content:edit', target):
+    if target.id != cast(Column, column).id and _deny(user, 'content:edit', target):
         return api_err(403, '无权操作目标栏目')
 
     if payload.get('status') == _W.STATUS_PUBLISHED and not (
@@ -310,7 +319,7 @@ def update_article(article_id):
     params=[{'name': 'article_id', 'in': 'path', 'required': True,
              'schema': {'type': 'integer'}}],
 )
-def delete_article(article_id):
+def delete_article(article_id: int) -> Any:
     user = _current_writer()
     if user is None:
         return api_err(401, '账号不可用或令牌已失效')
@@ -348,7 +357,7 @@ def delete_article(article_id):
         'is_enabled': {'type': 'boolean'},
     }},
 )
-def create_column():
+def create_column() -> Any:
     user = _current_writer()
     if user is None:
         return api_err(401, '账号不可用或令牌已失效')
@@ -381,7 +390,7 @@ def create_column():
         'seo_description': {'type': 'string'},
     }},
 )
-def update_column(column_id):
+def update_column(column_id: int) -> Any:
     user = _current_writer()
     if user is None:
         return api_err(401, '账号不可用或令牌已失效')
@@ -407,7 +416,7 @@ def update_column(column_id):
     params=[{'name': 'column_id', 'in': 'path', 'required': True,
              'schema': {'type': 'integer'}}],
 )
-def delete_column(column_id):
+def delete_column(column_id: int) -> Any:
     user = _current_writer()
     if user is None:
         return api_err(401, '账号不可用或令牌已失效')
@@ -450,7 +459,7 @@ def delete_column(column_id):
         'value': {'type': 'string'},
     }},
 )
-def create_fragment():
+def create_fragment() -> Any:
     user = _current_writer()
     if user is None:
         return api_err(401, '账号不可用或令牌已失效')
@@ -487,7 +496,7 @@ def create_fragment():
     params=[{'name': 'fragment_id', 'in': 'path', 'required': True,
              'schema': {'type': 'integer'}}],
 )
-def update_fragment(fragment_id):
+def update_fragment(fragment_id: int) -> Any:
     user = _current_writer()
     if user is None:
         return api_err(401, '账号不可用或令牌已失效')
@@ -516,7 +525,7 @@ def update_fragment(fragment_id):
     params=[{'name': 'fragment_id', 'in': 'path', 'required': True,
              'schema': {'type': 'integer'}}],
 )
-def delete_fragment(fragment_id):
+def delete_fragment(fragment_id: int) -> Any:
     user = _current_writer()
     if user is None:
         return api_err(401, '账号不可用或令牌已失效')
@@ -547,7 +556,7 @@ def delete_fragment(fragment_id):
         {'name': 'per_page', 'in': 'query', 'schema': {'type': 'integer'}},
     ],
 )
-def form_submissions(slug):
+def form_submissions(slug: str) -> Any:
     user = _current_writer()
     if user is None:
         return api_err(401, '账号不可用或令牌已失效')
@@ -583,7 +592,7 @@ def form_submissions(slug):
 
 @api_bp.route('/sites')
 @openapi_doc('站点列表（超管）', tags=['sites'], auth='jwt')
-def sites_index():
+def sites_index() -> Any:
     user = _current_writer()
     if user is None:
         return api_err(401, '账号不可用或令牌已失效')
@@ -596,7 +605,8 @@ def sites_index():
         'id': s.id,
         'name': s.name,
         'domain': s.domain,
-        'domains': [row.domain for row in (s.domain_entries or [])],
+        'domains': [row.domain for row in
+                    (cast(list[Any], s.domain_entries) or [])],
         'subdomain': s.subdomain,
         'status': s.status,
     } for s in Site.query.order_by(Site.id.asc()).all()]
@@ -609,7 +619,7 @@ def sites_index():
     params=[{'name': 'site_id', 'in': 'path', 'required': True,
              'schema': {'type': 'integer'}}],
 )
-def site_metrics(site_id):
+def site_metrics(site_id: int) -> Any:
     user = _current_writer()
     if user is None:
         return api_err(401, '账号不可用或令牌已失效')

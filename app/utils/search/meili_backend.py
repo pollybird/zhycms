@@ -1,6 +1,9 @@
 """Meilisearch 后端（v3.3.6 自 app/utils/search.py 拆出）。"""
+from __future__ import annotations
+
 import json
 from datetime import datetime
+from typing import Any
 
 from flask import current_app
 
@@ -25,7 +28,7 @@ class MeilisearchBackend(SearchBackend):
 
     INDEX_NAME = 'zhycms_articles'
 
-    def _get_url(self):
+    def _get_url(self) -> str:
         base = Setting.get('search_meili_url', '').rstrip('/')
         if not base:
             return 'http://127.0.0.1:7700'
@@ -39,14 +42,14 @@ class MeilisearchBackend(SearchBackend):
             return 'http://127.0.0.1:7700'
         return base
 
-    def _get_key(self):
+    def _get_key(self) -> str:
         return Setting.get('search_meili_key', '')
 
-    def _headers(self):
+    def _headers(self) -> dict[str, str]:
         key = self._get_key()
         return {'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'} if key else {}
 
-    def index_article(self, article):
+    def index_article(self, article: Article) -> None:
         import requests
         col = db.session.get(Column, article.column_id)
         for loc in _index_locales():
@@ -56,10 +59,10 @@ class MeilisearchBackend(SearchBackend):
                 json=[doc], headers=self._headers(), timeout=10
             )
 
-    def unindex_article(self, article_id):
+    def unindex_article(self, article_id: int) -> None:
         self.unindex_object(TYPE_ARTICLE, article_id)
 
-    def index_object(self, type_, obj_id):
+    def index_object(self, type_: str, obj_id: int) -> None:
         """索引/更新插件内容单条记录（写入全部语言索引）。"""
         import requests
         prov = get_search_providers().get(type_)
@@ -80,7 +83,7 @@ class MeilisearchBackend(SearchBackend):
                 current_app.logger.exception(
                     'Meili 索引 %s#%s 失败', type_, obj_id)
 
-    def unindex_object(self, type_, obj_id):
+    def unindex_object(self, type_: str, obj_id: int) -> None:
         import requests
         from urllib.parse import quote
         uid = quote(f'{type_}:{obj_id}', safe='')
@@ -94,10 +97,17 @@ class MeilisearchBackend(SearchBackend):
                 current_app.logger.warning(
                     'Meili 移除索引 %s#%s（%s）失败：%s', type_, obj_id, loc, e)
 
-    def search(self, keyword, page=1, per_page=20, locale=None, site_id=None):
+    def search(
+        self,
+        keyword: str,
+        page: int = 1,
+        per_page: int = 20,
+        locale: str | None = None,
+        site_id: int | None = None,
+    ) -> tuple[list[dict[str, Any]], int]:
         import requests
         loc = _search_locale(locale)
-        filters = ['status = published', 'is_deleted = false']
+        filters: list[str] = ['status = published', 'is_deleted = false']
         if site_id is not None:
             filters.append(f'site_id = {int(site_id)}')
         resp = requests.post(
@@ -117,7 +127,7 @@ class MeilisearchBackend(SearchBackend):
         items = [_result_item(h) for h in hits]
         return items, total
 
-    def rebuild_all(self):
+    def rebuild_all(self) -> tuple[int, int]:
         import requests
         articles = Article.query.filter_by(is_deleted=False).all()
         providers = get_search_providers()
@@ -142,7 +152,7 @@ class MeilisearchBackend(SearchBackend):
                 )
             except Exception as e:
                 current_app.logger.warning('Meili 索引 %s 主键设置失败：%s', index_name, e)
-            docs = []
+            docs: list[dict[str, Any]] = []
             for a in articles:
                 col = db.session.get(Column, a.column_id)
                 docs.append(_build_doc(a, col, loc, meili=True))
@@ -162,7 +172,7 @@ class MeilisearchBackend(SearchBackend):
                 )
         return indexed, 0
 
-    def health(self):
+    def health(self) -> tuple[bool, str]:
         try:
             import requests
             resp = requests.get(f'{self._get_url()}/health', timeout=5)

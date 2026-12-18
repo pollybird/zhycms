@@ -6,47 +6,51 @@
 """
 import os
 
+from typing import Any
+
 from flask import current_app
 
 
-def _truthy(raw):
+def _truthy(raw: Any) -> bool:
     return str(raw or '').strip().lower() in ('1', 'true', 'on', 'yes')
 
 
-def worker_count():
+def worker_count() -> int:
     """读取 gunicorn / uwsgi 的 worker 数；无法判断时按单进程处理。"""
     raw = os.environ.get('GUNICORN_WORKERS') or os.environ.get('WEB_CONCURRENCY')
+    if not raw:
+        return 1
     try:
         return max(1, int(raw))
     except (TypeError, ValueError):
         return 1
 
 
-def configure_redis_backends(app, redis_url):
+def configure_redis_backends(app: Any, redis_url: str | None) -> None:
     """按 Redis 可用性写入缓存 / 限流后端配置（供 create_app 调用）。"""
     app.config['ZHYCMS_REDIS_ACTIVE'] = bool(redis_url)
     app.config['RATELIMIT_STORAGE_URI'] = redis_url or 'memory://'
     app.config['CACHE_TYPE'] = 'RedisCache' if redis_url else 'SimpleCache'
 
 
-def redis_active(app=None):
+def redis_active(app: Any = None) -> bool:
     app = app or current_app
     return bool(app.config.get('ZHYCMS_REDIS_ACTIVE'))
 
 
-def scheduler_role(app=None):
+def scheduler_role(app: Any = None) -> str:
     app = app or current_app
     return (app.config.get('ZHYCMS_RUNTIME_INFO') or {}).get('scheduler', 'unknown')
 
 
-def set_scheduler_role(role, app=None):
+def set_scheduler_role(role: str, app: Any = None) -> None:
     app = app or current_app
     info = dict(app.config.get('ZHYCMS_RUNTIME_INFO') or {})
     info['scheduler'] = role
     app.config['ZHYCMS_RUNTIME_INFO'] = info
 
 
-def check_runtime(app):
+def check_runtime(app: Any) -> dict[str, Any]:
     """汇总运行形态并写入 ``app.config['ZHYCMS_RUNTIME_INFO']``。
 
     多 worker 且未启用 Redis 时记录 ERROR 并设置告警文案；若显式要求

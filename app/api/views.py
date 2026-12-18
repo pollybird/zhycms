@@ -11,11 +11,15 @@
   - 接口缓存 api_cache_ttl 秒（0=不缓存）；CORS 由 api_cors_origins 控制
   - 只输出前台可见数据（启用/未删除/文章已发布），不输出敏感字段
 """
+from __future__ import annotations
+
 import hmac
 from functools import wraps
 
+from typing import Any, Callable, cast
+
 import jwt as pyjwt
-from flask import g, request, jsonify, current_app
+from flask import Flask, g, request, jsonify, current_app
 
 from ..extensions import db, limiter
 from ..models.column import Column, ColumnField
@@ -32,22 +36,22 @@ from .openapi import openapi_doc
 # 响应与缓存工具
 # ============================================================
 
-def api_ok(data=None, meta=None):
+def api_ok(data: Any = None, meta: Any = None) -> Any:
     return jsonify({'code': 0, 'message': 'ok', 'data': data, 'meta': meta})
 
 
-def api_err(code, message, http=None):
+def api_err(code: int, message: str, http: int | None = None) -> Any:
     status = {401: 401, 403: 403, 404: 404, 409: 409}.get(code, 400)
     return jsonify({'code': code, 'message': message, 'data': None, 'meta': None}), http or status
 
 
-def api_cache(key_prefix):
+def api_cache(key_prefix: str) -> Callable[[Any], Any]:
     """接口缓存装饰器：api_cache_ttl 秒（0=关闭），key 含全参数。"""
     from ..extensions import cache
 
-    def decorator(view_func):
+    def decorator(view_func: Any) -> Any:
         @wraps(view_func)
-        def wrapper(*args, **kwargs):
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
             ttl = _int_setting('api_cache_ttl', 60)
             if ttl <= 0 or request.method != 'GET':
                 return view_func(*args, **kwargs)
@@ -82,14 +86,14 @@ def api_cache(key_prefix):
     return decorator
 
 
-def _int_setting(key, default):
+def _int_setting(key: str, default: int) -> int:
     try:
         return int(Setting.get(key, default))
     except (TypeError, ValueError):
         return default
 
 
-def _read_limit():
+def _read_limit() -> str:
     """只读端点限流值（每 IP 每分钟），从 Setting 读取。"""
     return f"{Setting.get('api_rate_limit_read', '120')} per minute"
 
@@ -109,7 +113,7 @@ _AUTH_PUBLIC_ENDPOINTS = frozenset({
 
 
 @api_bp.before_request
-def _api_gate():
+def _api_gate() -> Any:
     if Setting.get('api_enable') == 'off':
         return api_err(404, '资源不存在')
 
@@ -144,7 +148,7 @@ def _api_gate():
     return _check_api_token()
 
 
-def _check_api_token():
+def _check_api_token() -> Any:
     """旧静态令牌校验：X-API-Token，恒时比较。
 
     v3.1.1 安全修复（fail-closed）：未配置令牌时默认拒绝所有请求，
@@ -161,7 +165,7 @@ def _check_api_token():
     return None
 
 
-def active_user_for_identity(identity):
+def active_user_for_identity(identity: Any) -> User | None:
     """按令牌主体读取账号，并复核删除、禁用与锁定状态。"""
     try:
         uid = int(identity)
@@ -173,7 +177,7 @@ def active_user_for_identity(identity):
     return user
 
 
-def _check_jwt():
+def _check_jwt() -> Any:
     """JWT 校验：Authorization: Bearer <token>（按当前站点密钥）。"""
     from ..utils.api_jwt import decode_token
     header = request.headers.get('Authorization', '') or ''
@@ -190,11 +194,11 @@ def _check_jwt():
     return None
 
 
-def _register_cors(app):
+def _register_cors(app: Flask) -> None:
     """按 api_cors_origins 为 /api/v1/* 追加跨域响应头（app 级 after_request）。"""
 
     @app.after_request
-    def _add_cors(resp):
+    def _add_cors(resp: Any) -> Any:
         if not request.path.startswith('/api/v1/'):
             return resp
         origins = (Setting.get('api_cors_origins') or '').strip()
@@ -220,7 +224,7 @@ def _register_cors(app):
 # 序列化
 # ============================================================
 
-def _abs_url(url):
+def _abs_url(url: str | None) -> str:
     """相对路径转绝对 URL（图片等资源，便于小程序端直接使用）。"""
     if not url:
         return ''
@@ -230,7 +234,7 @@ def _abs_url(url):
     return f'{root}{url if url.startswith("/") else "/" + url}'
 
 
-def _column_brief(col, with_children=False):
+def _column_brief(col: Column, with_children: bool = False) -> dict[str, Any]:
     data = {
         'id': col.id, 'name': col.name, 'slug': col.slug, 'type': col.type,
         'summary': col.summary or '',
@@ -249,15 +253,15 @@ def _column_brief(col, with_children=False):
     return data
 
 
-def _column_fields(col):
+def _column_fields(col: Column) -> list[dict[str, Any]]:
     """栏目自定义字段（前台可见）+ 当前值（单页栏目自身字段值）。"""
     fields = col.fields.filter_by(
         is_deleted=False, is_frontend_visible=True
     ).order_by(ColumnField.sort_order.desc()).all()
-    result = []
+    result: list[dict[str, Any]] = []
     for f in fields:
         value = col.get_field_value(f.id) if hasattr(col, 'get_field_value') else ''
-        item = {
+        item: dict[str, Any] = {
             'key': f.field_key, 'label': f.label, 'type': f.field_type,
             'value': value or '',
         }
@@ -267,8 +271,8 @@ def _column_fields(col):
     return result
 
 
-def _article_summary(a, column=None):
-    col = column or a.column
+def _article_summary(a: Article, column: Column | None = None) -> dict[str, Any]:
+    col = column or cast(Column, a.column)
     if Setting.get('seo_rewrite_enable') == 'on':
         url = _abs_url(f'/article-{a.id}.html')
     else:
@@ -290,8 +294,8 @@ def _article_summary(a, column=None):
     }
 
 
-def _article_detail(a, column=None):
-    col = column or a.column
+def _article_detail(a: Article, column: Column | None = None) -> dict[str, Any]:
+    col = column or cast(Column, a.column)
     data = _article_summary(a, col)
     data.update({
         'content': a.content or '',
@@ -310,7 +314,7 @@ def _article_detail(a, column=None):
     return data
 
 
-def _article_query(column_id):
+def _article_query(column_id: int) -> Any:
     return Article.query.filter(
         Article.column_id == column_id,
         Article.is_deleted == False,  # noqa: E712
@@ -318,14 +322,14 @@ def _article_query(column_id):
     ).order_by(Article.sort_order.desc(), Article.published_at.desc())
 
 
-def _pagination_meta(pagination):
+def _pagination_meta(pagination: Any) -> dict[str, Any]:
     return {
         'page': pagination.page, 'per_page': pagination.per_page,
         'total': pagination.total, 'total_pages': pagination.pages,
     }
 
 
-def _get_enabled_column(slug):
+def _get_enabled_column(slug: str) -> Column | None:
     from ..sites import current_site_id
     col = Column.query.filter_by(
         slug=slug, is_deleted=False, site_id=current_site_id()).first()
@@ -343,7 +347,7 @@ def _get_enabled_column(slug):
 @api_read_limit
 @api_cache('site')
 @openapi_doc('站点信息', tags=['site'], auth='both')
-def site_info():
+def site_info() -> Any:
     from ..sites import current_site, current_site_id
     s = Setting.get_dict()
     site = current_site()
@@ -380,7 +384,7 @@ def site_info():
     params=[{'name': 'tree', 'in': 'query', 'schema': {'type': 'string',
                                                        'enum': ['0', '1']}}],
 )
-def columns_index():
+def columns_index() -> Any:
     from ..sites import current_site_id
     sid = current_site_id()
     if request.args.get('tree') == '1':
@@ -412,7 +416,7 @@ def columns_index():
     params=[{'name': 'slug', 'in': 'path', 'required': True,
              'schema': {'type': 'string'}}],
 )
-def column_detail(slug):
+def column_detail(slug: str) -> Any:
     col = _get_enabled_column(slug)
     if col is None:
         return api_err(404, '栏目不存在')
@@ -438,7 +442,7 @@ def column_detail(slug):
         {'name': 'limit', 'in': 'query', 'schema': {'type': 'integer'}},
     ],
 )
-def column_articles(slug):
+def column_articles(slug: str) -> Any:
     col = _get_enabled_column(slug)
     if col is None:
         return api_err(404, '栏目不存在')
@@ -477,14 +481,14 @@ def column_articles(slug):
     params=[{'name': 'aid', 'in': 'path', 'required': True,
              'schema': {'type': 'integer'}}],
 )
-def article_detail(aid):
+def article_detail(aid: int) -> Any:
     from ..sites import current_site_id
     a = db.session.get(Article, aid)
     if a is None or a.is_deleted or a.status != STATUS_PUBLISHED:
         return api_err(404, '文章不存在')
     if int(a.site_id or 0) != int(current_site_id()):
         return api_err(404, '文章不存在')
-    col = a.column
+    col = cast(Column, a.column)
     if col is None or col.is_deleted or not col.is_enabled or col.member_only:
         return api_err(404, '文章不存在')
 
@@ -498,7 +502,7 @@ def article_detail(aid):
     return api_ok(data)
 
 
-def _to_int(val, default):
+def _to_int(val: Any, default: int) -> int:
     try:
         return int(val)
     except (TypeError, ValueError):
@@ -512,7 +516,7 @@ def _to_int(val, default):
 @api_bp.route('/openapi.json')
 @api_read_limit
 @api_cache('openapi')
-def api_openapi():
+def api_openapi() -> Any:
     """输出 OpenAPI 3.0 契约（随 api_enable 开关生效，免鉴权）。"""
     from .openapi import build_spec
     return jsonify(build_spec(current_app))

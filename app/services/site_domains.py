@@ -6,7 +6,11 @@
 - 子域标签只在“所属域名”作用域内唯一：www.a.com 与 www.b.com 可分别
   归属不同站点；任一方没有独立域名（纯泛解析）时仍按全局唯一处理。
 """
+from __future__ import annotations
+
 import re
+
+from typing import Any
 
 from flask import current_app, g, has_app_context
 
@@ -20,18 +24,18 @@ MAX_EXTRA_DOMAINS = 10
 _DOMAIN_SPLIT_RE = re.compile(r'[\s,，;；]+')
 
 
-def _normalize(value):
+def _normalize(value: Any) -> str | None:
     return Site.normalize_host(value)
 
 
-def site_domain_map():
+def site_domain_map() -> dict[Any, list[str | None]]:
     """请求级缓存：{site_id: [附加域名]}（每请求最多一次查询）。"""
     if not has_app_context():
         return {}
     cached = g.get('_site_domains_map')
     if cached is not None:
         return cached
-    mapping = {}
+    mapping: dict[int, list[str | None]] = {}
     try:
         for row in SiteDomain.query.all():
             mapping.setdefault(row.site_id, []).append(
@@ -45,28 +49,31 @@ def site_domain_map():
     return mapping
 
 
-def invalidate_site_domain_cache():
+def invalidate_site_domain_cache() -> None:
     """站点域名变更后失效请求级缓存。"""
     if has_app_context():
         g.pop('_site_domains_map', None)
 
 
-def site_base_domains(site, mapping=None):
+def site_base_domains(
+    site: Any, mapping: dict[Any, list[str | None]] | None = None
+) -> list[str]:
     """返回站点完整独立域名集合（主域名 + 附加域名，去重保序）。"""
     if site is None:
         return []
     mapping = site_domain_map() if mapping is None else mapping
-    result = []
+    result: list[str] = []
     primary = _normalize(getattr(site, 'domain', None))
     if primary:
         result.append(primary)
-    for domain in mapping.get(getattr(site, 'id', None), []):
+    site_id = getattr(site, 'id', None)
+    for domain in mapping.get(site_id, []):
         if domain and domain not in result:
             result.append(domain)
     return result
 
 
-def _all_sites():
+def _all_sites() -> list[Site]:
     try:
         return Site.query.all()
     except Exception as e:
@@ -74,9 +81,10 @@ def _all_sites():
         return []
 
 
-def parse_domain_lines(raw):
+def parse_domain_lines(raw: str | None) -> tuple[list[str], list[str]]:
     """解析附加域名输入（换行/逗号/分号分隔），返回 (domains, errors)。"""
-    domains, errors = [], []
+    domains: list[str] = []
+    errors: list[str] = []
     for part in _DOMAIN_SPLIT_RE.split(raw or ''):
         part = (part or '').strip().lower().rstrip('.')
         if not part:
@@ -91,14 +99,16 @@ def parse_domain_lines(raw):
     return domains, errors
 
 
-def validate_domain_ownership(domains, site_id=None):
+def validate_domain_ownership(
+    domains: Any, site_id: int | None = None
+) -> list[str]:
     """校验附加域名的全局唯一性（与其它站点主域名/附加域名不能重复）。"""
-    normalized = [_normalize(d) for d in domains if _normalize(d)]
+    normalized = [n for n in (_normalize(d) for d in domains) if n]
     if not normalized:
         return []
     errors = []
     others = [s for s in _all_sites() if s.id != site_id]
-    used = {}
+    used: dict[str, str] = {}
     for s in others:
         primary = _normalize(s.domain)
         if primary:
@@ -119,7 +129,9 @@ def validate_domain_ownership(domains, site_id=None):
     return errors
 
 
-def validate_subdomain_scope(subdomain, base_domains, site_id=None):
+def validate_subdomain_scope(
+    subdomain: Any, base_domains: Any, site_id: int | None = None
+) -> str | None:
     """校验子域标签在“所属域名作用域”内唯一，返回错误文案或 None。
 
     规则：与其它站点子域同名时，仅当双方都有非空独立域名集合且集合不相交
@@ -129,7 +141,7 @@ def validate_subdomain_scope(subdomain, base_domains, site_id=None):
     if not sub:
         return None
     mine = {d for d in (base_domains or []) if d}
-    mapping = {}
+    mapping: dict[int, list[str | None]] = {}
     try:
         for row in SiteDomain.query.filter(SiteDomain.site_id != site_id).all():
             mapping.setdefault(row.site_id, []).append(_normalize(row.domain))
@@ -150,9 +162,9 @@ def validate_subdomain_scope(subdomain, base_domains, site_id=None):
     return None
 
 
-def sync_site_domains(site, domains):
+def sync_site_domains(site: Any, domains: Any) -> None:
     """把站点的附加域名同步为 domains（差量增删），不 commit。"""
-    target = []
+    target: list[str] = []
     for value in domains or []:
         normalized = _normalize(value)
         if normalized and normalized not in target:

@@ -9,9 +9,13 @@
   直接重建 ``url_map`` 中的路由规则，旧前缀立即失效。
 - 应用启动时 ``app/__init__.py`` 在注册后台蓝本前调用 ``get_admin_url_prefix()``。
 """
+from __future__ import annotations
+
 import json
 import os
 import re
+
+from typing import Any
 
 BASE_DIR = os.path.abspath(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
 CONFIG_PATH = os.path.join(BASE_DIR, 'instance', 'admin_config.json')
@@ -26,7 +30,7 @@ RESERVED = {'column', 'article', 'form', 'captcha', 'search', 'static', 'uploads
 _PREFIX_RE = re.compile(r'^[a-zA-Z0-9_-]{2,32}$')
 
 
-def load_admin_prefix():
+def load_admin_prefix() -> str:
     """读取已保存的后台前缀（不含斜杠）；文件缺失或损坏时回退默认值。
 
     需静默容错，保证任何情况下应用都能正常启动。
@@ -42,12 +46,12 @@ def load_admin_prefix():
     return prefix or DEFAULT_PREFIX
 
 
-def get_admin_url_prefix():
+def get_admin_url_prefix() -> str:
     """返回带前导斜杠的后台 URL 前缀，供 register_blueprint 使用，如 ``/admin``。"""
     return '/' + load_admin_prefix()
 
 
-def validate_prefix(raw):
+def validate_prefix(raw: Any) -> tuple[bool, str]:
     """规范化并校验前缀，返回 ``(ok: bool, normalized_or_msg: str)``。
 
     - 规范化：去首尾空白与斜杠、转小写；
@@ -64,7 +68,7 @@ def validate_prefix(raw):
     return True, prefix
 
 
-def mask_prefix_for_robots(prefix):
+def mask_prefix_for_robots(prefix: str) -> str:
     """返回 robots.txt 中可对外披露的后台前缀写法（首尾字母 + 通配符）。
 
     改前缀的意义就在于让后台地址不可猜，而 robots.txt 是公开文件，直接写入
@@ -91,7 +95,7 @@ def mask_prefix_for_robots(prefix):
     return prefix if masked == prefix else masked
 
 
-def save_admin_prefix(prefix):
+def save_admin_prefix(prefix: str) -> None:
     """将后台前缀落盘为 ``admin_config.json``，权限收敛为 600。"""
     os.makedirs(os.path.dirname(CONFIG_PATH), exist_ok=True)
     with open(CONFIG_PATH, 'w', encoding='utf-8') as f:

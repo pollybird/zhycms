@@ -8,7 +8,11 @@
 
 v3.2.6：改为按站点签发/校验（app.utils.api_jwt），不同站点可配置不同密钥。
 """
+from __future__ import annotations
+
 import time
+
+from typing import Any
 
 import jwt as pyjwt
 from flask import request
@@ -23,26 +27,26 @@ from .openapi import openapi_doc
 from .views import api_ok, api_err, active_user_for_identity
 
 
-def _login_max_fail():
+def _login_max_fail() -> int:
     try:
         return max(1, min(20, int(Setting.get('login_max_fail', '5') or 5)))
     except (TypeError, ValueError):
         return 5
 
 
-def _login_lock_minutes():
+def _login_lock_minutes() -> int:
     try:
         return max(1, min(1440, int(Setting.get('login_lock_minutes', '10') or 10)))
     except (TypeError, ValueError):
         return 10
 
 
-def _login_limit():
+def _login_limit() -> str:
     """登录端点限流值（每 IP 每分钟），从 Setting 读取。"""
     return f"{Setting.get('api_rate_limit_login', '5')} per minute"
 
 
-def _bearer_token():
+def _bearer_token() -> str:
     header = request.headers.get('Authorization', '') or ''
     if header.lower().startswith('bearer '):
         return header[7:].strip()
@@ -58,7 +62,7 @@ def _bearer_token():
         'password': {'type': 'string', 'format': 'password'},
     }},
 )
-def api_login():
+def api_login() -> Any:
     """用户名密码登录，签发 JWT。"""
     data = request.get_json(silent=True) or {}
     username = (data.get('username') or '').strip()
@@ -98,7 +102,7 @@ def api_login():
 
 @api_bp.route('/auth/refresh', methods=['POST'])
 @openapi_doc('刷新 access token', tags=['auth'], auth='jwt')
-def api_refresh():
+def api_refresh() -> Any:
     """用 refresh_token 换取新的 access_token。"""
     token = _bearer_token()
     if not token:
@@ -123,7 +127,7 @@ def api_refresh():
 
 @api_bp.route('/auth/logout', methods=['POST'])
 @openapi_doc('登出', tags=['auth'], auth='none')
-def api_logout():
+def api_logout() -> Any:
     """登出。
 
     v3.1.9 VULN-007：携带 token 时尝试把 jti 写入 Redis 黑名单，实现服务端

@@ -11,12 +11,16 @@ flask-jwt-extended 的签名密钥是应用级配置，无法按站点区分；�
   存量 token 在密钥一致时仍可继续使用；
 - 沿用 Redis ``jti`` 黑名单实现登出即时失效。
 """
+from __future__ import annotations
+
 import base64
 import hmac
 import json
 import logging
 import time
 import uuid
+
+from typing import Any
 
 import jwt as pyjwt
 from flask import current_app, has_app_context
@@ -36,14 +40,14 @@ _ACCESS_DEFAULT_MINUTES = 15
 _REFRESH_DEFAULT_DAYS = 7
 
 
-def _int_setting(key, default):
+def _int_setting(key: str, default: int) -> int:
     try:
         return int(Setting.get(key, str(default)) or default)
     except (TypeError, ValueError):
         return default
 
 
-def _current_site_id():
+def _current_site_id() -> int:
     try:
         from ..sites import current_site_id
         return current_site_id()
@@ -52,7 +56,7 @@ def _current_site_id():
         return 0
 
 
-def _site_secret(site_id):
+def _site_secret(site_id: int) -> str:
     """读取站点显式配置的 JWT 密钥，不回退到默认站点。
 
     默认站点的密钥即全局配置；其他站点必须单独配置，未配置时由调用方派生。
@@ -75,7 +79,7 @@ def _site_secret(site_id):
     return (Setting.get_for_site('jwt_secret_key', site_id) or '').strip()
 
 
-def _fallback_secret(site_id):
+def _fallback_secret(site_id: int) -> str:
     """未配置站点密钥时的回退值。
 
     默认站点继续使用应用级密钥，保证升级前签发的 token 仍有效；
@@ -88,7 +92,7 @@ def _fallback_secret(site_id):
     return hmac_hex(base, f'zhycms:jwt:site:{site_id}')
 
 
-def jwt_secret():
+def jwt_secret() -> str:
     """当前站点的 JWT 签名密钥；站点未配置时按站点派生回退密钥。"""
     if not has_app_context():
         return (current_app.config.get('JWT_SECRET_KEY')
@@ -97,14 +101,14 @@ def jwt_secret():
     return _site_secret(site_id) or _fallback_secret(site_id)
 
 
-def access_expires_seconds():
+def access_expires_seconds() -> int:
     """access token 有效期（秒）。"""
     minutes = max(_int_setting('jwt_access_expires_minutes',
                                _ACCESS_DEFAULT_MINUTES), 1)
     return minutes * 60
 
 
-def _refresh_expires_seconds():
+def _refresh_expires_seconds() -> int:
     days = max(_int_setting('jwt_refresh_expires_days',
                             _REFRESH_DEFAULT_DAYS), 1)
     return days * 86400
@@ -114,20 +118,20 @@ def _refresh_expires_seconds():
 # v3.3.5：国密 profile 下的 HS-SM3 JWS 编解码
 # ============================================================
 
-def _b64url_encode(raw):
+def _b64url_encode(raw: bytes) -> str:
     return base64.urlsafe_b64encode(raw).rstrip(b'=').decode('ascii')
 
 
-def _b64url_decode(text):
+def _b64url_decode(text: str) -> bytes:
     padding = '=' * (-len(text) % 4)
     return base64.urlsafe_b64decode(text + padding)
 
 
-def _json_bytes(obj):
+def _json_bytes(obj: Any) -> bytes:
     return json.dumps(obj, separators=(',', ':'), ensure_ascii=False).encode('utf-8')
 
 
-def _token_algorithm(token):
+def _token_algorithm(token: str) -> Any:
     try:
         header = json.loads(_b64url_decode(token.split('.')[0]))
         return header.get('alg')
@@ -135,7 +139,7 @@ def _token_algorithm(token):
         return None
 
 
-def _encode_hs_sm3(payload, secret):
+def _encode_hs_sm3(payload: dict[str, Any], secret: str) -> str:
     header = {'alg': GM_ALGORITHM, 'typ': 'JWT'}
     signing_input = '{}.{}'.format(
         _b64url_encode(_json_bytes(header)),
@@ -145,7 +149,7 @@ def _encode_hs_sm3(payload, secret):
     return f'{signing_input}.{signature}'
 
 
-def _decode_hs_sm3(token, secret, expected_type=None):
+def _decode_hs_sm3(token: str, secret: str, expected_type: str | None = None) -> dict[str, Any]:
     parts = token.split('.')
     if len(parts) != 3:
         raise pyjwt.DecodeError('token 格式非法')
@@ -176,7 +180,8 @@ def _decode_hs_sm3(token, secret, expected_type=None):
     return claims
 
 
-def create_token(identity, token_type='access', additional_claims=None):
+def create_token(identity: Any, token_type: str = 'access',
+                 additional_claims: dict[str, Any] | None = None) -> str:
     """按当前站点密钥签发 access/refresh token。"""
     now = int(time.time())
     expires = access_expires_seconds() if token_type == 'access' else _refresh_expires_seconds()
@@ -194,7 +199,7 @@ def create_token(identity, token_type='access', additional_claims=None):
     return pyjwt.encode(payload, jwt_secret(), algorithm=ALGORITHM)
 
 
-def decode_token(token, expected_type=None):
+def decode_token(token: str, expected_type: str | None = None) -> dict[str, Any]:
     """按当前站点密钥校验 token，返回 claims；失败抛 PyJWT 异常。"""
     if token and _token_algorithm(token) == GM_ALGORITHM:
         return _decode_hs_sm3(token, jwt_secret(), expected_type)

@@ -3,6 +3,10 @@
 从 app/admin/content/column.py 的 _save_column / _save_column_translations /
 _save_page_field_values / _save_fields / _parse_field_form 抽离而来。
 """
+from __future__ import annotations
+
+from typing import Any, cast
+
 from flask_babel import gettext as _gettext
 
 from ..extensions import db
@@ -16,7 +20,9 @@ from ..models.audit import OP_CREATE, OP_UPDATE, MODULE_COLUMN
 from ..sites import current_site_id
 
 
-def save_column(column, *, form_data, files_data):
+def save_column(
+    column: Column | None, *, form_data: Any, files_data: Any
+) -> tuple[Column | None, list[tuple[str, str]]]:
     """新增或更新栏目。
 
     :param column: Column 实例；为 None 表示新建
@@ -24,9 +30,9 @@ def save_column(column, *, form_data, files_data):
     :param files_data: 文件数据（request.files）
     :returns: (column_or_None, messages)
     """
-    messages = []
+    messages: list[tuple[str, str]] = []
 
-    def _flash(msg, category='info'):
+    def _flash(msg: str, category: str = 'info') -> None:
         messages.append((category, msg))
 
     name = (form_data.get('name') or '').strip()
@@ -65,7 +71,7 @@ def save_column(column, *, form_data, files_data):
         parent_id = None
 
     is_new = column is None
-    if is_new:
+    if column is None:
         column = Column(slug=slug, site_id=current_site_id())
 
     column.name = name
@@ -125,7 +131,7 @@ def save_column(column, *, form_data, files_data):
     return column, messages
 
 
-def _parse_field_form(form_data):
+def _parse_field_form(form_data: Any) -> list[dict[str, Any]]:
     """从表单解析自定义字段列表（用于新增/编辑栏目）。"""
     fields = []
     raw_keys = form_data.getlist('field_key[]')
@@ -156,7 +162,7 @@ def _parse_field_form(form_data):
     return fields
 
 
-def _save_fields(column, form_data):
+def _save_fields(column: Column, form_data: Any) -> None:
     """保存栏目的自定义字段配置。"""
     new_fields = _parse_field_form(form_data)
 
@@ -167,7 +173,7 @@ def _save_fields(column, form_data):
             f.is_deleted = True
 
     # 校验字段 key 唯一
-    seen_keys = set()
+    seen_keys: set[str] = set()
     for f in new_fields:
         if f['field_key'] in seen_keys:
             # 重复 key 静默忽略
@@ -191,7 +197,7 @@ def _save_fields(column, form_data):
         field.is_deleted = False
 
 
-def _save_column_translations(column, form_data):
+def _save_column_translations(column: Column, form_data: Any) -> None:
     """保存栏目各语种翻译（v2.5.0）。
 
     表单字段命名：{field}_{locale}，如 name_en / page_content_en。
@@ -202,7 +208,7 @@ def _save_column_translations(column, form_data):
     if not locales:
         return
 
-    existing = {tr.locale: tr for tr in column.translations}
+    existing = {tr.locale: tr for tr in cast(list[Any], column.translations)}
     trans_fields = ('name', 'summary', 'page_content', 'seo_title', 'seo_keywords', 'seo_description')
 
     for loc in locales:
@@ -224,7 +230,9 @@ def _save_column_translations(column, form_data):
                 setattr(tr, fld, (form_data.get(f'{fld}_{loc}') or '').strip())
 
 
-def _save_page_field_values(column, form_data, files_data):
+def _save_page_field_values(
+    column: Column, form_data: Any, files_data: Any
+) -> Column | None:
     """保存单页栏目自身的自定义字段值（存入 ColumnFieldValue）。
 
     支持 text/textarea/richtext/url/number 与 image/file 上传，

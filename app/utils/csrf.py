@@ -17,13 +17,15 @@
 
 注意：依赖 Session Cookie（登录后台/前台表单场景均成立）。
 """
+from __future__ import annotations
+
 import hmac
 import secrets
 
 from flask import abort, request, session
 
 
-def generate_csrf_token():
+def generate_csrf_token() -> str:
     """取当前 Session 的 CSRF Token，没有则生成并写入。"""
     token = session.get('_csrf_token')
     if not token:
@@ -32,17 +34,17 @@ def generate_csrf_token():
     return token
 
 
-def csrf_token():
+def csrf_token() -> str:
     """Jinja 全局函数别名，模板中 {{ csrf_token() }} 使用。"""
     return generate_csrf_token()
 
 
-def _csrf_skipped_path():
+def _csrf_skipped_path() -> bool:
     path = request.path
     return path.startswith('/api/') or path.startswith('/healthz')
 
 
-def validate_csrf():
+def validate_csrf() -> None:
     """before_request 钩子：状态变更请求强制校验 CSRF Token。"""
     if request.method not in ('POST', 'PUT', 'PATCH', 'DELETE'):
         return

@@ -17,14 +17,18 @@ v3.1.8 二次加固，封堵以下绕过：
 注意：DNS 重绑定存在 TOCTOU 竞态（校验与请求之间 DNS 记录可能翻转），
 彻底防御仍需出口防火墙兜底，见 SECURITY.md「安全配置基线」第 5 条。
 """
+from __future__ import annotations
+
 import ipaddress
 import socket
+from collections.abc import Collection
+from typing import cast
 from urllib.parse import urlparse
 
 _THIS_NET = ipaddress.ip_network('0.0.0.0/8')
 
 
-def _ip_is_forbidden(ip):
+def _ip_is_forbidden(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
     """判定 IP 是否为内网/保留/不可路由地址（含 IPv4-mapped IPv6 递归）。"""
     mapped = getattr(ip, 'ipv4_mapped', None)
     if mapped is not None:
@@ -35,7 +39,9 @@ def _ip_is_forbidden(ip):
     )
 
 
-def _resolve_host_ips(host, resolve_dns):
+def _resolve_host_ips(
+    host: str, resolve_dns: bool
+) -> list[ipaddress.IPv4Address | ipaddress.IPv6Address]:
     """收集主机名对应的全部 IP（字面量 + 可选 DNS 解析）。
 
     resolve_dns=False 时仅识别 IP 字面量（含 inet_aton 非常规形式），
@@ -69,7 +75,8 @@ def _resolve_host_ips(host, resolve_dns):
     return ips
 
 
-def assert_safe_external_url(url, allowed_hosts=None, allow_schemes=('https', 'http')):
+def assert_safe_external_url(url: str, allowed_hosts: Collection[str] | None = None,
+                             allow_schemes: tuple[str, ...] = ('https', 'http')) -> str:
     """校验外部 URL 安全性：协议白名单 + 可选域名白名单 + 内网 IP 黑名单。
 
     校验通过返回原 URL，否则抛 ValueError。
@@ -81,7 +88,7 @@ def assert_safe_external_url(url, allowed_hosts=None, allow_schemes=('https', 'h
     host = parsed.hostname
     if not host:
         raise ValueError('缺少主机名')
-    whitelisted = bool(allowed_hosts) and host in allowed_hosts
+    whitelisted = bool(allowed_hosts) and host in cast(Collection[str], allowed_hosts)
     if allowed_hosts and not whitelisted:
         raise ValueError(f'不在白名单: {host}')
     for ip in _resolve_host_ips(host, resolve_dns=not whitelisted):
@@ -90,7 +97,7 @@ def assert_safe_external_url(url, allowed_hosts=None, allow_schemes=('https', 'h
     return url
 
 
-def assert_http_url(url, allow_private=True):
+def assert_http_url(url: str, allow_private: bool = True) -> str:
     """校验服务地址格式（scheme / host），可选放行内网地址。
 
     用于管理员可配置的服务端地址（如 Meilisearch，生产常部署在内网

@@ -1,8 +1,11 @@
 """后端工厂与公共 API（v3.3.6 自 app/utils/search.py 拆出）。"""
+from __future__ import annotations
+
 import os
 import json
 import threading
 from datetime import datetime
+from typing import Any, cast
 
 from flask import current_app, g
 
@@ -10,11 +13,12 @@ from ...constants import Search as _S
 from ...extensions import db
 from ...models.setting import Setting
 from ...models.article import Article
+from .base import SearchBackend
 from .documents import TYPE_ARTICLE, _get_index_root
 from .providers import get_search_providers
 
 
-def _pkg():
+def _pkg() -> Any:
     """包级命名空间：测试通过替换包属性注入隔离路径/慢任务。"""
     from app.utils import search as _pkg_mod
     return _pkg_mod
@@ -27,7 +31,7 @@ from .meili_backend import MeilisearchBackend
 # 后端工厂与公共 API
 # ============================================================
 
-def get_backend():
+def get_backend() -> SearchBackend:
     """根据 Setting 返回当前搜索后端（每请求缓存）。
 
     v3.1.4：无法识别的历史引擎值（如迁移未覆盖的残留 'whoosh'）
@@ -36,6 +40,7 @@ def get_backend():
     if hasattr(g, '_search_backend'):
         return g._search_backend
     engine = Setting.get('search_engine', _S.DEFAULT_ENGINE)
+    backend: SearchBackend
     if engine == _S.ENGINE_TANTIVY:
         backend = TantivyBackend()
     elif engine == _S.ENGINE_MEILI:
@@ -49,7 +54,13 @@ def get_backend():
     return backend
 
 
-def search_articles(keyword, page=1, per_page=20, locale=None, site_id=None):
+def search_articles(
+    keyword: str,
+    page: int = 1,
+    per_page: int = 20,
+    locale: str | None = None,
+    site_id: int | None = None,
+) -> tuple[list[dict[str, Any]], int]:
     """公共搜索 API：返回 (items, total)。
     后端故障时自动回退到 SQL LIKE。locale 为当前语言代码。
     v3.2.0：site_id 非 None 时仅检索该站点内容（前台按当前站点隔离）。
@@ -94,7 +105,7 @@ def search_articles(keyword, page=1, per_page=20, locale=None, site_id=None):
         return [], 0
 
 
-def reindex_article(article_id):
+def reindex_article(article_id: int) -> None:
     """文章保存/更新后重新索引（写入全部语言索引）。"""
     if Setting.get('search_index_on_save') != 'on':
         return
@@ -109,7 +120,7 @@ def reindex_article(article_id):
         current_app.logger.warning('索引文章 %s 失败: %s', article_id, e)
 
 
-def unindex_article(article_id):
+def unindex_article(article_id: int) -> None:
     """文章删除后从全部语言索引中移除。"""
     if Setting.get('search_index_on_save') != 'on':
         return
@@ -120,7 +131,7 @@ def unindex_article(article_id):
         current_app.logger.warning('移除索引 %s 失败: %s', article_id, e)
 
 
-def reindex_object(type_, obj_id):
+def reindex_object(type_: str, obj_id: int) -> None:
     """插件内容保存/更新后重新索引（写入全部语言索引）。
 
     提供者 get_doc 返回 None（下架/不可见）时自动从索引移除。
@@ -134,7 +145,7 @@ def reindex_object(type_, obj_id):
         current_app.logger.warning('索引 %s#%s 失败: %s', type_, obj_id, e)
 
 
-def unindex_object(type_, obj_id):
+def unindex_object(type_: str, obj_id: int) -> None:
     """插件内容删除/下架后从全部语言索引中移除。"""
     if Setting.get('search_index_on_save') != 'on':
         return
@@ -145,7 +156,7 @@ def unindex_object(type_, obj_id):
         current_app.logger.warning('移除索引 %s#%s 失败: %s', type_, obj_id, e)
 
 
-def build_result_url(item):
+def build_result_url(item: dict[str, Any]) -> str:
     """请求上下文中为搜索结果项生成详情 URL（按内容类型分发）。"""
     from flask import url_for
     type_ = item.get('type') or TYPE_ARTICLE
@@ -165,7 +176,7 @@ def build_result_url(item):
     return '#'
 
 
-def rebuild_all():
+def rebuild_all() -> tuple[int, int]:
     """重建全部索引（全部语言）。返回 (indexed_count, error_count)。"""
     backend = get_backend()
     return backend.rebuild_all()
@@ -188,11 +199,11 @@ _REBUILD_STATUS_DEFAULTS = {
 }
 
 
-def _rebuild_status_path():
+def _rebuild_status_path() -> str:
     return os.path.join(_pkg()._get_index_root(), _REBUILD_STATUS_FILE)
 
 
-def _write_rebuild_status(payload):
+def _write_rebuild_status(payload: dict[str, Any]) -> None:
     """原子写入重建状态文件（多 worker 共享读取）。"""
     path = _pkg()._rebuild_status_path()
     tmp = path + '.tmp'
@@ -201,7 +212,7 @@ def _write_rebuild_status(payload):
     os.replace(tmp, path)
 
 
-def get_rebuild_status():
+def get_rebuild_status() -> dict[str, Any]:
     """读取后台重建状态；从未执行过返回空闲状态。
 
     始终返回完整字段（缺失键用默认值补齐），避免模板 tojson 收到
@@ -221,7 +232,7 @@ def get_rebuild_status():
     return dict(_REBUILD_STATUS_DEFAULTS)
 
 
-def _reindex_changed_since(started):
+def _reindex_changed_since(started: datetime) -> int:
     """重建完成后补索引：重建期间被修改/删除的文章按 id 再同步一次。
 
     重建开始时取的是数据库快照，快照之后的增量写入可能因目录被清空而
@@ -244,14 +255,14 @@ def _reindex_changed_since(started):
     return count
 
 
-def start_rebuild(app=None):
+def start_rebuild(app: Any = None) -> tuple[bool, str]:
     """后台线程重建全站索引，立即返回，不阻塞请求。
 
     返回 (started, message)。通过状态文件 + 锁文件实现多 worker 互斥，
     状态由 get_rebuild_status() 供页面轮询。
     """
     if app is None:
-        app = current_app._get_current_object()
+        app = cast(Any, current_app)._get_current_object()
     lock_path = os.path.join(_pkg()._get_index_root(), _REBUILD_LOCK_FILE)
     try:
         fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
@@ -269,12 +280,12 @@ def start_rebuild(app=None):
         'message': '正在后台重建索引',
     })
 
-    def _bg():
+    def _bg() -> None:
         with app.app_context():
             try:
                 indexed, errors = _pkg().rebuild_all()
                 caught = _reindex_changed_since(started)
-                payload = {
+                payload: dict[str, Any] = {
                     'state': 'success',
                     'started_at': started.isoformat(timespec='seconds'),
                     'finished_at': datetime.now().isoformat(timespec='seconds'),
@@ -305,7 +316,7 @@ def start_rebuild(app=None):
 
 
 
-def health():
+def health() -> tuple[bool, str]:
     """搜索后端健康检查。"""
     backend = get_backend()
     return backend.health()

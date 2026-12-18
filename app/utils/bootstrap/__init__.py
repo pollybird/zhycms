@@ -6,6 +6,8 @@
 
 所有公司名称、品牌名称均为虚构，与现实企业无关。
 """
+from __future__ import annotations
+
 from .admin_user import create_admin
 from .demo import generate_demo_data
 from .settings import init_default_settings

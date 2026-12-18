@@ -1,9 +1,12 @@
 """主题与模板辅助工具：管理多主题、列出可用模板、主题包上传校验。"""
+from __future__ import annotations
+
 import json
 import logging
 import os
 import re
 from functools import lru_cache
+from typing import Any
 
 from flask import current_app
 from sqlalchemy.exc import SQLAlchemyError
@@ -39,7 +42,7 @@ THEME_REQUIRED_FILES = (
 SYSTEM_TEMPLATES = {'base', '404', '500', 'closed', 'form_closed'}
 
 
-def _read_manifest(theme_dir):
+def _read_manifest(theme_dir: str) -> dict[str, Any]:
     """读取主题目录的 manifest.json；失败返回 {}。"""
     mf = os.path.join(theme_dir, 'manifest.json')
     if not os.path.isfile(mf):
@@ -51,7 +54,7 @@ def _read_manifest(theme_dir):
         return {}
 
 
-def list_theme_records(active=None):
+def list_theme_records(active: str | None = None) -> list[dict[str, Any]]:
     """返回所有已发现主题的记录列表。
 
     每条记录: {
@@ -66,7 +69,7 @@ def list_theme_records(active=None):
     """
     if active is None:
         active = get_active_theme()
-    records = []
+    records: list[dict[str, Any]] = []
     if not os.path.isdir(THEMES_DIR):
         return records
     for slug in sorted(os.listdir(THEMES_DIR)):
@@ -137,7 +140,7 @@ TEMPLATE_CATEGORIES = {
 }
 
 
-def get_active_theme():
+def get_active_theme() -> str:
     """获取当前启用的主题名称（v3.2.0：站点主题 → 全局主题 fallback）。"""
     theme = ''
     try:
@@ -157,17 +160,17 @@ def get_active_theme():
     return theme
 
 
-def theme_template(template_name):
+def theme_template(template_name: str) -> str:
     """将模板名转换为带主题前缀的完整路径，如 'list' -> 'themes/default/list.html'。"""
     theme = get_active_theme()
     return f'themes/{theme}/{template_name}.html'
 
 
-def list_themes():
+def list_themes() -> list[tuple[str, str]]:
     """列出所有可用主题。
     返回 [(name, name), ...]，name 即目录名。
     """
-    themes = []
+    themes: list[tuple[str, str]] = []
     if not os.path.isdir(THEMES_DIR):
         return [('default', 'default')]
     for name in sorted(os.listdir(THEMES_DIR)):
@@ -176,7 +179,8 @@ def list_themes():
     return themes if themes else [('default', 'default')]
 
 
-def list_theme_templates(theme=None, category=None):
+def list_theme_templates(theme: str | None = None,
+                         category: str | None = None) -> list[tuple[str, str]]:
     """列出指定主题下可选的模板。
     category: 'list' / 'detail' / 'page' / None(全部)
     返回 [(name, label), ...]
@@ -200,7 +204,7 @@ def list_theme_templates(theme=None, category=None):
     else:
         prefix = None
 
-    templates = []
+    templates: list[tuple[str, str]] = []
     for fname in sorted(os.listdir(theme_dir)):
         if not fname.endswith('.html'):
             continue
@@ -216,7 +220,7 @@ def list_theme_templates(theme=None, category=None):
     return templates
 
 
-def get_column_template(column, category):
+def get_column_template(column: Any, category: str) -> str:
     """获取栏目的指定模板，未设置则返回默认值。
     category: 'list' / 'detail' / 'page'
     """

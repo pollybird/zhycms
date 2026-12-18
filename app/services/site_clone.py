@@ -5,9 +5,13 @@
 
 回收站只做站点软删除，内容行保留；到期后先自动备份再彻底删除。
 """
+from __future__ import annotations
+
 import json
 import logging
 from datetime import datetime, timedelta
+
+from typing import Any, Callable, cast
 
 from sqlalchemy import inspect, text
 from sqlalchemy.exc import SQLAlchemyError
@@ -49,9 +53,9 @@ class CloneError(Exception):
     """站点克隆失败（入口层转成表单错误或任务失败信息）。"""
 
 
-def estimate_clone_size(source_site_id):
+def estimate_clone_size(source_site_id: int) -> dict[str, int]:
     """估算源站内容量，用于选择同步/异步克隆。"""
-    counts = {
+    counts: dict[str, int] = {
         'columns': Column.query.filter_by(site_id=source_site_id).count(),
         'articles': Article.query.filter_by(site_id=source_site_id).count(),
         'fragments': Fragment.query.filter_by(site_id=source_site_id).count(),
@@ -83,21 +87,21 @@ def estimate_clone_size(source_site_id):
 class _Bulker:
     """按批次提交，避免 SQLite 长事务锁库。"""
 
-    def __init__(self, every=BATCH_SIZE):
+    def __init__(self, every: int = BATCH_SIZE) -> None:
         self.every = every
         self.count = 0
 
-    def add(self, obj):
+    def add(self, obj: Any) -> None:
         db.session.add(obj)
         self.count += 1
         if self.count % self.every == 0:
             db.session.commit()
 
-    def flush(self):
+    def flush(self) -> None:
         db.session.commit()
 
 
-def _copy_fields(src, dst, skip=('id',)):
+def _copy_fields(src: Any, dst: Any, skip: tuple[str, ...] = ('id',)) -> Any:
     for name in src.__table__.columns.keys():
         if name in skip:
             continue
@@ -105,7 +109,7 @@ def _copy_fields(src, dst, skip=('id',)):
     return dst
 
 
-def _unique_slug(model, site_id, slug):
+def _unique_slug(model: Any, site_id: int, slug: str) -> str:
     existing = {row[0] for row in db.session.query(model.slug).filter(
         model.site_id == site_id).all()}
     candidate = slug
@@ -116,7 +120,9 @@ def _unique_slug(model, site_id, slug):
     return candidate
 
 
-def _notify(progress, percent, message):
+def _notify(
+    progress: Callable[[int, str], Any] | None, percent: int, message: str
+) -> None:
     if progress is None:
         return
     try:
@@ -125,7 +131,13 @@ def _notify(progress, percent, message):
         logger.debug('克隆进度回调失败：%s', e)
 
 
-def clone_site(source_site_id, target, options=None, progress=None, job_id=None):
+def clone_site(
+    source_site_id: int,
+    target: dict[str, Any],
+    options: dict[str, Any] | None = None,
+    progress: Callable[[int, str], Any] | None = None,
+    job_id: int | None = None,
+) -> dict[str, Any]:
     """克隆站点，返回 {site_id, counts, elapsed_ms}；失败抛 CloneError。
 
     target 必须是包含 name/slug/domain 等字段的字典；传入 site_id 等
@@ -190,12 +202,17 @@ def clone_site(source_site_id, target, options=None, progress=None, job_id=None)
     return {'site_id': site.id, 'counts': counts, 'elapsed_ms': elapsed}
 
 
-def run_clone_job(job_id, source_site_id, target, options):
+def run_clone_job(
+    job_id: int,
+    source_site_id: int,
+    target: dict[str, Any],
+    options: dict[str, Any] | None,
+) -> None:
     """后台线程入口：执行克隆并把进度/结果写回任务记录。"""
     from .site_jobs import set_progress, fail_job
     from ..models.site_job import JOB_RUNNING, JOB_SUCCESS
 
-    def _progress(percent, message):
+    def _progress(percent: int, message: str) -> None:
         set_progress(job_id, progress=percent, message=message)
 
     set_progress(job_id, status=JOB_RUNNING, progress=0, message='开始克隆')
@@ -211,8 +228,13 @@ def run_clone_job(job_id, source_site_id, target, options):
         fail_job(job_id, f'克隆失败：{e}')
 
 
-def _copy_content(source, site, options, progress):
-    counts = {}
+def _copy_content(
+    source: Site,
+    site: Site,
+    options: dict[str, Any],
+    progress: Callable[[int, str], Any] | None,
+) -> dict[str, int]:
+    counts: dict[str, int] = {}
 
     # 1. settings 白名单
     counts['settings'] = _copy_settings(source.id, site.id)
@@ -257,7 +279,7 @@ def _copy_content(source, site, options, progress):
     return counts
 
 
-def _copy_settings(source_id, target_id):
+def _copy_settings(source_id: int, target_id: int) -> int:
     rows = Setting.query.filter(
         Setting.site_id == source_id,
         Setting.key.in_(SETTINGS_ALLOWLIST)).all()
@@ -267,10 +289,10 @@ def _copy_settings(source_id, target_id):
     return len(rows)
 
 
-def _copy_columns(source_id, target_id):
+def _copy_columns(source_id: int, target_id: int) -> dict[int, int]:
     """复制栏目树，返回 {旧 id: 新 id}。"""
     columns = Column.query.filter_by(site_id=source_id).all()
-    mapping = {}
+    mapping: dict[int, int] = {}
     remaining = list(columns)
     bulker = _Bulker()
     while remaining:
@@ -307,13 +329,13 @@ def _copy_columns(source_id, target_id):
     return mapping
 
 
-def _copy_column_fields(column_map):
+def _copy_column_fields(column_map: dict[int, int]) -> dict[int, int]:
     source_ids = list(column_map)
     if not source_ids:
         return {}
     fields = ColumnField.query.filter(
         ColumnField.column_id.in_(source_ids)).all()
-    mapping = {}
+    mapping: dict[int, int] = {}
     bulker = _Bulker()
     for field in fields:
         new_field = ColumnField(column_id=column_map[field.column_id])
@@ -325,7 +347,9 @@ def _copy_column_fields(column_map):
     return mapping
 
 
-def _copy_column_field_values(column_map, field_map):
+def _copy_column_field_values(
+    column_map: dict[int, int], field_map: dict[int, int]
+) -> int:
     if not column_map:
         return 0
     rows = ColumnFieldValue.query.filter(
@@ -345,7 +369,7 @@ def _copy_column_field_values(column_map, field_map):
     return count
 
 
-def _copy_column_translations(column_map):
+def _copy_column_translations(column_map: dict[int, int]) -> int:
     if not column_map:
         return 0
     rows = ColumnTranslation.query.filter(
@@ -359,7 +383,7 @@ def _copy_column_translations(column_map):
     return len(rows)
 
 
-def _copy_fragments(source_id, target_id):
+def _copy_fragments(source_id: int, target_id: int) -> int:
     rows = Fragment.query.filter_by(site_id=source_id).all()
     bulker = _Bulker()
     for row in rows:
@@ -380,9 +404,11 @@ def _copy_fragments(source_id, target_id):
     return len(rows)
 
 
-def _copy_articles(source_id, target_id, column_map):
+def _copy_articles(
+    source_id: int, target_id: int, column_map: dict[int, int]
+) -> dict[int, int]:
     articles = Article.query.filter_by(site_id=source_id).all()
-    mapping = {}
+    mapping: dict[int, int] = {}
     bulker = _Bulker()
     for article in articles:
         new_col_id = column_map.get(article.column_id)
@@ -400,7 +426,9 @@ def _copy_articles(source_id, target_id, column_map):
     return mapping
 
 
-def _copy_article_field_values(article_map, field_map):
+def _copy_article_field_values(
+    article_map: dict[int, int], field_map: dict[int, int]
+) -> int:
     if not article_map:
         return 0
     rows = ArticleFieldValue.query.filter(
@@ -420,7 +448,7 @@ def _copy_article_field_values(article_map, field_map):
     return count
 
 
-def _copy_article_translations(article_map):
+def _copy_article_translations(article_map: dict[int, int]) -> int:
     if not article_map:
         return 0
     rows = ArticleTranslation.query.filter(
@@ -434,7 +462,9 @@ def _copy_article_translations(article_map):
     return len(rows)
 
 
-def _copy_builder_pages(source_id, target_id, column_map):
+def _copy_builder_pages(
+    source_id: int, target_id: int, column_map: dict[int, int]
+) -> int:
     pages = BuilderPage.query.filter_by(site_id=source_id).all()
     bulker = _Bulker()
     count = 0
@@ -462,16 +492,18 @@ _PLUGIN_SITE_TABLES = (
 )
 
 
-def _has_table(name):
+def _has_table(name: str) -> bool:
     try:
         return inspect(db.engine).has_table(name)
     except SQLAlchemyError:
         return False
 
 
-def _copy_plugins(source_id, target_id, column_map):
+def _copy_plugins(
+    source_id: int, target_id: int, column_map: dict[int, int]
+) -> dict[str, int]:
     """按「父表 → 子表」顺序复制插件内容，未安装的表直接跳过。"""
-    counts = {}
+    counts: dict[str, int] = {}
     counts.update(_copy_forms(source_id, target_id))
     counts.update(_copy_products(source_id, target_id, column_map))
     counts.update(_copy_recruit(source_id, target_id))
@@ -481,14 +513,14 @@ def _copy_plugins(source_id, target_id, column_map):
     return counts
 
 
-def _copy_forms(source_id, target_id):
+def _copy_forms(source_id: int, target_id: int) -> dict[str, int]:
     if not _has_table('forms'):
         return {'forms': 0, 'form_fields': 0, 'form_translations': 0}
     from plugins.form.models import Form, FormField, FormTranslation
 
     forms = Form.query.filter_by(site_id=source_id).all()
     bulker = _Bulker()
-    form_map = {}
+    form_map: dict[int, int] = {}
     for form in forms:
         new_form = Form(
             site_id=target_id,
@@ -517,14 +549,16 @@ def _copy_forms(source_id, target_id):
             'form_translations': trans_count}
 
 
-def _copy_products(source_id, target_id, column_map):
+def _copy_products(
+    source_id: int, target_id: int, column_map: dict[int, int]
+) -> dict[str, int]:
     if not _has_table('products'):
         return {'products': 0, 'product_translations': 0}
     from plugins.product.models import Product, ProductTranslation
 
     products = Product.query.filter_by(site_id=source_id).all()
     bulker = _Bulker()
-    product_map = {}
+    product_map: dict[int, int] = {}
     for product in products:
         new_col_id = column_map.get(product.column_id)
         if new_col_id is None:
@@ -549,14 +583,14 @@ def _copy_products(source_id, target_id, column_map):
             'product_translations': trans_count}
 
 
-def _copy_recruit(source_id, target_id):
+def _copy_recruit(source_id: int, target_id: int) -> dict[str, int]:
     if not _has_table('recruit_jobs'):
         return {'recruit_jobs': 0, 'recruit_job_translations': 0}
     from plugins.recruit.models import RecruitJob, RecruitJobTranslation
 
     jobs = RecruitJob.query.filter_by(site_id=source_id).all()
     bulker = _Bulker()
-    job_map = {}
+    job_map: dict[int, int] = {}
     for job in jobs:
         new_job = RecruitJob(site_id=target_id)
         _copy_fields(job, new_job, skip=('id', 'site_id'))
@@ -577,14 +611,14 @@ def _copy_recruit(source_id, target_id):
             'recruit_job_translations': trans_count}
 
 
-def _copy_friend_links(source_id, target_id):
+def _copy_friend_links(source_id: int, target_id: int) -> dict[str, int]:
     if not _has_table('friend_links'):
         return {'friend_links': 0, 'friend_link_translations': 0}
     from plugins.friend_link.models import FriendLink, FriendLinkTranslation
 
     links = FriendLink.query.filter_by(site_id=source_id).all()
     bulker = _Bulker()
-    link_map = {}
+    link_map: dict[int, int] = {}
     for link in links:
         new_link = FriendLink(site_id=target_id)
         _copy_fields(link, new_link, skip=('id', 'site_id'))
@@ -605,14 +639,14 @@ def _copy_friend_links(source_id, target_id):
             'friend_link_translations': trans_count}
 
 
-def _copy_banners(source_id, target_id):
+def _copy_banners(source_id: int, target_id: int) -> dict[str, int]:
     if not _has_table('banner_groups'):
         return {'banner_groups': 0, 'banners': 0}
     from plugins.banner.models import BannerGroup, Banner
 
     groups = BannerGroup.query.filter_by(site_id=source_id).all()
     bulker = _Bulker()
-    group_map = {}
+    group_map: dict[int, int] = {}
     for group in groups:
         new_group = BannerGroup(
             site_id=target_id,
@@ -635,14 +669,14 @@ def _copy_banners(source_id, target_id):
     return {'banner_groups': len(group_map), 'banners': banner_count}
 
 
-def _copy_tutorials(source_id, target_id):
+def _copy_tutorials(source_id: int, target_id: int) -> dict[str, int]:
     if not _has_table('tutorial_categories'):
         return {'tutorial_categories': 0, 'tutorials': 0}
     from plugins.tutorial.models import TutorialCategory, Tutorial
 
     categories = TutorialCategory.query.filter_by(site_id=source_id).all()
     bulker = _Bulker()
-    category_map = {}
+    category_map: dict[int, int] = {}
     for category in categories:
         new_category = TutorialCategory(
             site_id=target_id,
@@ -671,11 +705,11 @@ def _copy_tutorials(source_id, target_id):
 # 清理与回收站
 # ============================================================
 
-def _delete_plugin_content(site_id):
+def _delete_plugin_content(site_id: int) -> None:
     """删除站点插件内容（含提交记录），表不存在时跳过。"""
     insp = inspect(db.engine)
 
-    def _exec(sql):
+    def _exec(sql: str) -> None:
         try:
             db.session.execute(text(sql), {'sid': site_id})
         except SQLAlchemyError as e:
@@ -729,7 +763,7 @@ def _delete_plugin_content(site_id):
         _exec('DELETE FROM tutorial_categories WHERE site_id = :sid')
 
 
-def delete_all_site_content(site_id, commit=True):
+def delete_all_site_content(site_id: int, commit: bool = True) -> int:
     """删除站点全部内容，返回受影响表数。
 
     commit=True 时立即提交；commit=False 时仅 flush，由调用方统一提交，
@@ -749,7 +783,7 @@ def delete_all_site_content(site_id, commit=True):
         raise
 
 
-def _delete_site_content(site_id):
+def _delete_site_content(site_id: int) -> int:
     """按「子表 → 父表」顺序删除站点内容，不负责提交事务。"""
     tables = 0
 
@@ -818,7 +852,7 @@ def _delete_site_content(site_id):
     return tables
 
 
-def cleanup_partial_clone(target_site_id):
+def cleanup_partial_clone(target_site_id: int) -> int:
     """清理克隆失败留下的目标站点及其内容，返回清理表数。"""
     site = db.session.get(Site, target_site_id)
     if site is None:
@@ -835,7 +869,9 @@ def cleanup_partial_clone(target_site_id):
         raise
 
 
-def move_site_to_recycle(site, deleted_by=None, days=RECYCLE_DAYS):
+def move_site_to_recycle(
+    site: Site, deleted_by: int | None = None, days: int = RECYCLE_DAYS
+) -> SiteRecycleBin:
     """站点软删除并写入回收站，内容保留。"""
     if site.id == DEFAULT_SITE_ID or site.is_default:
         raise ValueError('默认站点不可删除')
@@ -853,7 +889,8 @@ def move_site_to_recycle(site, deleted_by=None, days=RECYCLE_DAYS):
             purge_at=datetime.now() + timedelta(days=days),
             snapshot_json=json.dumps({
                 'slug': site.slug, 'domain': site.domain,
-                'domains': [row.domain for row in (site.domain_entries or [])],
+                'domains': [row.domain for row in
+                            (cast(list[Any], site.domain_entries) or [])],
                 'subdomain': site.subdomain, 'theme': site.theme,
                 'status': site.status,
             }, ensure_ascii=False),
@@ -871,7 +908,7 @@ def move_site_to_recycle(site, deleted_by=None, days=RECYCLE_DAYS):
     return record
 
 
-def restore_site(record):
+def restore_site(record: SiteRecycleBin) -> Site:
     """从回收站恢复站点；恢复后保持关闭，由管理员手动开放。"""
     site = db.session.get(Site, record.site_id)
     if site is None:
@@ -886,7 +923,9 @@ def restore_site(record):
     return site
 
 
-def purge_site(site_id, created_by=None, require_backup=True):
+def purge_site(
+    site_id: int, created_by: int | None = None, require_backup: bool = True
+) -> bool:
     """彻底删除站点：先自动导出备份，再删除内容与站点行。"""
     site = db.session.get(Site, site_id)
     if site is None:
@@ -907,7 +946,7 @@ def purge_site(site_id, created_by=None, require_backup=True):
     return True
 
 
-def purge_expired_recycle_bin(now=None):
+def purge_expired_recycle_bin(now: datetime | None = None) -> int:
     """处理到期的回收站记录：自动备份 → 彻底删除；失败保留记录。"""
     now = now or datetime.now()
     records = SiteRecycleBin.query.filter(

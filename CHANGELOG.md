@@ -24,8 +24,10 @@
 ### Changed
 
 - **类型注解基础设施与首批包**：新增 `mypy.ini` 与 CI 的 `typing` job（当前为观察态，不阻塞合并），`requirements-dev.txt` 增加 `mypy` 与 `types-requests` / `types-PyYAML` / `types-python-dateutil`（仅开发依赖）。按渐进策略先把 `app/core`、`app/config`、`app/constants`、`app/models` 纳入 `disallow_untyped_defs` 严格模式，共补齐 **105 个函数**的参数与返回注解；被 import 的其它模块暂以 `follow_imports = silent` 只分析不报错，避免一次性引入存量告警。注解均为静态信息，运行时行为不变。
+- **类型注解第二批**：把业务逻辑层与接口层纳入严格模式——`app/services`（15 个模块、173 个函数）、`app/startup`（3 个模块、17 个函数）、`app/api`（4 个模块、64 个函数），共补充 **254 个函数**注解。ORM 关系属性（`translations`、`role_assignments`、`domain_entries` 等）不做类级注解，仅在迭代处按 `cast(list[Any], ...)` 处理，避免触发 SQLAlchemy Annotated Declarative 的运行时约束；`webhook` 的 `UPDATE` 语句返回值按 `CursorResult` 处理，保留原 `rowcount` 语义。运行期行为不变。
+- **类型注解第三批**：把工具与基础设施层 `app/utils` 纳入严格模式——58 个模块、**389 个函数**补齐注解（含 `search/`、`crypto/`、`dialects/`、`bootstrap/` 子包与根级 `helpers`、`backup_utils`、`storage`、`uploads`、`api_jwt`、`plugin_site_scope` 等）。对无类型信息的第三方依赖（tantivy、Meilisearch 客户端、python-markdown、Pillow 模块级常量等）统一以 `Any` 与 `cast` 处理，不引入 `# type: ignore`；ORM 关系集合仍在迭代处按 `cast(list[Any], ...)` 处理。mypy 检查范围由 50 个文件扩至 108 个，运行期行为不变。
 
-> 类型注解与 mypy 门禁仍在向 `app/services`、`app/utils`、视图层与 `plugins` 推进，全部包纳入严格模式后转为 CI 必过。
+> 类型注解与 mypy 门禁仍在向视图层（`app/frontend`、`app/admin`）与 `plugins` 推进，全部包纳入严格模式后转为 CI 必过。
 
 ## [3.3.6] - 2026-12-13
 

@@ -1,4 +1,6 @@
 """餐饮行业演示数据。"""
+from __future__ import annotations
+
 from datetime import datetime, timedelta
 
 from ....extensions import db
@@ -12,7 +14,7 @@ from .base import _DEMO_IMG, _add_article
 # 餐饮行业演示数据：虚构餐厅「鲜味居酒楼」（v2.6.3）
 # ============================================================
 
-def _generate_catering_demo():
+def _generate_catering_demo() -> None:
     """餐饮行业演示数据：中餐馆/酒楼。"""
     now = datetime.now()
 

@@ -6,12 +6,16 @@
 - 密钥不可用时优雅降级：加密返回原文、解密返回空串，并写一次 error 告警，
   不阻断业务。
 """
+from __future__ import annotations
+
 import hashlib
 import hmac
 import logging
+from typing import Any
 
 from . import digests, keys
 from . import session as _session
+from .base import CryptoProvider
 from .errors import (CryptoError, CryptoUnavailableError, DecryptionError,
                      ProfileMismatchError)
 from .gm import GM_PREFIX, GmProvider
@@ -29,17 +33,17 @@ FERNET_PREFIX = 'gAAAAA'
 _warned_unavailable = False
 
 
-def _resolve_key():
+def _resolve_key() -> str:
     """优先取当前应用配置，无应用上下文时回退到 Config 类属性。"""
     return keys.resolve_master_key()
 
 
-def current_profile():
+def current_profile() -> str:
     """当前加密配置（intl / gm）。"""
     return get_profile()
 
 
-def get_provider(key=None, profile=None):
+def get_provider(key: str | None = None, profile: str | None = None) -> CryptoProvider:
     """按配置返回 Provider；key 缺省时自动解析主密钥。"""
     key = _resolve_key() if key is None else key
     name = (profile or get_profile()).strip().lower()
@@ -48,7 +52,7 @@ def get_provider(key=None, profile=None):
     return IntlProvider(key)
 
 
-def _warn_unavailable_once(message):
+def _warn_unavailable_once(message: str) -> None:
     """密钥/依赖不可用告警：error 级，每进程仅记录一次（v3.1.10 VULN-025）。"""
     global _warned_unavailable
     if _warned_unavailable:
@@ -57,25 +61,25 @@ def _warn_unavailable_once(message):
     logger.error('%s（请配置环境变量 ZHYCMS_ENC_KEY 或检查 instance/enc_key）', message)
 
 
-def _unavailable_message(profile):
+def _unavailable_message(profile: str) -> str:
     if profile == PROFILE_GM:
         return '国密加密不可用（缺少 gmssl 或 OpenSSL 未提供 SM3），敏感配置将以明文存储'
     return '加密密钥不可用，敏感配置将以明文存储'
 
 
-def is_encryption_available():
+def is_encryption_available() -> bool:
     """敏感配置加密是否可用（供启动检查与后台安全状态页展示）。"""
     return get_provider().is_available()
 
 
-def is_encrypted(value):
+def is_encrypted(value: Any) -> bool:
     """判断值是否为已知格式的密文（国密或 Fernet）。"""
     if not value or not isinstance(value, str):
         return False
     return value.startswith(FERNET_PREFIX) or value.startswith(GM_PREFIX)
 
 
-def encrypt_value(plain):
+def encrypt_value(plain: Any) -> str:
     """加密敏感配置明文；密钥/依赖不可用时降级返回原文。"""
     if not plain:
         return plain
@@ -91,7 +95,7 @@ def encrypt_value(plain):
         return plain
 
 
-def decrypt_value(value):
+def decrypt_value(value: Any) -> str:
     """解密敏感配置密文；非密文原样返回。
 
     密钥不可用或解密失败（如密钥已轮换）时返回空串并告警，
@@ -102,7 +106,7 @@ def decrypt_value(value):
     if value.startswith(GM_PREFIX):
         if get_profile() != PROFILE_GM:
             logger.error('检测到国密密文但当前加密配置非 gm，请检查 %s', profile_path())
-        provider = GmProvider(_resolve_key())
+        provider: CryptoProvider = GmProvider(_resolve_key())
         if not provider.is_available():
             _warn_unavailable_once('加密密钥不可用，无法解密敏感配置')
             return ''
@@ -124,14 +128,14 @@ def decrypt_value(value):
     return value
 
 
-def digest_bytes(data):
+def digest_bytes(data: bytes) -> bytes:
     """按当前配置计算安全摘要（intl=SHA-256，gm=SM3）。"""
     if get_profile() == PROFILE_GM:
         return digests.sm3_digest(data)
     return hashlib.sha256(data).digest()
 
 
-def hmac_hex(key, msg):
+def hmac_hex(key: bytes | str, msg: bytes | str) -> str:
     """按当前配置计算 HMAC 十六进制摘要（Webhook / JWT / 验证码）。"""
     if get_profile() == PROFILE_GM:
         return digests.hmac_sm3_hex(key, msg)
@@ -142,17 +146,17 @@ def hmac_hex(key, msg):
     return hmac.new(key, msg, hashlib.sha256).hexdigest()
 
 
-def hash_password(raw):
+def hash_password(raw: str) -> str:
     """生成密码哈希（intl=werkzeug scrypt，gm=PBKDF2-HMAC-SM3）。"""
     return get_provider().password_hash(raw)
 
 
-def verify_password(stored, raw):
+def verify_password(stored: str | None, raw: str) -> bool:
     """校验密码（gm 下兼容历史 werkzeug 哈希）。"""
     return get_provider().password_verify(stored, raw)
 
 
-def needs_rehash(stored):
+def needs_rehash(stored: str | None) -> bool:
     """已有密码哈希是否需要按当前策略重算。"""
     return get_provider().needs_rehash(stored)
 

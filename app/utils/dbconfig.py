@@ -12,12 +12,16 @@ polardb_pg（v3.3.3，PolarDB for PostgreSQL，Apache 2.0 开源自托管）。
 - host 以 ``/`` 开头时按 Unix socket 路径处理（信创环境常见本机 socket 连接）。
 - 初始化过程中可用 ``switch_engine`` 热切换 SQLAlchemy 引擎，免重启即时生效。
 """
+from __future__ import annotations
+
 import json
 import logging
 import os
+from typing import Any
 
+from flask import Flask
 from sqlalchemy import engine_from_config
-from sqlalchemy.engine import URL
+from sqlalchemy.engine import Engine, URL
 
 from flask_babel import gettext as _gettext
 BASE_DIR = os.path.abspath(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
@@ -40,7 +44,9 @@ _DRIVERS = {
 }
 
 
-def build_uri(db_type, host, port, database, user, password):
+def build_uri(db_type: str, host: str | None, port: int | str | None,
+              database: str | None, user: str | None,
+              password: str | None) -> str:
     """根据数据库类型与连接信息构造 SQLAlchemy URI。
 
     使用 ``URL.create`` 以保证用户名、密码中的特殊字符被正确转义。
@@ -77,7 +83,7 @@ def build_uri(db_type, host, port, database, user, password):
     return url.render_as_string(hide_password=False)
 
 
-def load_db_uri():
+def load_db_uri() -> str | None:
     """从 ``db_config.json`` 读取已保存的数据库 URI，不存在或损坏返回 None。"""
     if not os.path.exists(CONFIG_PATH):
         return None
@@ -90,14 +96,15 @@ def load_db_uri():
     return uri or None
 
 
-def save_db_config(db_type, uri, meta=None):
+def save_db_config(db_type: str, uri: str,
+                   meta: dict[str, Any] | None = None) -> None:
     """将数据库配置落盘为 ``db_config.json``，权限收敛为 600。
 
     ``meta`` 可携带 host/port/database/user 等非敏感信息，便于排查；
     密码已包含在 uri 中，不单独明文存储。
     """
     os.makedirs(os.path.dirname(CONFIG_PATH), exist_ok=True)
-    payload = {'db_type': db_type, 'uri': uri}
+    payload: dict[str, Any] = {'db_type': db_type, 'uri': uri}
     if meta:
         payload['meta'] = meta
     with open(CONFIG_PATH, 'w', encoding='utf-8') as f:
@@ -109,7 +116,7 @@ def save_db_config(db_type, uri, meta=None):
         pass
 
 
-def clear_db_config():
+def clear_db_config() -> None:
     """删除 ``db_config.json``，使应用回退到默认 SQLite。"""
     if os.path.exists(CONFIG_PATH):
         try:
@@ -118,7 +125,7 @@ def clear_db_config():
             pass
 
 
-def test_connection(uri):
+def test_connection(uri: str) -> tuple[bool, str]:
     """尝试连接给定 URI，返回 ``(ok: bool, message: str)``。
 
     对常见错误分类给出友好中文提示：
@@ -134,7 +141,7 @@ def test_connection(uri):
     is_kingbase = uri.startswith('kingbase')
     is_dm = uri.startswith('dm+') or uri.startswith('dm:')
     is_polardb = uri.startswith('polardb_pg')
-    engine = None
+    engine: Engine | None = None
     try:
         engine = create_engine(uri, pool_pre_ping=True)
         with engine.connect() as conn:
@@ -218,7 +225,7 @@ def test_connection(uri):
             engine.dispose()
 
 
-def switch_engine(app, db, new_uri):
+def switch_engine(app: Flask, db: Any, new_uri: str) -> Engine:
     """在运行时热切换 SQLAlchemy 引擎，免重启即时生效。
 
     Flask-SQLAlchemy 3.x 的 ``db.session`` 每次通过 ``get_bind`` 动态读取

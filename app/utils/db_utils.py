@@ -4,11 +4,14 @@
 ``\\`` 则可能破坏转义语义。统一用 :func:`escape_like` 转义，并在查询处
 显式传入 ``escape='\\\\'``。
 """
+from __future__ import annotations
+
+from typing import Any
 
 LIKE_ESCAPE = '\\'
 
 
-def escape_like(value):
+def escape_like(value: Any) -> str:
     """转义 LIKE 通配符。
 
     与 ``.like(pattern, escape=LIKE_ESCAPE)`` 配合使用。

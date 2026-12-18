@@ -9,6 +9,8 @@
 - R3：查询次数多于站点过滤引用次数（警告，不判定未适配）；
 - R4：`search.sql_search` 缺少 `site_id` 参数。
 """
+from __future__ import annotations
+
 import ast
 import fnmatch
 import json
@@ -16,6 +18,8 @@ import logging
 import os
 import re
 import time
+
+from typing import Any, cast
 
 logger = logging.getLogger(__name__)
 
@@ -39,10 +43,10 @@ DEFAULT_EXEMPT = (
     'RecruitApplication',
 )
 
-_report_cache = {'at': 0.0, 'data': None}
+_report_cache: dict[str, Any] = {'at': 0.0, 'data': None}
 
 
-def load_exempt_patterns(path=EXEMPT_FILE):
+def load_exempt_patterns(path: str = EXEMPT_FILE) -> list[str]:
     """读取豁免清单（每行一个通配符，`#` 之后为注释）。"""
     patterns = list(DEFAULT_EXEMPT)
     try:
@@ -56,11 +60,11 @@ def load_exempt_patterns(path=EXEMPT_FILE):
     return patterns
 
 
-def _is_exempt(name, patterns):
+def _is_exempt(name: str, patterns: list[str]) -> bool:
     return any(fnmatch.fnmatch(name, p) for p in patterns)
 
 
-def _attr_name(node):
+def _attr_name(node: ast.AST) -> str:
     if isinstance(node, ast.Attribute):
         return node.attr
     if isinstance(node, ast.Name):
@@ -68,7 +72,7 @@ def _attr_name(node):
     return ''
 
 
-def _target_names(stmt):
+def _target_names(stmt: ast.stmt) -> list[str]:
     if isinstance(stmt, ast.Assign):
         return [t.id for t in stmt.targets if isinstance(t, ast.Name)]
     if isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name):
@@ -76,7 +80,7 @@ def _target_names(stmt):
     return []
 
 
-def _is_mapped_class(node):
+def _is_mapped_class(node: ast.AST) -> bool:
     if not isinstance(node, ast.ClassDef):
         return False
     for stmt in node.body:
@@ -89,16 +93,16 @@ def _is_mapped_class(node):
     return False
 
 
-def _class_meta(node):
-    table_name = None
+def _class_meta(node: ast.ClassDef) -> dict[str, Any]:
+    table_name: str | None = None
     has_site_id = False
-    unique_single = []
+    unique_single: list[str] = []
 
     for base in node.bases:
         if 'SiteScoped' in _attr_name(base):
             has_site_id = True
 
-    for stmt in node.body:
+    for stmt in cast(list[Any], node.body):
         names = _target_names(stmt)
         if '__tablename__' in names and isinstance(stmt.value, ast.Constant):
             table_name = str(stmt.value.value)
@@ -123,19 +127,19 @@ def _class_meta(node):
     }
 
 
-def _parse_model_file(path):
+def _parse_model_file(path: str) -> list[dict[str, Any]]:
     try:
         with open(path, encoding='utf-8') as fh:
             tree = ast.parse(fh.read(), filename=path)
     except (OSError, SyntaxError) as e:
         logger.warning('解析插件模型文件失败 %s：%s', path, e)
         return []
-    return [_class_meta(node) for node in ast.walk(tree)
+    return [_class_meta(cast(ast.ClassDef, node)) for node in ast.walk(tree)
             if _is_mapped_class(node)]
 
 
-def _model_files(plugin_dir):
-    files = []
+def _model_files(plugin_dir: str) -> list[str]:
+    files: list[str] = []
     models_py = os.path.join(plugin_dir, 'models.py')
     if os.path.isfile(models_py):
         files.append(models_py)
@@ -147,7 +151,7 @@ def _model_files(plugin_dir):
     return files
 
 
-def _read_manifest(plugin_dir):
+def _read_manifest(plugin_dir: str) -> dict[str, Any]:
     path = os.path.join(plugin_dir, 'manifest.json')
     try:
         with open(path, encoding='utf-8') as fh:
@@ -158,7 +162,7 @@ def _read_manifest(plugin_dir):
         return {}
 
 
-def _query_reference_counts(plugin_dir):
+def _query_reference_counts(plugin_dir: str) -> tuple[int, int]:
     """粗略统计插件业务代码中的查询次数与站点过滤引用次数。"""
     queries = 0
     site_refs = 0
@@ -178,7 +182,7 @@ def _query_reference_counts(plugin_dir):
     return queries, site_refs
 
 
-def _search_missing_site(plugin_dir):
+def _search_missing_site(plugin_dir: str) -> bool:
     path = os.path.join(plugin_dir, 'search.py')
     if not os.path.isfile(path):
         return False
@@ -197,16 +201,16 @@ def _search_missing_site(plugin_dir):
     return False
 
 
-def _scan_plugin(plugin_dir, exempt_patterns):
+def _scan_plugin(plugin_dir: str, exempt_patterns: list[str]) -> dict[str, Any]:
     slug = os.path.basename(plugin_dir.rstrip(os.sep))
     manifest = _read_manifest(plugin_dir)
-    classes = []
+    classes: list[dict[str, Any]] = []
     for path in _model_files(plugin_dir):
         classes.extend(_parse_model_file(path))
 
-    rules = []
-    warnings = []
-    tables = []
+    rules: list[dict[str, str]] = []
+    warnings: list[dict[str, str]] = []
+    tables: list[Any] = []
 
     for meta in classes:
         tables.append(meta['table'])
@@ -255,10 +259,10 @@ def _scan_plugin(plugin_dir, exempt_patterns):
     }
 
 
-def audit_plugins(plugins_dir=PLUGINS_DIR, exempt_file=EXEMPT_FILE):
+def audit_plugins(plugins_dir: str = PLUGINS_DIR, exempt_file: str = EXEMPT_FILE) -> dict[str, Any]:
     """扫描全部插件，返回 {'generated_at', 'plugins'}。"""
     patterns = load_exempt_patterns(exempt_file)
-    plugins = []
+    plugins: list[dict[str, Any]] = []
     if os.path.isdir(plugins_dir):
         for name in sorted(os.listdir(plugins_dir)):
             path = os.path.join(plugins_dir, name)
@@ -273,7 +277,7 @@ def audit_plugins(plugins_dir=PLUGINS_DIR, exempt_file=EXEMPT_FILE):
     }
 
 
-def load_or_scan_report(max_age=CACHE_SECONDS):
+def load_or_scan_report(max_age: int = CACHE_SECONDS) -> dict[str, Any]:
     """优先读取构建产物；过期或缺失时现场扫描并缓存。"""
     if os.path.isfile(REPORT_FILE):
         try:
@@ -294,7 +298,7 @@ def load_or_scan_report(max_age=CACHE_SECONDS):
     return report
 
 
-def unadapted_slugs():
+def unadapted_slugs() -> set[str]:
     """返回未适配站群作用域的插件标识集合。"""
     report = load_or_scan_report()
     return {
@@ -303,7 +307,7 @@ def unadapted_slugs():
     }
 
 
-def to_markdown(report):
+def to_markdown(report: dict[str, Any]) -> str:
     """把报告渲染为 Markdown 表格。"""
     lines = [
         '| 插件 | 版本 | 结论 | 规则 | 数据表 |',

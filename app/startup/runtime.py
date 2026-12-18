@@ -1,10 +1,14 @@
 """运行时配置与后台任务（JWT、Redis、搜索索引自检）。"""
+from __future__ import annotations
+
 import os
+
+from flask import Flask
 
 from ..extensions import db
 
 
-def _init_jwt_config(app):
+def _init_jwt_config(app: Flask) -> None:
     """v3.2.1：JWT 密钥/过期时间初始化。
 
     必须在 Alembic bootstrap 之后调用，避免升级首启时 `settings` 表尚无
@@ -44,7 +48,7 @@ def _init_jwt_config(app):
         app.config['JWT_SECRET_KEY'] = _secrets.token_urlsafe(32)
 
 
-def _resolve_redis_url(app):
+def _resolve_redis_url(app: Flask) -> str | None:
     """v2.5.0：检测环境是否有可用的 Redis，返回 Redis URL 或 None。
 
     逻辑：环境变量 REDIS_URL 有值 → 尝试 ping，可达则启用，不可达则回退 SimpleCache。
@@ -77,7 +81,7 @@ def _resolve_redis_url(app):
         return None
 
 
-def _maybe_rebuild_search_index(app):
+def _maybe_rebuild_search_index(app: Flask) -> None:
     """v3.1.4：Tantivy 索引缺失时启动后台自动重建（升级无感）。
 
     v3.1.3→v3.1.4 升级后，Alembic 迁移已把 search_engine 改写为 tantivy 引擎，
@@ -105,7 +109,7 @@ def _maybe_rebuild_search_index(app):
             return  # 其他 worker 正在重建
         app.logger.info('[Search] Tantivy 索引缺失，后台自动重建开始')
 
-        def _bg():
+        def _bg() -> None:
             with app.app_context():
                 try:
                     indexed, errors = rebuild_all()

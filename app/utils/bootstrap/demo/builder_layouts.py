@@ -1,11 +1,13 @@
 """为演示站点发布默认构建布局。"""
+from __future__ import annotations
+
 from flask import current_app
 
 from ....extensions import db
 from ....models.column import Column
 
 
-def _seed_builder_demo_layouts():
+def _seed_builder_demo_layouts() -> None:
     """v3.0.0：为演示站点发布默认构建布局。
 
     首页 + 文章详情（全局默认）+ 全部叶子单页/列表栏目（各自作用域 fixture），
@@ -15,7 +17,7 @@ def _seed_builder_demo_layouts():
     from ....models.builder import BuilderPage
     from ....models.column import Column
 
-    def _publish(scope, column_id):
+    def _publish(scope: str, column_id: int | None) -> None:
         try:
             page, err = bsvc.init_default_layout(scope, column_id)
             if err:

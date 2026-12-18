@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 import re
+from typing import Any
 
 from sqlalchemy.dialects.postgresql.psycopg2 import PGDialect_psycopg2
 
@@ -32,7 +33,7 @@ class OpenGaussDialect(PGDialect_psycopg2):
     supports_statement_cache = True
     supports_transactional_ddl = True
 
-    def _get_server_version_info(self, connection):
+    def _get_server_version_info(self, connection: Any) -> tuple[int, ...]:
         raw = connection.exec_driver_sql("select version()").scalar()
         text = str(raw or "")
         if _OG_VERSION_RE.search(text):
@@ -41,7 +42,7 @@ class OpenGaussDialect(PGDialect_psycopg2):
         return super()._get_server_version_info(connection)
 
 
-def _register_alembic_impl():
+def _register_alembic_impl() -> type[Any] | None:
     """注册 Alembic DDL 实现。
 
     Alembic 的 ``DefaultImpl.get_by_dialect()`` 直接按 ``dialect.name`` 查表
@@ -59,7 +60,7 @@ def _register_alembic_impl():
     return OpenGaussImpl
 
 
-def _official_available():
+def _official_available() -> bool:
     """官方 opengauss-sqlalchemy 是否已安装（D1：官方包优先）。"""
     import importlib.util
 
@@ -72,7 +73,7 @@ def _official_available():
     return False
 
 
-def register_opengauss_dialect():
+def register_opengauss_dialect() -> str:
     """注册方言名：opengauss、opengauss.psycopg2。幂等，可重复调用。
 
     官方包已安装时保留其注册结果；否则注册本模块的内置方言。

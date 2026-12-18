@@ -1,12 +1,16 @@
 """通用工具函数与模板过滤器注册 + RBAC 权限装饰器 + 审计日志快捷方法。"""
+from __future__ import annotations
+
 from functools import wraps
 import json
 import re
 import time
 from datetime import datetime
 
+from typing import Any, Callable, Literal
 
-def safe_int(value, default=0):
+
+def safe_int(value: Any, default: Any = 0) -> Any:
     """安全整数转换（v3.1.2 M1，GitCode issue #2）：非数字/空串回退默认值，杜绝 ValueError→500。"""
     if value is None:
         return default
@@ -15,7 +19,7 @@ def safe_int(value, default=0):
     except (TypeError, ValueError):
         return default
 
-from flask import request, redirect, url_for, abort, flash, current_app
+from flask import request, redirect, url_for, abort, flash, current_app, Flask
 from flask_login import current_user
 
 
@@ -24,10 +28,10 @@ from flask_babel import gettext as _gettext
 # 后台通用鉴权
 # ============================================================
 
-def admin_required(func):
+def admin_required(func: Callable[..., Any]) -> Callable[..., Any]:
     """后台登录鉴权装饰器（旧名保留，兼容）；实际做登录 + 账号启用状态校验。"""
     @wraps(func)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
         if not current_user.is_authenticated:
             return redirect(url_for('admin_auth.login', next=request.path))
         # 账号被禁用则踢下线
@@ -41,7 +45,8 @@ def admin_required(func):
     return wrapper
 
 
-def permission_required(perm_code, column_id_arg=None, any_of=None):
+def permission_required(perm_code: str, column_id_arg: str | None = None,
+                        any_of: list[str] | None = None) -> Callable[..., Any]:
     """RBAC 权限校验装饰器。
 
     - perm_code: 权限点 code，见 app.models.rbac.PERMISSION_DEFS
@@ -50,9 +55,9 @@ def permission_required(perm_code, column_id_arg=None, any_of=None):
     - any_of: 备用权限点列表；用户无 perm_code 但拥有其中任一权限时同样放行
       （典型场景：栏目列表页作为内容管理的导航入口，对拥有内容操作权限的编辑开放浏览）
     """
-    def decorator(func):
+    def decorator(func: Callable[..., Any]) -> Callable[..., Any]:
         @wraps(func)
-        def wrapper(*args, **kwargs):
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
             if not current_user.is_authenticated:
                 return redirect(url_for('admin_auth.login', next=request.path))
             u = current_user
@@ -93,7 +98,8 @@ def permission_required(perm_code, column_id_arg=None, any_of=None):
 # 登录日志
 # ============================================================
 
-def log_login(username, result, message='', user_id=None, city=None):
+def log_login(username: str, result: str, message: str = '', user_id: int | None = None,
+              city: str | None = None) -> None:
     """记录登录日志（模块5：扩展 user_id 与 city 字段）。"""
     from ..extensions import db
     from ..models.user import LoginLog
@@ -249,7 +255,8 @@ AUDIT_ACTION_LABELS = {
 AUDIT_RESULT_LABELS = {'success': '成功', 'fail': '失败', 'partial': '部分成功'}
 
 
-def audit_log(op_type, module, target_id=None, target_name=None, detail=None):
+def audit_log(op_type: str, module: str, target_id: Any = None, target_name: Any = None,
+              detail: Any = None) -> None:
     """写入一条审计日志。参数定义见 models.audit.AuditLog.record。"""
     from ..models.audit import AuditLog
     try:
@@ -267,7 +274,7 @@ def audit_log(op_type, module, target_id=None, target_name=None, detail=None):
 # 缓存清除（模块8：内容变更时自动清相关页面缓存）
 # ============================================================
 
-def purge_cache_prefix(prefix=''):
+def purge_cache_prefix(prefix: str = '') -> int:
     """按前缀清理缓存，返回删除的键数；异常仅告警，不影响主流程。
 
     flask-caching 2.5 没有 ``delete_pattern``，其 ``clear()`` 在 Redis 下是
@@ -287,7 +294,7 @@ def purge_cache_prefix(prefix=''):
         pattern = f'{key_prefix}{prefix}*'
         client = getattr(backend, '_read_client', None)
         if client is not None and hasattr(client, 'scan_iter'):
-            batch = []
+            batch: list[Any] = []
             for key in client.scan_iter(match=pattern, count=500):
                 batch.append(key)
                 if len(batch) >= 500:
@@ -299,7 +306,7 @@ def purge_cache_prefix(prefix=''):
             store = getattr(backend, '_cache', None)
             if isinstance(store, dict):
                 lock = getattr(backend, '_lock', None)
-                lock_ctx = lock if hasattr(lock, '__enter__') else _NullLock()
+                lock_ctx: Any = lock if hasattr(lock, '__enter__') else _NullLock()
                 with lock_ctx:
                     hit = [k for k in list(store.keys())
                            if str(k).startswith(f'{key_prefix}{prefix}')]
@@ -319,14 +326,14 @@ def purge_cache_prefix(prefix=''):
 
 
 class _NullLock:
-    def __enter__(self):
+    def __enter__(self) -> _NullLock:
         return self
 
-    def __exit__(self, *exc):
+    def __exit__(self, *exc: Any) -> Literal[False]:
         return False
 
 
-def clear_content_cache(column_id=None, article_id=None):
+def clear_content_cache(column_id: int | None = None, article_id: int | None = None) -> None:
     """内容新增/修改/删除/发布后，清除前台首页、栏目页、文章页相关缓存，
     并触发搜索索引更新（v2.4.0）。"""
     from ..extensions import cache
@@ -369,9 +376,9 @@ def clear_content_cache(column_id=None, article_id=None):
 # 模板过滤器
 # ============================================================
 
-def register_template_filters(app):
+def register_template_filters(app: Flask) -> None:
     @app.template_filter('datetime')
-    def format_datetime(value, fmt='%Y-%m-%d %H:%M:%S'):
+    def format_datetime(value: Any, fmt: str = '%Y-%m-%d %H:%M:%S') -> str:
         if not value:
             return ''
         if isinstance(value, str):
@@ -379,7 +386,7 @@ def register_template_filters(app):
         return value.strftime(fmt)
 
     @app.template_filter('date')
-    def format_date(value, fmt='%Y-%m-%d'):
+    def format_date(value: Any, fmt: str = '%Y-%m-%d') -> str:
         if not value:
             return ''
         if isinstance(value, str):
@@ -387,7 +394,7 @@ def register_template_filters(app):
         return value.strftime(fmt)
 
     @app.template_filter('datetime_format')
-    def datetime_format(value, fmt='%Y-%m-%d %H:%M:%S'):
+    def datetime_format(value: Any, fmt: str = '%Y-%m-%d %H:%M:%S') -> str:
         """datetime 过滤器别名（模板沿用历史命名 datetime_format）。"""
         if not value:
             return ''
@@ -396,14 +403,14 @@ def register_template_filters(app):
         return value.strftime(fmt)
 
     @app.template_filter('truncate_text')
-    def truncate_text(value, length=50):
+    def truncate_text(value: Any, length: int = 50) -> str:
         if not value:
             return ''
         text = str(value)
         return text[:length] + '...' if len(text) > length else text
 
     @app.template_filter('highlight')
-    def highlight_filter(value, keyword=''):
+    def highlight_filter(value: Any, keyword: Any = '') -> Any:
         """高亮搜索关键词：将匹配部分包裹在 <mark> 标签中。
 
         安全修复（v2.4.1）：先对原文与关键词做 HTML 转义，再仅对转义后的
@@ -425,7 +432,7 @@ def register_template_filters(app):
         return Markup(result)
 
     @app.template_filter('audit_detail')
-    def audit_detail(value, maps=None, compact=False):
+    def audit_detail(value: Any, maps: dict[str, Any] | None = None, compact: bool = False) -> str:
         """审计日志详情人性化：JSON 转中文描述，普通字符串原样。
 
         - maps: {'roles': {id: 角色名}, 'columns': {id: 栏目名}}，用于把 ID 翻译成名称
@@ -434,7 +441,7 @@ def register_template_filters(app):
         from markupsafe import escape
         maps = maps or {}
 
-        def fmt_scalar(v, key=''):
+        def fmt_scalar(v: Any, key: str = '') -> str:
             """单值渲染（返回已转义 str）。"""
             if v is None or v == '':
                 return '<span class="text-muted">—</span>'
@@ -475,7 +482,7 @@ def register_template_filters(app):
                 text = text[:80] + '…'
             return str(escape(text))
 
-        def fmt_change_val(v, sub_key=''):
+        def fmt_change_val(v: Any, sub_key: str = '') -> str:
             """changed 内层值：识别 [旧值, 新值] 变更对。"""
             if isinstance(v, (list, tuple)) and len(v) == 2 and not isinstance(v[0], (list, dict)) \
                     and not isinstance(v[1], (list, dict)):
@@ -484,7 +491,7 @@ def register_template_filters(app):
                 return '、'.join(fmt_change_val(sv, str(sk)) for sk, sv in v.items())
             return fmt_scalar(v, sub_key)
 
-        def fmt_value(v, key=''):
+        def fmt_value(v: Any, key: str = '') -> str:
             if isinstance(v, dict):
                 # 嵌套变更字典（如 config 变更 changed）：逐子键翻译渲染
                 segs = []
@@ -536,7 +543,7 @@ def register_template_filters(app):
         return str(escape(text)) if text else ''
 
     @app.template_filter('status_label')
-    def status_label(value):
+    def status_label(value: Any) -> Any:
         """工作流状态转中文字典。"""
         from ..models.workflow import STATUS_CHOICES
         for k, v in STATUS_CHOICES:
@@ -545,7 +552,7 @@ def register_template_filters(app):
         return value or ''
 
     @app.template_filter('filesize')
-    def filesize(num):
+    def filesize(num: Any) -> str:
         """字节数转可读大小。"""
         try:
             num = int(num or 0)
@@ -559,7 +566,7 @@ def register_template_filters(app):
         return f'{num:.1f} PB'
 
     @app.template_filter('op_type_label')
-    def op_type_label(code):
+    def op_type_label(code: Any) -> Any:
         from ..models.audit import OP_TYPE_CHOICES
         for k, v in OP_TYPE_CHOICES:
             if k == code:

@@ -4,6 +4,8 @@
 与上传校验的「形态 A」一致，下载后可直接在其他站点重新上传复用。
 自动跳过 __pycache__ / .pyc / .git 等非分发文件与符号链接。
 """
+from __future__ import annotations
+
 import io
 import os
 import zipfile
@@ -13,7 +15,7 @@ SKIP_DIRS = {'__pycache__', '.git', '.idea', '.vscode', '__MACOSX'}
 SKIP_EXTS = ('.pyc', '.pyo')
 
 
-def zip_directory(src_dir, arc_root):
+def zip_directory(src_dir: str, arc_root: str) -> tuple[io.BytesIO, int]:
     """把 src_dir 打包为内存 zip，内部根目录名为 arc_root。
 
     返回 (BytesIO, file_count)；供 send_file 直接输出。

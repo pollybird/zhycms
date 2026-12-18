@@ -1,10 +1,16 @@
 """Alembic 迁移引导（新装 stamp / 旧库 baseline + upgrade / 重复版本清理）。"""
+from __future__ import annotations
+
 import os
+
+from typing import Any
+
+from flask import Flask
 
 from ..extensions import db
 
 
-def _dedupe_alembic_version(app):
+def _dedupe_alembic_version(app: Flask) -> None:
     """清理 alembic_version 中的重复版本行。
 
     多 worker（gunicorn/uwsgi ≥2 进程）同时启动并执行迁移时，SQLite 的
@@ -26,8 +32,9 @@ def _dedupe_alembic_version(app):
         cfg = app.extensions['migrate'].migrate.get_config(directory)
         script = ScriptDirectory.from_config(cfg)
 
-        def _ancestors(rev_id):
-            out, stack = set(), [rev_id]
+        def _ancestors(rev_id: str) -> set[str]:
+            out: set[str] = set()
+            stack = [rev_id]
             while stack:
                 rev = script.get_revision(stack.pop())
                 if rev is None:
@@ -58,7 +65,7 @@ def _dedupe_alembic_version(app):
     app.logger.warning('[Alembic] 检测到 alembic_version 重复记录 %s，已清理并保留 %s', rows, keep)
 
 
-def _alembic_bootstrap(app, _pre_create_tables_exist=None):
+def _alembic_bootstrap(app: Flask, _pre_create_tables_exist: bool | None = None) -> None:
     """在 create_app 的 app_context 内调用。
     检测数据库状态，执行 stamp 或 upgrade：
     - 新装（db.create_all() 之前无核心表）：stamp 最新版本

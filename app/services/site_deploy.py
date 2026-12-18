@@ -3,12 +3,17 @@
 后台「部署指南」与 `scripts/generate_nginx_sites.py` 共用本模块，保证两处
 输出逐字一致；渲染只读取传入的站点对象，不查询数据库、不修改服务器配置。
 """
+from __future__ import annotations
+
 import logging
 import os
 import re
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
+from typing import Any
+
+from flask import Flask
 from sqlalchemy.exc import SQLAlchemyError
 
 from ..models.site import Site
@@ -20,25 +25,25 @@ DEFAULT_UPLOAD_MAX_MB = 10
 SUBDOMAIN_RE = re.compile(r'^[a-z0-9][a-z0-9-]{0,62}$')
 
 
-def normalize_base_domain(value):
+def normalize_base_domain(value: Any) -> str | None:
     """规范化泛解析基础域名；兼容 `https://example.com` 形式的站点网址。"""
     raw = str(value or '').strip()
     if not raw:
         return None
     parsed = urlparse(raw)
     host = (parsed.netloc or parsed.path).split('/', 1)[0].split(':', 1)[0]
-    host = Site.normalize_host(host)
-    if not host or not Site.is_valid_domain(host):
+    normalized = Site.normalize_host(host)
+    if not normalized or not Site.is_valid_domain(normalized):
         return None
-    return host
+    return normalized
 
 
-def is_default_site(site):
+def is_default_site(site: Any) -> bool:
     """默认站点判定：is_default=True 或主键为 0。"""
     return bool(getattr(site, 'is_default', False)) or getattr(site, 'id', None) == 0
 
 
-def _own_domains(site):
+def _own_domains(site: Any) -> list[str]:
     """站点自身独立域名（主域名 + 附加域名），非法值跳过。"""
     values = []
     sites = [getattr(site, 'domain', None)]
@@ -60,7 +65,7 @@ def _own_domains(site):
     return result
 
 
-def site_hostnames(site, base_domain=None):
+def site_hostnames(site: Any, base_domain: Any = None) -> list[str]:
     """返回站点可用于 server_name 的主机名列表（v3.3.4）。
 
     - 主域名 + 附加域名（通过 DNS label 校验）→ 精确域名；
@@ -85,7 +90,7 @@ def site_hostnames(site, base_domain=None):
     return hosts
 
 
-def _log_paths(site_id):
+def _log_paths(site_id: Any) -> tuple[str, str]:
     return (
         f'/var/log/nginx/zhycms-site{site_id}.access.log',
         f'/var/log/nginx/zhycms-site{site_id}.error.log',
@@ -95,7 +100,7 @@ def _log_paths(site_id):
 _UPSTREAM_RE = re.compile(r'^[A-Za-z0-9.\-\[\]:]+$')
 
 
-def normalize_upstreams(upstreams):
+def normalize_upstreams(upstreams: Any) -> list[str]:
     """清洗多实例后端地址；非法片段直接丢弃。"""
     cleaned = []
     for raw in upstreams or []:
@@ -105,7 +110,7 @@ def normalize_upstreams(upstreams):
     return cleaned
 
 
-def render_upstream_block(upstreams):
+def render_upstream_block(upstreams: Any) -> str:
     """生成多实例 upstream 块；少于两个地址时返回空字符串。"""
     cleaned = normalize_upstreams(upstreams)
     if len(cleaned) < 2:
@@ -120,7 +125,7 @@ def render_upstream_block(upstreams):
     )
 
 
-def resolve_upstream(upstream=None, upstreams=None):
+def resolve_upstream(upstream: Any = None, upstreams: Any = None) -> str:
     """多实例时返回 upstream 组名，否则返回单个后端地址。"""
     cleaned = normalize_upstreams(upstreams)
     if len(cleaned) > 1:
@@ -130,7 +135,7 @@ def resolve_upstream(upstream=None, upstreams=None):
     return upstream or DEFAULT_UPSTREAM
 
 
-def _proxy_location(upstream):
+def _proxy_location(upstream: Any) -> str:
     return f"""    location / {{
         proxy_pass http://{upstream};
         proxy_http_version 1.1;
@@ -142,7 +147,13 @@ def _proxy_location(upstream):
     }}"""
 
 
-def _server_body(server_names, site_id, upstream, upload_max_mb, ssl_cert=None):
+def _server_body(
+    server_names: str,
+    site_id: Any,
+    upstream: Any,
+    upload_max_mb: int,
+    ssl_cert: str | None = None,
+) -> str:
     """生成 server 块内部公共行（listen/server_name 由调用方提供）。"""
     access_log, error_log = _log_paths(site_id)
     lines = [
@@ -169,8 +180,14 @@ def _server_body(server_names, site_id, upstream, upload_max_mb, ssl_cert=None):
     return '\n'.join(lines)
 
 
-def render_site_block(site, base_domain=None, upstream=None, ssl=False,
-                      upload_max_mb=None, is_default=None):
+def render_site_block(
+    site: Any,
+    base_domain: Any = None,
+    upstream: Any = None,
+    ssl: bool = False,
+    upload_max_mb: Any = None,
+    is_default: bool | None = None,
+) -> str:
     """渲染单个站点的 nginx 配置块。
 
     非默认站点若没有任何可用主机名，抛 ValueError（由调用方跳过）；
@@ -209,8 +226,14 @@ def render_site_block(site, base_domain=None, upstream=None, ssl=False,
     return f'{header}\n{http_block}'
 
 
-def render_site_entries(sites, base_domain=None, upstream=None, ssl=False,
-                        upload_max_mb=None, upstreams=None):
+def render_site_entries(
+    sites: Any,
+    base_domain: Any = None,
+    upstream: Any = None,
+    ssl: bool = False,
+    upload_max_mb: Any = None,
+    upstreams: Any = None,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """渲染全部站点，返回 (entries, skipped)。
 
     entries: [{'site_id', 'name', 'filename', 'content'}]
@@ -221,7 +244,8 @@ def render_site_entries(sites, base_domain=None, upstream=None, ssl=False,
     ordered += [s for s in sites if is_default_site(s)]
     upstream = resolve_upstream(upstream, upstreams)
 
-    entries, skipped = [], []
+    entries: list[dict[str, Any]] = []
+    skipped: list[dict[str, Any]] = []
     for site in ordered:
         try:
             content = render_site_block(
@@ -243,8 +267,14 @@ def render_site_entries(sites, base_domain=None, upstream=None, ssl=False,
     return entries, skipped
 
 
-def render_nginx_config(sites, base_domain=None, upstream=None, ssl=False,
-                        upload_max_mb=None, upstreams=None):
+def render_nginx_config(
+    sites: Any,
+    base_domain: Any = None,
+    upstream: Any = None,
+    ssl: bool = False,
+    upload_max_mb: Any = None,
+    upstreams: Any = None,
+) -> tuple[str, list[dict[str, Any]]]:
     """渲染全部站点为单个配置文本，返回 (text, skipped)。"""
     entries, skipped = render_site_entries(
         sites, base_domain=base_domain, upstream=upstream, ssl=ssl,
@@ -258,8 +288,14 @@ def render_nginx_config(sites, base_domain=None, upstream=None, ssl=False,
     return text, skipped
 
 
-def generate_for_app(app, base_domain=None, upstream=None, ssl=False,
-                     site_id=None, upstreams=None):
+def generate_for_app(
+    app: Flask,
+    base_domain: Any = None,
+    upstream: Any = None,
+    ssl: bool = False,
+    site_id: int | None = None,
+    upstreams: Any = None,
+) -> tuple[str, list[dict[str, Any]], list[dict[str, Any]]]:
     """在应用上下文中读取站点并渲染，返回 (text, entries, skipped)。"""
     from ..models.setting import Setting
     from ..models.site import Site
@@ -291,14 +327,14 @@ def generate_for_app(app, base_domain=None, upstream=None, ssl=False,
     return text, entries, skipped
 
 
-def ssl_status(domain):
+def ssl_status(domain: Any) -> dict[str, Any]:
     """只读查询 Let's Encrypt 证书状态。
 
     返回 {'domain', 'configured', 'expires_at', 'days_left', 'error'}；
     证书不存在或读取失败时 configured=False，不抛异常。
     """
     host = Site.normalize_host(domain)
-    result = {
+    result: dict[str, Any] = {
         'domain': host,
         'configured': False,
         'expires_at': None,

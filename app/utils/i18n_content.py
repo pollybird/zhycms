@@ -6,12 +6,16 @@
 - `t_field(obj, field)` 按当前 locale 取翻译，查不到或为空则 fallback 主表默认语言字段。
 - i18n 未开启（i18n_enable != '1'）时，`t_field` 直接返回主表字段，行为与 v2.4 一致。
 """
+from __future__ import annotations
+
+from typing import Any
+
 from flask import current_app, has_app_context
 
 from ..i18n import select_locale
 
 
-def get_default_locale():
+def get_default_locale() -> str:
     """默认语言代码（从 Setting 读取，兜底 'zh'）。"""
     try:
         from ..models.setting import Setting
@@ -21,7 +25,7 @@ def get_default_locale():
         return 'zh'
 
 
-def i18n_enabled():
+def i18n_enabled() -> bool:
     """内容级多语言是否开启。"""
     try:
         from ..models.setting import Setting
@@ -31,7 +35,7 @@ def i18n_enabled():
         return False
 
 
-def get_available_locales():
+def get_available_locales() -> list[str]:
     """可用语言代码列表（如 ['zh', 'en']）。"""
     try:
         from ..models.setting import Setting
@@ -42,7 +46,7 @@ def get_available_locales():
         return ['zh']
 
 
-def t_field(obj, field, locale=None):
+def t_field(obj: Any, field: str, locale: str | None = None) -> Any:
     """取对象的多语言字段值。
 
     Args:
@@ -85,7 +89,7 @@ def t_field(obj, field, locale=None):
     return getattr(obj, field, None)
 
 
-def _safe_current_locale():
+def _safe_current_locale() -> str:
     """安全获取当前 locale（直接调用 select_locale，不依赖 babel 缓存）。"""
     if has_app_context():
         try:
@@ -96,7 +100,7 @@ def _safe_current_locale():
     return get_default_locale()
 
 
-def t(obj, field, locale=None):
+def t(obj: Any, field: str, locale: str | None = None) -> Any:
     """Jinja 全局函数：t(obj, field)。
 
     主题模板中用法：{{ t(article, 'title') }}、{{ t(column, 'name') }}。
@@ -105,7 +109,7 @@ def t(obj, field, locale=None):
     return t_field(obj, field, locale)
 
 
-def get_translation(obj, locale):
+def get_translation(obj: Any, locale: str) -> Any:
     """取对象指定语言的翻译记录（无则返回 None）。
 
     供后台编辑页回填各语种翻译表单使用。
