@@ -42,7 +42,7 @@ def _patch_sqlalchemy_compat() -> None:
     """
     import sqlalchemy.util as su
     if not hasattr(su, 'await_fallback'):
-        su.await_fallback = su.await_only
+        setattr(su, 'await_fallback', su.await_only)
 
     from sqlalchemy.connectors import asyncio as _sca
     if not hasattr(_sca, 'AsyncAdaptFallback_dbapi_connection'):

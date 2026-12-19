@@ -251,7 +251,7 @@ def _compress_and_thumb(src_path: str, ext: str, quality: int | None = 80,
     if ext.lower() not in IMAGE_EXTS:
         return None, None, None
     try:
-        img = Image.open(src_path)
+        img: Any = Image.open(src_path)
         # 压缩：用 Pillow save(quality=...) 覆盖原文件
         original_size = os.path.getsize(src_path)
         fmt = 'JPEG' if ext.lower() in ('jpg', 'jpeg') else (ext.upper() if ext.upper() in ('PNG', 'GIF', 'BMP', 'WEBP') else None)
@@ -272,7 +272,7 @@ def _compress_and_thumb(src_path: str, ext: str, quality: int | None = 80,
             tw = max(int(thumb_width or 300), 40)
             ratio = tw / float(img.size[0]) if img.size[0] > 0 else 1
             th = int(img.size[1] * ratio)
-            img2 = Image.open(src_path)
+            img2: Any = Image.open(src_path)
             img2.thumbnail((tw, th), cast(Any, Image).LANCZOS)
             thumb_dir = os.path.dirname(src_path)
             base = os.path.basename(src_path)

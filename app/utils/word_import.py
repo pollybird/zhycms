@@ -97,7 +97,7 @@ def _compress_image(raw: bytes) -> tuple[bytes | None, str | None]:
     带透明通道的图保持 PNG 优化压缩；其余转 JPEG。过宽的图会等比缩放。
     """
     try:
-        img = Image.open(io.BytesIO(raw))
+        img: Any = Image.open(io.BytesIO(raw))
         img.load()
     except (OSError, ValueError) as e:
         current_app.logger.warning('Word 内嵌图片解析失败，保留原图：%s', e)

@@ -617,7 +617,7 @@ def _restore_table(
                 result = db.session.execute(table.insert().values(**row))
                 if old_id is not None:
                     id_maps.setdefault(name, {})[old_id] = \
-                        result.inserted_primary_key[0]
+                        cast(Any, result).inserted_primary_key[0]
             except SQLAlchemyError as e:
                 warnings.append(f'{name} 插入失败：{e}')
                 continue

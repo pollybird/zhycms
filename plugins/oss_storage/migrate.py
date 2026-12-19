@@ -176,7 +176,7 @@ def _rewrite_urls(old_prefix: str, new_prefix: str) -> int:
                     .where(tbl.c[col].like('%{0}%'.format(old_prefix)))
                     .values(**{col: func.replace(tbl.c[col], old_prefix, new_prefix)})
                 )
-                changed += int(result.rowcount or n)
+                changed += int(cast(Any, result).rowcount or n)
         except Exception as e:
             db.session.rollback()
             current_app.logger.warning('改写表 %s.%s 的地址前缀失败，已回滚：%s',
