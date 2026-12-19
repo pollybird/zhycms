@@ -7,28 +7,18 @@
 
 > **许可证说明**：自 v3.2.7 起，本项目许可证由 Apache License 2.0 变更为木兰宽松许可证第2版（Mulan PSL v2），全文见 [LICENSE](./LICENSE)；v3.2.6 及之前版本仍按 Apache License 2.0 提供，全文见 [LICENSE-APACHE-2.0](./LICENSE-APACHE-2.0)。
 
-## [Unreleased]
+## [3.3.7] - 2026-12-19
 
-**v3.3.7 技术债清理**：本版本包含「SQLAlchemy 2.0 遗留 API 清理」「`SECRET_KEY` 强度校验」「类型注解体系」三项。**无数据库迁移**。
+**技术债清理**：清理 SQLAlchemy 2.0 遗留 API、新增 `SECRET_KEY` 强度校验、类型注解覆盖全仓。**无数据库迁移（仍为 `0021`），无新增运行依赖**。
 
 ### Changed
 
-- **SQLAlchemy 2.0 遗留 API 清理**：`Query.get()` 在 SQLAlchemy 2.0 已废弃、并会在测试中产生 `LegacyAPIWarning`，为后续支持 3.0 做准备，共迁移 **40 处**（28 处 `.query.get()` + 12 处 `.query.get_or_404()`）为 `db.session.get(Model, ident)` 与 `db.get_or_404(Model, ident)`。分布：`app/utils/search/` 7 处（tantivy / meili / sql_like / api）、`app/admin/` 7 处（backup / fragment / builder / article）、`app/services/` 2 处（user / column）、`plugins/` 9 处（recruit / form / product）、`tests/` 15 处（7 个文件）。两者语义等价（同样走 identity map，不产生额外 SQL），业务逻辑与路由行为不变；`app/utils/backup_utils.py` 中的 `url.query.get()` 属 `urllib.parse`，与 SQLAlchemy 无关，保持原样。
-- **CI 门禁：LegacyAPIWarning 视为失败**：`.github/workflows/ci.yml` 中的两处 pytest 调用增加 `-W error::sqlalchemy.exc.LegacyAPIWarning`，防止后续提交重新引入 `Query.get()` 等 1.x 遗留 API。
+- **SQLAlchemy 2.0 遗留 API 清理**：40 处 `Query.get()` / `get_or_404()` 迁移为 `db.session.get()` / `db.get_or_404()`，语义等价（同样走 identity map）；pytest 增加 `-W error::sqlalchemy.exc.LegacyAPIWarning` 门禁，防止回退。
+- **类型注解体系**：`app` 与 `plugins` 全量补齐参数与返回注解，测试代码补齐 fixture 与 helper；`mypy.ini` 对两者启用 `disallow_untyped_defs`，CI `typing` job 转为必过（覆盖 229 个源文件）。
 
 ### Security
 
-- **`SECRET_KEY` 强度校验**：此前 `create_app` 只拦截 TestingConfig 的固定测试值，`changeme`、`123456`、`your-secret` 等弱密钥仍可正常启动。新增 `app/core/secret_strength.py`，启动时按四条规则校验：非空、长度 ≥32 位、不命中常见弱值（`changeme` / `your-secret` / `ci-only-secret-key` / 测试固定值等）、唯一字符数 ≥10。失败策略按来源区分：环境变量 `ZHYCMS_SECRET_KEY` 显式配置的弱密钥**拒绝启动**（fail-closed，报错含生成命令）；`instance/secret_key` 中的存量弱值则重新生成并告警（既有登录会话失效）；testing 环境豁免。重新生成时通过文件锁串行化并二次检查磁盘密钥，保证多 worker 同时启动也能收敛到同一密钥。原 v3.1.10 的 TestingConfig 固定值拦截并入该机制。新增 `tests/test_secret_strength.py`（21 项）。
-- **弱密钥默认值同步清理**：6 个 `docker-compose*.yml` 的 `ZHYCMS_SECRET_KEY` 由 `${SECRET_KEY:-changeme}` 改为必填 `${SECRET_KEY:?...}`，未设置时编排直接报错而非静默使用 `changeme`；`.github/workflows/compat.yml` 的固定测试密钥换为 64 位值；README、`docs/DEPLOY_KINGBASE.md`、`docs/DEPLOY_POLARDB.md`、`SECURITY.md`、`UPGRADE.md` 同步规则与升级步骤。
-
-### Changed
-
-- **类型注解基础设施与首批包**：新增 `mypy.ini` 与 CI 的 `typing` job（初为观察态，随全仓收敛转为必过），`requirements-dev.txt` 增加 `mypy` 与 `types-requests` / `types-PyYAML` / `types-python-dateutil`（仅开发依赖）。按渐进策略先把 `app/core`、`app/config`、`app/constants`、`app/models` 纳入 `disallow_untyped_defs` 严格模式，共补齐 **105 个函数**的参数与返回注解；被 import 的其它模块暂以 `follow_imports = silent` 只分析不报错，避免一次性引入存量告警。注解均为静态信息，运行时行为不变。
-- **类型注解第二批**：把业务逻辑层与接口层纳入严格模式——`app/services`（15 个模块、173 个函数）、`app/startup`（3 个模块、17 个函数）、`app/api`（4 个模块、64 个函数），共补充 **254 个函数**注解。ORM 关系属性（`translations`、`role_assignments`、`domain_entries` 等）不做类级注解，仅在迭代处按 `cast(list[Any], ...)` 处理，避免触发 SQLAlchemy Annotated Declarative 的运行时约束；`webhook` 的 `UPDATE` 语句返回值按 `CursorResult` 处理，保留原 `rowcount` 语义。运行期行为不变。
-- **类型注解第三批**：把工具与基础设施层 `app/utils` 纳入严格模式——58 个模块、**389 个函数**补齐注解（含 `search/`、`crypto/`、`dialects/`、`bootstrap/` 子包与根级 `helpers`、`backup_utils`、`storage`、`uploads`、`api_jwt`、`plugin_site_scope` 等）。对无类型信息的第三方依赖（tantivy、Meilisearch 客户端、python-markdown、Pillow 模块级常量等）统一以 `Any` 与 `cast` 处理，不引入 `# type: ignore`；ORM 关系集合仍在迭代处按 `cast(list[Any], ...)` 处理。mypy 检查范围由 50 个文件扩至 108 个，运行期行为不变。
-- **类型注解全仓收尾与 CI 必过**：补齐视图层 `app/frontend` + `app/admin`（257 个函数）、`app/builder` 与 app 根级模块（192 个函数）、全部 11 个内置插件（451 个函数），共 **900 个函数**；另为测试代码补齐 **33 个 fixture 与 213 个 helper** 注解，测试函数本体按方案不强制。`mypy.ini` 的 `files` 收敛为 `app, plugins` 并对两者全量启用 `disallow_untyped_defs`，检查范围扩至 **229 个源文件**；CI `typing` job 移除 `continue-on-error`，正式转为必过门禁。插件模型的 `db.Model` 动态基类与插件入口的多语言只读元数据属性采用 scoped mypy 配置，不引入 `# type: ignore`。另修正后台保存路由前缀时动态重建函数的延迟导入路径，使其从实际定义模块导入。
-
-> `app` 与 `plugins` 的类型严格模式已全量生效；新增业务函数必须带参数与返回注解，测试 fixture/helper 沿用同一要求。
+- **`SECRET_KEY` 强度校验**：启动时校验非空、长度 ≥32 位、不命中常见弱值、唯一字符数 ≥10。环境变量显式配置的弱密钥拒绝启动（报错含生成命令）；`instance/secret_key` 中的存量弱值自动重新生成并告警；testing 环境豁免。6 个 `docker-compose*.yml` 改为必填 `${SECRET_KEY:?...}`，README / SECURITY / UPGRADE 同步规则与升级步骤。
 
 ## [3.3.6] - 2026-12-13
 
