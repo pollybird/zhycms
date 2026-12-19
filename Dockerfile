@@ -34,7 +34,7 @@ ENV PATH="/opt/venv/bin:$PATH"
 WORKDIR /build
 COPY requirements.txt requirements-prod.txt ./
 # 核心依赖 + 生产依赖（gunicorn / gevent，Docker 运行时需要）
-RUN pip install --no-cache-dir -r requirements.txt -r requirements-prod.txt
+RUN pip install --no-cache-dir --timeout 60 --retries 5 -r requirements.txt -r requirements-prod.txt
 
 # openGauss 官方 psycopg2 驱动（v3.3.0，可选；默认不安装）
 # 仅 :opengauss 镜像通过 --build-arg INSTALL_OPENGAUSS_DRIVER=1 打入。
@@ -44,11 +44,16 @@ ARG INSTALL_OPENGAUSS_DRIVER=0
 ARG OPENGAUSS_PY_URL=https://opengauss.obs.cn-south-1.myhuaweicloud.com/7.0.0/openEuler22.03/x86/openGauss-Python-7.0.0-openEuler22.03-x86_64.tar.gz
 RUN mkdir -p /opt/ogpython \
     && if [ "$INSTALL_OPENGAUSS_DRIVER" = "1" ]; then \
-         python -c "import os, tarfile, urllib.request; \
-           url=os.environ['OPENGAUSS_PY_URL']; \
-           print('Downloading openGauss driver:', url); \
-           urllib.request.urlretrieve(url, '/tmp/ogpy.tar.gz'); \
-           tarfile.open('/tmp/ogpy.tar.gz').extractall('/opt/ogpython')" ; \
+         for i in 1 2 3; do \
+           python -c "import os, socket, tarfile, urllib.request; \
+             socket.setdefaulttimeout(60); \
+             url=os.environ['OPENGAUSS_PY_URL']; \
+             print('Downloading openGauss driver:', url); \
+             urllib.request.urlretrieve(url, '/tmp/ogpy.tar.gz'); \
+             tarfile.open('/tmp/ogpy.tar.gz').extractall('/opt/ogpython')" && break; \
+           echo "openGauss driver download failed (attempt $i), retrying..."; sleep 5; \
+         done; \
+         test -d /opt/ogpython/psycopg2 ; \
          SITE="$(python -c 'import site; print(site.getsitepackages()[0])')" ; \
          pip uninstall -y psycopg2 psycopg2-binary || true ; \
          rm -rf "$SITE/psycopg2" "$SITE/psycopg2_binary.libs" ; \
@@ -63,12 +68,16 @@ RUN mkdir -p /opt/ogpython \
 #   --build-arg PKUSEG_MODEL_URL=https://ghfast.top/https://github.com/explosion/spacy-pkuseg/releases/download/v0.0.26/spacy_ontonotes.zip
 # 注意：spacy-pkuseg 仅在 zip 缺失时才自行下载并解压，因此 zip 与解压目录需同时预置。
 ARG PKUSEG_MODEL_URL=https://github.com/explosion/spacy-pkuseg/releases/download/v0.0.26/spacy_ontonotes.zip
-RUN python -c "import os, sys, zipfile, urllib.request; \
-    os.makedirs('/opt/pkuseg/spacy_ontonotes', exist_ok=True); \
-    print('Downloading pkuseg model:', sys.argv[1]); \
-    urllib.request.urlretrieve(sys.argv[1], '/opt/pkuseg/spacy_ontonotes.zip'); \
-    zipfile.ZipFile('/opt/pkuseg/spacy_ontonotes.zip').extractall('/opt/pkuseg/spacy_ontonotes'); \
-    print('pkuseg model ready at /opt/pkuseg/spacy_ontonotes')" "$PKUSEG_MODEL_URL"
+RUN for i in 1 2 3; do \
+      python -c "import os, socket, sys, zipfile, urllib.request; \
+        socket.setdefaulttimeout(60); \
+        os.makedirs('/opt/pkuseg/spacy_ontonotes', exist_ok=True); \
+        print('Downloading pkuseg model:', sys.argv[1]); \
+        urllib.request.urlretrieve(sys.argv[1], '/opt/pkuseg/spacy_ontonotes.zip'); \
+        zipfile.ZipFile('/opt/pkuseg/spacy_ontonotes.zip').extractall('/opt/pkuseg/spacy_ontonotes'); \
+        print('pkuseg model ready at /opt/pkuseg/spacy_ontonotes')" "$PKUSEG_MODEL_URL" && break; \
+      echo "pkuseg model download failed (attempt $i), retrying..."; sleep 5; \
+    done && test -f /opt/pkuseg/spacy_ontonotes.zip
 
 # ---- Stage 2: Runtime ----
 FROM python:3.12-slim
