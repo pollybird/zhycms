@@ -753,7 +753,7 @@ zhycms/
 
 ## 许可证
 
-本项目自 **v3.2.7** 起基于 [木兰宽松许可证第2版（Mulan PSL v2）](http://license.coscl.org.cn/MulanPSL2) 开源，许可证全文见 [LICENSE](./LICENSE)；**v3.2.6 及之前版本**仍基于 Apache License 2.0 发布，全文见 [LICENSE-APACHE-2.0](./LICENSE-APACHE-2.0)。
+本项目自 **v3.2.7** 起基于 [木兰宽松许可证第2版（Mulan PSL v2）](http://license.coscl.org.cn/MulanPSL2) 开源，许可证全文见 [LICENSE](./LICENSE)；**v3.2.6 及之前版本**仍基于 Apache License 2.0 发布，全文见 [licenses/LICENSE-APACHE-2.0](./licenses/LICENSE-APACHE-2.0)。
 
 随项目分发的前端第三方组件（CKEditor 5、Bootstrap、Font Awesome 等）仍受各自许可证约束，版权声明、许可证全文与署名要求见 [THIRD_PARTY_NOTICES](./THIRD_PARTY_NOTICES)。
 
