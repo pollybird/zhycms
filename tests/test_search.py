@@ -79,7 +79,8 @@ class TestSearch:
         import app.utils.search as search_mod
 
         def slow_rebuild():
-            time.sleep(0.3)
+            # 后台任务耗时需明显大于请求耗时上限，避免 CI 机器抖动时误判
+            time.sleep(1.0)
             return 1, 0
 
         monkeypatch.setattr(search_mod, 'rebuild_all', slow_rebuild)
@@ -88,7 +89,7 @@ class TestSearch:
                                  data={'action': 'rebuild'})
         elapsed = time.time() - t0
         assert resp.status_code in (200, 302)
-        assert elapsed < 0.25, '重建请求不应等待索引生成'
+        assert elapsed < 0.5, f'重建请求不应等待索引生成（耗时 {elapsed:.2f}s）'
 
         # 轮询状态直到后台任务结束
         state = None
