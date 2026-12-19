@@ -1,7 +1,12 @@
 """碎片字段管理。升级：权限装饰器（system:settings）+ 审计日志。"""
+from __future__ import annotations
+
+from typing import Any, cast
+
 from flask import (
     render_template, redirect, url_for, request, flash, abort
 )
+from werkzeug.wrappers import Response
 
 from flask_babel import gettext as _gettext
 from ...extensions import db
@@ -32,7 +37,7 @@ FIELD_TYPES = [
 
 @admin_bp.route('/fragments/groups')
 @permission_required('system:settings')
-def fragment_group_index():
+def fragment_group_index() -> str:
     groups = FragmentGroup.query.filter_by(is_deleted=False).order_by(
         FragmentGroup.sort_order.desc(), FragmentGroup.created_at.desc()
     ).all()
@@ -41,7 +46,7 @@ def fragment_group_index():
 
 @admin_bp.route('/fragments/groups/create', methods=['POST'])
 @permission_required('system:settings')
-def fragment_group_create():
+def fragment_group_create() -> Response:
     name = (request.form.get('name') or '').strip()
     if not name:
         flash(_gettext('分组名称必填'), 'danger')
@@ -55,7 +60,7 @@ def fragment_group_create():
 
 @admin_bp.route('/fragments/groups/<int:gid>/edit', methods=['POST'])
 @permission_required('system:settings')
-def fragment_group_edit(gid):
+def fragment_group_edit(gid: int) -> Response:
     g = db.get_or_404(FragmentGroup, gid)
     g.name = (request.form.get('name') or '').strip() or g.name
     g.sort_order = safe_int(request.form.get('sort_order'), 0)
@@ -66,7 +71,7 @@ def fragment_group_edit(gid):
 
 @admin_bp.route('/fragments/groups/<int:gid>/delete', methods=['POST'])
 @permission_required('system:settings')
-def fragment_group_delete(gid):
+def fragment_group_delete(gid: int) -> Response:
     g = db.get_or_404(FragmentGroup, gid)
     if g.fragments.filter_by(is_deleted=False).count() > 0:
         flash(_gettext('该分组下还有碎片，请先移动或删除碎片'), 'danger')
@@ -81,7 +86,7 @@ def fragment_group_delete(gid):
 
 @admin_bp.route('/fragments')
 @permission_required('system:settings')
-def fragment_index():
+def fragment_index() -> str:
     gid = request.args.get('gid', type=int)
     query = Fragment.query.filter_by(is_deleted=False, site_id=current_site_id())
     if gid:
@@ -100,7 +105,7 @@ def fragment_index():
 
 @admin_bp.route('/fragments/create', methods=['GET', 'POST'])
 @permission_required('system:settings')
-def fragment_create():
+def fragment_create() -> Response | str:
     groups = FragmentGroup.query.filter_by(is_deleted=False).order_by(
         FragmentGroup.sort_order.desc()
     ).all()
@@ -117,7 +122,7 @@ def fragment_create():
 
 @admin_bp.route('/fragments/<int:fid>/edit', methods=['GET', 'POST'])
 @permission_required('system:settings')
-def fragment_edit(fid):
+def fragment_edit(fid: int) -> Response | str:
     frag = Fragment.query.filter_by(id=fid, site_id=current_site_id()).first_or_404()
     if frag.is_deleted:
         abort(404)
@@ -135,7 +140,7 @@ def fragment_edit(fid):
                            default_editor_mode=Setting.get_editor_default_mode())
 
 
-def _save_fragment(fragment):
+def _save_fragment(fragment: Fragment | None) -> Fragment | None:
     name = (request.form.get('name') or '').strip()
     slug = (request.form.get('slug') or '').strip().lower()
     field_type = request.form.get('field_type') or 'text'
@@ -161,6 +166,7 @@ def _save_fragment(fragment):
         fragment = Fragment(slug=slug, site_id=current_site_id())
         db.session.add(fragment)
 
+    fragment = cast(Fragment, fragment)
     fragment.name = name
     fragment.group_id = gid
     fragment.field_type = field_type
@@ -196,7 +202,7 @@ def _save_fragment(fragment):
     return fragment
 
 
-def _save_fragment_translations(fragment):
+def _save_fragment_translations(fragment: Fragment) -> None:
     """保存碎片各语种翻译（v2.5.0）。
 
     表单字段命名：value_{locale}。仅翻译内容值，名称不随语言变化。
@@ -207,7 +213,7 @@ def _save_fragment_translations(fragment):
     if not locales:
         return
 
-    existing = {tr.locale: tr for tr in fragment.translations}
+    existing = {tr.locale: tr for tr in cast(list[Any], fragment.translations)}
     for loc in locales:
         raw_value = request.form.get(f'value_{loc}')
         if raw_value is None or not raw_value.strip():
@@ -225,7 +231,7 @@ def _save_fragment_translations(fragment):
 
 @admin_bp.route('/fragments/<int:fid>/delete', methods=['POST'])
 @permission_required('system:settings')
-def fragment_delete(fid):
+def fragment_delete(fid: int) -> Response:
     frag = Fragment.query.filter_by(id=fid, site_id=current_site_id()).first_or_404()
     frag.is_deleted = True
     db.session.commit()
@@ -237,7 +243,7 @@ def fragment_delete(fid):
 
 @admin_bp.route('/fragments/<int:fid>/toggle', methods=['POST'])
 @permission_required('system:settings')
-def fragment_toggle(fid):
+def fragment_toggle(fid: int) -> Response:
     frag = Fragment.query.filter_by(id=fid, site_id=current_site_id()).first_or_404()
     frag.is_enabled = not frag.is_enabled
     db.session.commit()

@@ -17,11 +17,14 @@
     ZHYCMS_DM_BIN=/opt/dmdbms/bin \
     pytest tests/test_dm.py -q
 """
+from __future__ import annotations
+
 import gzip
 import importlib.util
 import json
 import os
 import types
+from typing import Any
 
 import pytest
 from sqlalchemy import Column, Integer, MetaData, String, Table
@@ -77,7 +80,7 @@ class TestDialectRegistration:
 # ============================================================
 @requires_dm_pkg
 class TestDDLCompiler:
-    def _compile(self, table):
+    def _compile(self, table: Table) -> str:
         dialect = dm_dialect.ZHDMDialect()
         return str(CreateTable(table).compile(dialect=dialect))
 
@@ -245,7 +248,9 @@ class TestSwitchEngine:
 # 备份目标解析
 # ============================================================
 class TestBackupTargetParsing:
-    def _parse(self, app, monkeypatch, uri):
+    def _parse(
+        self, app: Any, monkeypatch: Any, uri: str,
+    ) -> tuple[Any, ...]:
         with app.app_context():
             monkeypatch.setitem(app.config, 'SQLALCHEMY_DATABASE_URI', uri)
             return backup_utils._db_type_and_path()
@@ -285,7 +290,9 @@ class TestBinTool:
 class _FakeProc:
     returncode = 0
 
-    def communicate(self, timeout=None):
+    def communicate(
+        self, timeout: float | None = None,
+    ) -> tuple[bytes, bytes]:
         return b'', b''
 
 

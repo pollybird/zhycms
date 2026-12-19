@@ -9,14 +9,20 @@
 修复后：前者只对后台登录态 / ``X-Health-Token`` / 显式配置放开；
 后者的 ``info.version`` 换成与发布节奏解耦的契约版本。
 """
+from __future__ import annotations
+
 import json
+from typing import Any
 
 import pytest
 
 from app.models.setting import Setting
 
 
-def _detail(client, url='/healthz?detail=1', headers=None):
+def _detail(
+    client: Any, url: str = '/healthz?detail=1',
+    headers: dict[str, str] | None = None,
+) -> tuple[int, dict[str, Any]]:
     resp = client.get(url, headers=headers or {})
     return resp.status_code, json.loads(resp.get_data(as_text=True))
 

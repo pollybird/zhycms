@@ -29,8 +29,11 @@
    - ``_put_bytes(data, key)`` 字节流上传；默认实现为写临时文件后调用
      ``_put_object``，子类可覆写为 SDK 原生字节流接口以省去落盘。
 """
+from __future__ import annotations
+
 import importlib
 import os
+from typing import Any
 
 from app.utils.storage import (
     StorageDriver,
@@ -52,38 +55,38 @@ class CloudStorageDriver(StorageDriver):
     #: import 模块名
     sdk_import_name = ''
     #: 必填配置键 [(setting_key, 中文说明)]
-    required_config = ()
+    required_config: tuple[tuple[str, str], ...] = ()
 
-    def __init__(self):
+    def __init__(self) -> None:
         from app.models.setting import Setting
-        self._settings = Setting.get_dict()
-        self._client = None
+        self._settings: dict[str, Any] = Setting.get_dict()
+        self._client: Any = None
 
     # ---- 配置 ----
 
-    def _cfg(self, key):
+    def _cfg(self, key: str) -> str:
         return (self._settings.get(key) or '').strip()
 
-    def _validate_config(self):
+    def _validate_config(self) -> None:
         missing = [label for key, label in self.required_config if not self._cfg(key)]
         if missing:
             raise StorageConfigError(
                 '缺少必填配置：{0}（请到后台「对象存储」配置页填写）'.format('、'.join(missing)))
 
     @staticmethod
-    def _normalize_domain(domain):
+    def _normalize_domain(domain: str | None) -> str:
         d = (domain or '').strip().rstrip('/')
         if d and not d.startswith(('http://', 'https://')):
             d = 'https://' + d
         return d
 
     @staticmethod
-    def _normalize_key(key):
+    def _normalize_key(key: str | None) -> str:
         return (key or '').replace('\\', '/').lstrip('/')
 
     # ---- SDK / client 懒加载 ----
 
-    def _import_sdk(self):
+    def _import_sdk(self) -> Any:
         try:
             return importlib.import_module(self.sdk_import_name)
         except ImportError:
@@ -92,11 +95,11 @@ class CloudStorageDriver(StorageDriver):
                 'pip install {0} -i https://pypi.tuna.tsinghua.edu.cn/simple'.format(
                     self.pip_package))
 
-    def _build_client(self, sdk):
+    def _build_client(self, sdk: Any) -> Any:
         raise NotImplementedError
 
     @property
-    def client(self):
+    def client(self) -> Any:
         if self._client is None:
             sdk = self._import_sdk()
             self._validate_config()
@@ -110,29 +113,29 @@ class CloudStorageDriver(StorageDriver):
 
     # ---- 公共 URL ----
 
-    def _public_base(self):
+    def _public_base(self) -> str:
         """公开访问域名（含 scheme，无尾斜杠）。子类实现。"""
         raise NotImplementedError
 
-    def public_url(self, key):
+    def public_url(self, key: str) -> str:
         return '{0}/{1}'.format(self._public_base(), self._normalize_key(key))
 
     # ---- 存储操作（子类实现底层调用） ----
 
-    def _put_object(self, local_path, key):
+    def _put_object(self, local_path: str, key: str) -> None:
         raise NotImplementedError
 
-    def _object_exists(self, key):
+    def _object_exists(self, key: str) -> Any:
         raise NotImplementedError
 
-    def _delete_object(self, key):
+    def _delete_object(self, key: str) -> None:
         raise NotImplementedError
 
-    def _health(self):
+    def _health(self) -> tuple[bool, str]:
         """返回 (ok, message)，异常由 health_check 兜底捕获。"""
         raise NotImplementedError
 
-    def save(self, local_path, key):
+    def save(self, local_path: str, key: str) -> str:
         key = self._normalize_key(key)
         try:
             self._put_object(local_path, key)
@@ -142,7 +145,7 @@ class CloudStorageDriver(StorageDriver):
             raise StorageUploadError('{0} 上传失败：{1}'.format(self.name, e))
         return self.public_url(key)
 
-    def save_bytes(self, data, key):
+    def save_bytes(self, data: bytes, key: str) -> str:
         """把字节流发布到存储，返回可访问 URL（v2.6.2）。
 
         默认经 :meth:`_put_bytes`（临时文件 → :meth:`_put_object`），
@@ -157,7 +160,7 @@ class CloudStorageDriver(StorageDriver):
             raise StorageUploadError('{0} 上传失败：{1}'.format(self.name, e))
         return self.public_url(key)
 
-    def _put_bytes(self, data, key):
+    def _put_bytes(self, data: bytes, key: str) -> None:
         """字节流上传默认实现：写临时文件后走 :meth:`_put_object`。"""
         import tempfile
         fd, tmp_path = tempfile.mkstemp(suffix='.tmp')
@@ -171,7 +174,7 @@ class CloudStorageDriver(StorageDriver):
             except OSError:
                 pass
 
-    def exists(self, key):
+    def exists(self, key: str) -> bool:
         key = self._normalize_key(key)
         try:
             return bool(self._object_exists(key))
@@ -180,7 +183,7 @@ class CloudStorageDriver(StorageDriver):
         except Exception as e:
             raise StorageUploadError('{0} 查询对象失败：{1}'.format(self.name, e))
 
-    def delete(self, key):
+    def delete(self, key: str) -> None:
         key = self._normalize_key(key)
         try:
             self._delete_object(key)
@@ -189,7 +192,7 @@ class CloudStorageDriver(StorageDriver):
         except Exception:
             pass  # 删除不存在的对象不报错
 
-    def health_check(self):
+    def health_check(self) -> tuple[bool, str]:
         try:
             self._import_sdk()
         except StorageDependencyError as e:

@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # v3.3.7：dev 分支同样跑门禁，合并进 main 前即可验证
+    branches: [main, dev]
     paths-ignore:
       - '*.md'
       - 'docs/**'
@@ -42,8 +43,7 @@ jobs:
 
   typing:
     runs-on: ubuntu-latest
-    # v3.3.7：类型注解按包渐进收敛，期间只观察不阻塞；全部包纳入严格模式后改为必过
-    continue-on-error: true
+    # v3.3.7：app 与 plugins 已全量纳入严格模式，typing 转为必过门禁
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0

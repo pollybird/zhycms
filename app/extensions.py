@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from typing import Any
+
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
 from flask_caching import Cache
@@ -38,13 +42,13 @@ limiter = Limiter(
 )
 
 # 调度器（APScheduler）在 app/__init__.py 中延迟初始化，避免与多进程环境冲突
-_scheduler_instance = {'scheduler': None}
+_scheduler_instance: dict[str, Any] = {'scheduler': None}
 
 
-def get_scheduler():
+def get_scheduler() -> Any:
     """返回全局 scheduler 实例（懒加载）。"""
     return _scheduler_instance['scheduler']
 
 
-def set_scheduler(sched):
+def set_scheduler(sched: Any) -> None:
     _scheduler_instance['scheduler'] = sched

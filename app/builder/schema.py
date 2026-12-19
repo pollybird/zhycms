@@ -6,7 +6,11 @@
   - props 仅允许白名单键（按组件 prop_schema），值类型做基本约束
   - 不接受可执行表达式；富文本由服务端页面同样的 CKEditor 信任模型处理
 """
+from __future__ import annotations
+
 import json
+from collections.abc import Iterator
+from typing import Any
 
 from ..constants import Builder as _B
 from ..constants import Locales
@@ -17,13 +21,14 @@ class LayoutError(ValueError):
     """布局文档非法。"""
 
 
-def _new_id():
+def _new_id() -> str:
     """生成短节点 id（n_ + 6 位十六进制）。碰撞由调用场景极低概率兜底。"""
     import uuid
     return 'n_' + uuid.uuid4().hex[:8]
 
 
-def validate_layout(layout, check_widgets=True):
+def validate_layout(layout: Any,
+                    check_widgets: bool = True) -> dict[str, Any]:
     """校验布局文档。成功返回规整后的 dict，失败抛 LayoutError。
 
     :param check_widgets: 是否校验组件类型已注册（保存来自插件的草稿时
@@ -41,14 +46,14 @@ def validate_layout(layout, check_widgets=True):
             f'布局文档超过 {_B.MAX_PAYLOAD_BYTES // 1024}KB 上限'
         )
 
-    valid_types = None
+    valid_types: set[str] | None = None
     if check_widgets:
         from .registry import _registry
         valid_types = set(_registry.keys())
 
     count = 0
 
-    def walk(node, depth, allowed):
+    def walk(node: Any, depth: int, allowed: Any) -> None:
         nonlocal count
         count += 1
         if count > _B.MAX_NODES:
@@ -114,7 +119,7 @@ def validate_layout(layout, check_widgets=True):
     return layout
 
 
-def _check_props(ntype, props, widget):
+def _check_props(ntype: str, props: dict[str, Any], widget: Any) -> None:
     allowed = {f['key'] for f in widget.prop_schema}
     for key in props:
         if key not in allowed:
@@ -160,7 +165,7 @@ def _check_props(ntype, props, widget):
                             f'组件 {ntype}.{key} 多语言格式非法')
 
 
-def normalize_layout(layout):
+def normalize_layout(layout: Any) -> dict[str, Any]:
     """宽松规整（用于容错读取历史/外部数据）：剔除非 dict 节点。"""
     if not isinstance(layout, dict):
         return {'version': _B.SCHEMA_VERSION, 'root': []}
@@ -168,7 +173,7 @@ def normalize_layout(layout):
     if not isinstance(root, list):
         return {'version': _B.SCHEMA_VERSION, 'root': []}
 
-    def clean(node):
+    def clean(node: Any) -> dict[str, Any] | None:
         if not isinstance(node, dict) or not node.get('type'):
             return None
         node.setdefault('id', _new_id())
@@ -182,7 +187,7 @@ def normalize_layout(layout):
         return node
 
     cleaned = [n for n in (clean(x) for x in root) if n]
-    result = {'version': _B.SCHEMA_VERSION, 'root': cleaned}
+    result: dict[str, Any] = {'version': _B.SCHEMA_VERSION, 'root': cleaned}
     # 透传全局样式（容错：非法或空则省略，保持主题默认）
     styles = layout.get('styles')
     if isinstance(styles, dict):
@@ -195,7 +200,7 @@ def normalize_layout(layout):
     return result
 
 
-def loads_layout(raw):
+def loads_layout(raw: Any) -> dict[str, Any]:
     """解析 JSON 字符串为布局 dict（非法 JSON 抛 LayoutError）。"""
     if isinstance(raw, dict):
         return raw
@@ -208,17 +213,18 @@ def loads_layout(raw):
     return data
 
 
-def dumps_layout(layout):
+def dumps_layout(layout: dict[str, Any]) -> str:
     return json.dumps(layout, ensure_ascii=False)
 
 
-def new_node(widget_type, overrides=None):
+def new_node(widget_type: str,
+             overrides: dict[str, Any] | None = None) -> dict[str, Any]:
     """按组件默认值构造一个新节点。"""
     from .registry import get_widget
     widget = get_widget(widget_type, include_disabled=True)
     if widget is None:
         raise LayoutError(f'未知组件类型：{widget_type}')
-    node = {
+    node: dict[str, Any] = {
         'id': _new_id(),
         'type': widget_type,
         'props': dict(widget.default_props or {}),
@@ -238,14 +244,14 @@ def new_node(widget_type, overrides=None):
     return node
 
 
-def iter_nodes(nodes):
+def iter_nodes(nodes: list[Any]) -> Iterator[dict[str, Any]]:
     """深度优先遍历节点。"""
     for node in nodes:
         yield node
         yield from iter_nodes(node.get('children') or [])
 
 
-def find_node(nodes, node_id):
+def find_node(nodes: list[Any], node_id: str) -> dict[str, Any] | None:
     for node in nodes:
         if node.get('id') == node_id:
             return node
@@ -255,7 +261,10 @@ def find_node(nodes, node_id):
     return None
 
 
-def find_parent(nodes, node_id, parent=None):
+def find_parent(
+        nodes: list[Any], node_id: str,
+        parent: dict[str, Any] | None = None
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
     for node in nodes:
         if node.get('id') == node_id:
             return parent, node

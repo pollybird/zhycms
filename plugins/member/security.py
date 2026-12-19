@@ -3,7 +3,11 @@
 独立于后台管理员的 Flask-Login 会话（session['_user_id']）：
 会员登录态使用独立 session 键，两套登录互不影响。
 """
+from __future__ import annotations
+
+from collections.abc import Callable
 from functools import wraps
+from typing import Any
 
 from flask import session, g, request, redirect, url_for, flash
 from flask_babel import gettext as _gettext
@@ -14,7 +18,7 @@ from .models import Member
 SESSION_KEY = 'member_id'
 
 
-def login_member(member, remember=False):
+def login_member(member: Member, remember: bool = False) -> None:
     """建立前台会员登录态。
 
     v3.1.9 VULN-008：登录前清空会话，丢弃攻击者预置的 session（会话固定）。
@@ -26,17 +30,17 @@ def login_member(member, remember=False):
     session.permanent = bool(remember)
 
 
-def logout_member():
+def logout_member() -> None:
     session.pop(SESSION_KEY, None)
 
 
-def current_member():
+def current_member() -> Member | None:
     """返回当前登录会员（请求级缓存）；未登录/已禁用/已删除返回 None。"""
     if not session.get(SESSION_KEY):
         return None
     if hasattr(g, '_member'):
         return g._member
-    member = db.session.get(Member, session[SESSION_KEY])
+    member: Member | None = db.session.get(Member, session[SESSION_KEY])
     if member is None or member.is_deleted or not member.is_enabled:
         session.pop(SESSION_KEY, None)
         g._member = None
@@ -51,19 +55,19 @@ def current_member():
     return member
 
 
-def is_authenticated():
+def is_authenticated() -> bool:
     return current_member() is not None
 
 
-def login_url():
+def login_url() -> str:
     """登录页地址（供核心前台守卫跳转）。"""
     return url_for('member_frontend.login')
 
 
-def member_required(view):
+def member_required(view: Callable[..., Any]) -> Callable[..., Any]:
     """前台会员登录守卫：未登录跳登录页并回跳。"""
     @wraps(view)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
         member = current_member()
         if member is None:
             flash(_gettext('请先登录后再访问该页面'), 'warning')

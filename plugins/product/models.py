@@ -5,8 +5,11 @@
     便于外链图片与演示数据；上传中心在上传时已完成去重与 ref_count 登记。
   - gallery 为 JSON 数组（有序 URL 列表），specs 为 JSON 数组（分组 + 键值）。
 """
+from __future__ import annotations
+
 import json
 from datetime import datetime
+from typing import Any, cast
 
 from app.extensions import db
 
@@ -48,7 +51,7 @@ class Product(db.Model):
 
     # ---- 相册 / 规格 ----
 
-    def gallery_urls(self):
+    def gallery_urls(self) -> list[str]:
         """相册 URL 有序列表（JSON 解析失败兜底为空）。"""
         if not self.gallery:
             return []
@@ -58,14 +61,14 @@ class Product(db.Model):
         except (ValueError, TypeError):
             return []
 
-    def cover_url(self):
+    def cover_url(self) -> str:
         """展示用封面：显式封面优先，否则相册第一张。"""
         if self.cover:
             return self.cover
         urls = self.gallery_urls()
         return urls[0] if urls else ''
 
-    def specs_grouped(self, locale=None):
+    def specs_grouped(self, locale: str | None = None) -> list[dict[str, Any]]:
         """规格参数（JSON 解析失败兜底为空）。
 
         v2.5.2：locale 传入时优先取该语言翻译的 specs（结构同主表），
@@ -80,15 +83,15 @@ class Product(db.Model):
                 return groups
         return self._parse_specs_json(self.specs)
 
-    def translation_specs_grouped(self, locale):
+    def translation_specs_grouped(self, locale: str) -> list[dict[str, Any]]:
         """指定语言翻译的规格（仅翻译表，不回退主表；后台编辑页预填用）。"""
-        for tr in self.translations:
+        for tr in cast(list[Any], self.translations):
             if tr.locale == locale:
                 return self._parse_specs_json(tr.specs)
         return []
 
     @staticmethod
-    def _parse_specs_json(raw):
+    def _parse_specs_json(raw: Any) -> list[dict[str, Any]]:
         if not raw:
             return []
         try:

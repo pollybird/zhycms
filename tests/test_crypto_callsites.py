@@ -1,4 +1,8 @@
 """v3.3.5：加密调用点回归测试。"""
+from __future__ import annotations
+
+from typing import Any
+
 import pytest
 from werkzeug.security import generate_password_hash
 
@@ -8,7 +12,7 @@ from app.utils.crypto import digests
 TEST_KEY = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
 
 
-def _use_gm(monkeypatch):
+def _use_gm(monkeypatch: Any) -> None:
     monkeypatch.setattr(crypto, '_resolve_key', lambda: TEST_KEY)
     monkeypatch.setattr(crypto, 'get_profile', lambda: 'gm')
     monkeypatch.setattr(crypto, '_warned_unavailable', False)

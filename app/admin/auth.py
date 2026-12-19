@@ -5,12 +5,15 @@
 - 锁定时拒绝登录，日志标记 result=locked
 - 登录成功后，对比上次登录城市/IP，若异常则在 session 中放 flash 供下次 dashboard 提醒
 """
+from __future__ import annotations
+
 from datetime import datetime
 
 from flask import (
     render_template, redirect, url_for, request,
     flash, session, Response, current_app
 )
+from werkzeug.wrappers import Response as BaseResponse
 from flask_babel import gettext as _gettext
 from flask_login import login_user, logout_user, current_user, login_required
 
@@ -24,21 +27,21 @@ from ..models.audit import OP_LOGIN, OP_LOGOUT, MODULE_USER
 from . import admin_auth_bp
 
 
-def _login_max_fail():
+def _login_max_fail() -> int:
     try:
         return max(int(Setting.get('login_max_fail', '5')), 1)
     except ValueError:
         return 5
 
 
-def _login_lock_minutes():
+def _login_lock_minutes() -> int:
     try:
         return max(int(Setting.get('login_lock_minutes', '10')), 1)
     except ValueError:
         return 10
 
 
-def _is_initialized():
+def _is_initialized() -> bool:
     return User.query.filter_by(is_deleted=False).first() is not None
 
 
@@ -47,7 +50,7 @@ def _is_initialized():
 # ============================================================
 
 @admin_auth_bp.route('/login', methods=['GET', 'POST'])
-def login():
+def login() -> BaseResponse | str:
     if current_user.is_authenticated:
         return redirect(url_for('admin.dashboard'))
 
@@ -149,14 +152,14 @@ def login():
     return render_template('admin/login.html')
 
 
-def divmax(a, b):
+def divmax(a: int, b: int) -> tuple[int, int]:
     """避免 lint 报错的临时 helper。"""
     return divmod(a, b) if b else (0, 0)
 
 
 @admin_auth_bp.route('/logout', methods=['POST'])
 @login_required
-def logout():
+def logout() -> BaseResponse:
     uid = getattr(current_user, 'id', None)
     uname = getattr(current_user, 'username', '')
     audit_log(OP_LOGOUT, MODULE_USER, target_id=uid, target_name=uname,
@@ -166,7 +169,7 @@ def logout():
 
 
 @admin_auth_bp.route('/captcha')
-def captcha():
+def captcha() -> BaseResponse:
     code, image_data = generate_captcha()
     session['captcha'] = code
     return Response(image_data, mimetype='image/png')

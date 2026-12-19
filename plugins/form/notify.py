@@ -6,15 +6,24 @@
   - 本模块只负责「表单提交」这一触发场景：读取 form_notify_* 配置，
     组装 subject/html/markdown，调用核心传输函数。
 """
+from __future__ import annotations
+
 from datetime import datetime
+from typing import TYPE_CHECKING, Any
 
 from flask import current_app, request
+
+if TYPE_CHECKING:
+    from .models import Form, FormSubmission
 
 from app.models.setting import Setting
 from app.utils.notify_utils import send_email, send_wechat_webhook
 
 
-def notify_form_submission(form_obj, submission_obj, fields, submit_page=None):
+def notify_form_submission(
+    form_obj: Form, submission_obj: FormSubmission, fields: list[Any],
+    submit_page: str | None = None,
+) -> int:
     """把一次表单提交推送给管理员（按 Setting 配置的渠道）。
 
     内容：提交时间、字段数据、访客IP、提交页面。
@@ -44,8 +53,11 @@ def notify_form_submission(form_obj, submission_obj, fields, submit_page=None):
     return ok_count
 
 
-def _build_payload(form_obj, submission_obj, fields, submit_page=None):
-    rows = []
+def _build_payload(
+    form_obj: Form, submission_obj: FormSubmission, fields: list[Any],
+    submit_page: str | None = None,
+) -> dict[str, Any]:
+    rows: list[tuple[Any, Any]] = []
     for f in fields:
         # fields 可能是调用方传的 [(label, value)] 对，也可能是 Field 模型对象
         is_tuple = isinstance(f, (tuple, list)) and len(f) == 2
@@ -79,7 +91,7 @@ def _build_payload(form_obj, submission_obj, fields, submit_page=None):
     }
 
 
-def _push_email(payload):
+def _push_email(payload: dict[str, Any]) -> bool:
     """构建邮件正文并调用核心传输层发送。"""
     receivers_raw = Setting.get('notify_email_receivers')
     receivers = [r.strip() for r in (receivers_raw or '').split(',') if '@' in r]
@@ -103,7 +115,7 @@ def _push_email(payload):
                       sender_display_name=sender_name)
 
 
-def _push_wework(payload):
+def _push_wework(payload: dict[str, Any]) -> bool:
     """构建企业微信 markdown 并调用核心传输层发送。"""
     lines = [f'## 📋 [{payload["form_name"]}] 有新的表单提交',
              f'- **提交时间**：{payload["submit_time"]}',

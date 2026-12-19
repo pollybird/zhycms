@@ -4,6 +4,10 @@ v3.1.1 H1（fail-closed）：未配置 api_token 时所有需鉴权端点返回 
 不再匿名放行。conftest 的 client fixture 已为每用例预置
 api_token='test-api-token' 并自动附加 X-API-Token 头。
 """
+from __future__ import annotations
+
+from typing import Any
+
 import pytest
 
 from tests.conftest import TEST_API_TOKEN
@@ -40,7 +44,7 @@ class TestAPI:
 class TestAPITokenFailClosed:
     """v3.1.1 H1：API 未配置令牌时 fail-closed（默认拒绝）。"""
 
-    def _set_token(self, app, value):
+    def _set_token(self, app: Any, value: str) -> None:
         from app.extensions import db
         from app.models.setting import Setting
         with app.app_context():

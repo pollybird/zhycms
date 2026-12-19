@@ -1,9 +1,12 @@
 """前台视图 · content（v3.3.6 自 app/frontend/views.py 拆出）。"""
+from __future__ import annotations
+
 import hmac
 import os
 import re
 import time
 from datetime import datetime
+from typing import Any
 from functools import wraps
 from urllib.parse import urlencode
 
@@ -11,6 +14,7 @@ from flask import (
     render_template, redirect, url_for, request,
     flash, abort, session, current_app, jsonify, send_from_directory
 )
+from werkzeug.wrappers import Response
 
 from ...extensions import db
 from ...models.column import Column, ColumnField
@@ -32,7 +36,7 @@ from .helpers import *
 from .home import _builder_published, _render_builder
 
 @frontend_bp.route('/<slug>.html')
-def rewrite_column(slug):
+def rewrite_column(slug: str) -> Any:
     """伪静态：/about.html → /column/about；仅 seo_rewrite_enable=on 生效，否则 404。"""
     if Setting.get('seo_rewrite_enable') != 'on':
         abort(404)
@@ -40,7 +44,7 @@ def rewrite_column(slug):
 
 
 @frontend_bp.route('/<slug>-<int:page>.html')
-def rewrite_column_page(slug, page):
+def rewrite_column_page(slug: str, page: int) -> Any:
     """伪静态列表分页：/about-2.html → /column/about?page=2。
 
     Werkzeug 对静态段更多的规则优先匹配（已实测）：
@@ -57,7 +61,7 @@ def rewrite_column_page(slug, page):
 
 
 @frontend_bp.route('/article-<int:aid>.html')
-def rewrite_article(aid):
+def rewrite_article(aid: int) -> Any:
     """伪静态：/article-123.html。"""
     if Setting.get('seo_rewrite_enable') != 'on':
         abort(404)
@@ -73,7 +77,7 @@ def rewrite_article(aid):
 
 @frontend_bp.route('/column/<slug>')
 @_try_cache('column', 'cache_ttl_column', 600)
-def column_detail(slug, page=None):
+def column_detail(slug: str, page: Any = None) -> Any:
     col = Column.query.filter_by(
         slug=slug, is_deleted=False, site_id=current_site_id()).first_or_404()
     if not col.is_enabled:
@@ -164,7 +168,7 @@ def column_detail(slug, page=None):
 
 @frontend_bp.route('/column/<slug>/article/<int:aid>')
 @_try_cache('article', 'cache_ttl_article', 900, view_arg='aid')
-def article_detail(slug, aid):
+def article_detail(slug: str, aid: int) -> Any:
     col = Column.query.filter_by(
         slug=slug, is_deleted=False, site_id=current_site_id()).first_or_404()
     article = Article.query.filter_by(
@@ -236,7 +240,7 @@ def article_detail(slug, aid):
 
 
 @frontend_bp.route('/article/<int:aid>')
-def article_short(aid):
+def article_short(aid: int) -> Response:
     article = Article.query.filter_by(
         id=aid, site_id=current_site_id()).first_or_404()
     if article.is_deleted or article.status != STATUS_PUBLISHED:

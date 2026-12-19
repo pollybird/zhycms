@@ -7,7 +7,10 @@
 - 内容 URL 改写：文章正文/封面、碎片、自定义字段值、设置项中的
   /static/uploads/ 前缀统一替换为云域名（REPLACE() 函数，三种库通用）。
 """
+from __future__ import annotations
+
 import os
+from typing import Any, cast
 
 import sqlalchemy as sa
 from sqlalchemy import func, select
@@ -17,6 +20,7 @@ from flask import current_app
 from app.extensions import db
 from app.models.upload import UploadedFile
 from app.models.setting import Setting
+from app.utils.storage import StorageDriver
 
 LOCAL_URL_PREFIX = '/static/uploads/'
 
@@ -32,13 +36,13 @@ _CONTENT_COLUMNS = [
 ]
 
 
-def _existing_content_columns():
+def _existing_content_columns() -> list[tuple[str, str]]:
     """按实际数据库 schema 过滤内容列，避免某张表/列不存在导致语句失败
     回滚连累其他表的更新。"""
     from sqlalchemy import inspect
     try:
         insp = inspect(db.engine)
-        result = []
+        result: list[tuple[str, str]] = []
         for table, col in _CONTENT_COLUMNS:
             try:
                 cols = [c['name'] for c in insp.get_columns(table)]
@@ -54,24 +58,25 @@ def _existing_content_columns():
         return list(_CONTENT_COLUMNS)
 
 
-def _local_abs_path(stored_name):
+def _local_abs_path(stored_name: str | None) -> str:
     """stored_name 形如 uploads/article/.../x.jpg → 本地绝对路径。"""
     return os.path.join(
-        current_app.static_folder,
+        cast(str, current_app.static_folder),
         (stored_name or '').replace('/', os.sep))
 
 
-def _local_files():
+def _local_files() -> list[UploadedFile]:
     """待迁移的上传记录：storage=local 且非演示图片。"""
-    records = UploadedFile.query.filter_by(storage='local').all()
+    records: list[UploadedFile] = UploadedFile.query.filter_by(storage='local').all()
     return [r for r in records
             if r.stored_name and not r.stored_name.startswith('uploads/demo/')]
 
 
-def dry_run():
+def dry_run() -> dict[str, Any]:
     """预览：返回统计 dict（不写任何数据）。"""
     records = _local_files()
-    on_disk, missing = [], []
+    on_disk: list[UploadedFile] = []
+    missing: list[UploadedFile] = []
     for r in records:
         (on_disk if os.path.exists(_local_abs_path(r.stored_name)) else missing).append(r)
 
@@ -106,10 +111,11 @@ def dry_run():
     }
 
 
-def run(driver):
+def run(driver: StorageDriver) -> tuple[dict[str, int], str | None]:
     """执行迁移。返回 (stats, error)；error 非 None 表示中断（可重入重跑）。"""
     records = _local_files()
-    uploaded, skipped = [], []
+    uploaded: list[str] = []
+    skipped: list[str] = []
 
     for r in records:
         local_path = _local_abs_path(r.stored_name)
@@ -150,7 +156,7 @@ def run(driver):
     }, None
 
 
-def _rewrite_urls(old_prefix, new_prefix):
+def _rewrite_urls(old_prefix: str, new_prefix: str) -> int:
     """把内容列与设置项中的 old_prefix 替换为 new_prefix（跨库通用 REPLACE 函数）。
 
     统一通过 db.session.execute 执行，连接生命周期由 Session 管理，

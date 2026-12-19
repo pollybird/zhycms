@@ -1,7 +1,11 @@
 """v3.2.10 多进程 / 多实例扩展回归测试。"""
+from __future__ import annotations
+
 import importlib.util
 import json
 import os
+from collections.abc import Iterator
+from typing import Any
 
 import pytest
 
@@ -20,7 +24,7 @@ _RUNTIME_KEYS = (
 
 
 @pytest.fixture(autouse=True)
-def _restore_runtime(app):
+def _restore_runtime(app: Any) -> Iterator[None]:
     saved = {key: app.config.get(key) for key in _RUNTIME_KEYS}
     yield
     with app.app_context():

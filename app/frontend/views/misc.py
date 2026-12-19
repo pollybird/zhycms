@@ -1,15 +1,18 @@
 """前台视图 · misc（v3.3.6 自 app/frontend/views.py 拆出）。"""
+from __future__ import annotations
+
 import hmac
 import os
 import re
 import time
 from datetime import datetime
+from typing import Any, cast
 from functools import wraps
 from urllib.parse import urlencode
 
 from flask import (
     render_template, redirect, url_for, request,
-    flash, abort, session, current_app, jsonify, send_from_directory
+    flash, abort, session, current_app, jsonify, send_from_directory, Response
 )
 
 from ...extensions import db
@@ -31,7 +34,7 @@ from .. import frontend_bp
 from .helpers import *
 
 @frontend_bp.route('/captcha')
-def captcha():
+def captcha() -> Response:
     code, image_data = generate_captcha()
     session['form_captcha'] = code
     resp = current_app.response_class(image_data, mimetype='image/png')
@@ -41,7 +44,7 @@ def captcha():
 
 
 @frontend_bp.route('/themes/<slug>/<path:filename>')
-def theme_asset(slug, filename):
+def theme_asset(slug: str, filename: str) -> Response:
     """主题静态资源：/themes/<主题>/css、js、images、fonts 下的文件。
 
     主题静态资源随主题目录分发（base.html 通过 current_theme 引用）。
@@ -65,12 +68,12 @@ def theme_asset(slug, filename):
 
 
 @frontend_bp.route('/search')
-def search():
+def search() -> str:
     """全站搜索（全文搜索 + 中文分词，v2.5.1 起按当前语言检索）。"""
     keyword = (request.args.get('q') or '').strip()
     page = max(safe_int(request.args.get('page'), 1), 1)
     per_page = max(safe_int(Setting.get('search_results_per_page'), 20), 1)
-    results = []
+    results: list[dict[str, Any]] = []
     total = 0
     if keyword:
         from ...utils.search import search_articles, build_result_url
@@ -90,15 +93,15 @@ def search():
 
 
 @frontend_bp.route('/favicon.ico')
-def favicon():
+def favicon() -> Response:
     return send_from_directory(
-        os.path.join(current_app.static_folder, 'img'),
+        os.path.join(cast(str, current_app.static_folder), 'img'),
         'favicon.ico', mimetype='image/vnd.microsoft.icon'
     )
 
 
 @frontend_bp.route('/robots.txt')
-def robots():
+def robots() -> Response:
     """爬虫协议：默认规则 + Setting.seo_robots_custom 追加自定义规则。
 
     v3.3.6：后台前缀脱敏。robots.txt 是公开文件，原样写 ``Disallow: /<前缀>/``
@@ -131,13 +134,13 @@ def robots():
 
 
 @frontend_bp.route('/sitemap.xml')
-def sitemap():
+def sitemap() -> Response:
     """站点地图：使用 Setting 配置的更新频率与优先级（栏目/文章分开）。
     只收录：首页 + 启用未删除的非外链栏目 + 启用未删除且已发布文章。
     """
     from xml.sax.saxutils import escape
 
-    def _lastmod(dt):
+    def _lastmod(dt: datetime | None) -> str:
         return dt.strftime('%Y-%m-%d') if dt else ''
 
     # 模块8：读取 Setting 自定义频率/优先级
@@ -146,7 +149,7 @@ def sitemap():
     cfg_col_pri = Setting.get('seo_sitemap_priority_column') or '0.8'
     cfg_art_pri = Setting.get('seo_sitemap_priority_article') or '0.6'
 
-    urls = []
+    urls: list[dict[str, str]] = []
 
     # 首页
     urls.append({

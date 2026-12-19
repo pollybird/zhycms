@@ -22,15 +22,21 @@ __init__.py（定义 PluginBase 子类并实例化为模块级变量 `plugin`）
 
 启用/禁用即时生效（运行时 Setting 门控），无需重启。
 """
+from __future__ import annotations
 
 import logging
 import os
 import importlib
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from flask import Blueprint
 
 logger = logging.getLogger(__name__)
 
 
-def __getattr__(name):
+def __getattr__(name: str) -> Any:
     """v3.2.0 站群：按需导出站点维度基类（避免插件导入期的循环依赖）。
 
     支持 ``from app.plugin_api import SiteScopedMixin, DEFAULT_SITE_ID``。
@@ -42,7 +48,7 @@ def __getattr__(name):
     raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
 
 
-def current_site_id():
+def current_site_id() -> int:
     """v3.2.0 站群：当前请求解析到的站点 id（默认站点为 0）。
 
     与核心 ``app.sites.current_site_id()`` 等价；插件可直接
@@ -52,7 +58,7 @@ def current_site_id():
     return _current_site_id()
 
 
-def site_filter(query, model=None):
+def site_filter(query: Any, model: Any = None) -> Any:
     """v3.2.0 站群：给查询追加「当前站点」过滤。
 
     ``model`` 缺省时从 ``query.column_descriptions`` 推断；模型没有
@@ -76,31 +82,31 @@ class PluginBase:
     """插件基类：子类按需覆写钩子方法。"""
 
     # ---- 元数据（与 manifest.json 保持一致，以类属性为准） ----
-    slug = ''
-    name = ''
-    version = '1.0.0'
-    description = ''
-    author = ''
+    slug: str = ''
+    name: str = ''
+    version: str = '1.0.0'
+    description: str = ''
+    author: str = ''
     # 最低核心版本（如 '2.6.3'），核心版本低于此值时拒绝启用
-    min_core_version = ''
+    min_core_version: str = ''
     # 依赖插件 slug 列表：启用前这些插件必须已启用
-    requires = []
+    requires: list[str] = []
     # 父插件 slug：本插件基于其二次开发，父插件须安装且已启用
-    extends = ''
+    extends: str = ''
 
     # ---- 声明式注册信息 ----
     # [(code, label, desc)] 启用时幂等种子写入 permissions 表
-    permissions = []
+    permissions: list[tuple[str, str, str]] = []
     # {role_code: [perm_code, ...]} 启用时幂等给预设角色补授权
-    preset_role_grants = {}
+    preset_role_grants: dict[str, list[str]] = {}
     # [(module_code, label)] 审计日志页筛选下拉聚合
-    audit_modules = []
+    audit_modules: list[tuple[str, str]] = []
 
     # ---- 代码钩子 ----
 
     # ---- 数据库迁移（v2.4） ----
 
-    def get_migration_files(self):
+    def get_migration_files(self) -> list[str]:
         """返回插件迁移文件列表（绝对路径）。
 
         插件可在 ``migrations/versions/`` 目录下放置 Alembic 迁移脚本。
@@ -111,7 +117,7 @@ class PluginBase:
         兜底建表。
         """
         try:
-            mod = importlib.import_module(type(self).__module__)
+            mod: Any = importlib.import_module(type(self).__module__)
             base = os.path.dirname(os.path.abspath(mod.__file__))
         except Exception as e:
             # 插件隔离：定位插件包目录失败时视为无迁移文件
@@ -127,7 +133,7 @@ class PluginBase:
 
     # ---- 存储驱动（v2.4） ----
 
-    def get_storage_drivers(self):
+    def get_storage_drivers(self) -> list[Any]:
         """返回插件贡献的存储驱动类列表（app.utils.storage.StorageDriver 子类）。
 
         核心启动时自动注册进存储驱动注册表；插件禁用后其驱动不再被
@@ -136,7 +142,7 @@ class PluginBase:
         """
         return []
 
-    def on_disabled(self):
+    def on_disabled(self) -> None:
         """插件被禁用后的回调（运行时 Setting 门控，无需重启）。
 
         插件可在此回收外部资源配置（如把依赖该插件的全局设置重置为安全
@@ -145,7 +151,7 @@ class PluginBase:
 
     # ---- 国际化（v2.3） ----
 
-    def get_i18n_dir(self):
+    def get_i18n_dir(self) -> str:
         """返回插件自有翻译目录（绝对或相对插件包目录）。
 
         默认返回插件包下的 translations/。若该目录存在且包含
@@ -156,7 +162,7 @@ class PluginBase:
         三者生效。翻译不命中时 fallback 到原文（中文）。
         """
         try:
-            mod = importlib.import_module(type(self).__module__)
+            mod: Any = importlib.import_module(type(self).__module__)
             base = os.path.dirname(os.path.abspath(mod.__file__))
         except Exception as e:
             # 插件隔离：定位插件包目录失败时回退到本模块目录
@@ -165,25 +171,25 @@ class PluginBase:
             base = os.path.dirname(os.path.abspath(__file__))
         return os.path.join(base, 'translations')
 
-    def _(self, message):
+    def _(self, message: str) -> str:
         """便捷翻译函数：等价于 ``plugin_gettext(self.slug, message)``。"""
         from .i18n import plugin_gettext
         return plugin_gettext(self.slug, message)
 
-    def ngettext(self, singular, plural, n):
+    def ngettext(self, singular: str, plural: str, n: int) -> str:
         """便捷复数翻译函数：等价于 ``plugin_ngettext(self.slug, s, p, n)``。"""
         from .i18n import plugin_ngettext
         return plugin_ngettext(self.slug, singular, plural, n)
 
     # ---- 路由与模板注册 ----
 
-    def get_admin_routes(self, admin_bp):
+    def get_admin_routes(self, admin_bp: Any) -> None:
         """在核心后台蓝本上注册路由（@admin_bp.route）。
 
         注意 endpoint 会归入 admin.* 命名空间，命名建议 admin.<slug>_xxx。
         """
 
-    def get_frontend_blueprint(self):
+    def get_frontend_blueprint(self) -> Blueprint | None:
         """返回前台蓝本（可含 template_folder/static_folder），无需返回则 None。
 
         建议：Blueprint(f'{self.slug}_frontend', __name__,
@@ -193,14 +199,14 @@ class PluginBase:
         """
         return None
 
-    def get_api_routes(self, api_bp):
+    def get_api_routes(self, api_bp: Any) -> None:
         """向核心内容 API 蓝本（url_prefix=/api/v1）注册只读端点。"""
 
-    def get_jinja_globals(self):
+    def get_jinja_globals(self) -> dict[str, Callable[..., Any]]:
         """返回 {模板全局函数名: 函数}；核心自动包裹启用守卫。"""
         return {}
 
-    def get_builder_widgets(self):
+    def get_builder_widgets(self) -> list[Any]:
         """v3.0.0：返回贡献给可视化页面构建器的组件类列表
         （app.builder.registry.Widget 的子类，不是实例）。
 
@@ -210,7 +216,7 @@ class PluginBase:
         """
         return []
 
-    def get_builder_layouts(self):
+    def get_builder_layouts(self) -> dict[str, Any]:
         """v3.0.0：返回贡献给页面构建器「默认布局」的片段
         {scope: [{'position': 'prepend'|'append', 'after': 锚点id|None,
                   'root': [节点...], 'source': 文件名}, ...]}。
@@ -223,7 +229,7 @@ class PluginBase:
         import os
         from .builder.contrib import discover_package_layouts
         try:
-            mod = importlib.import_module(type(self).__module__)
+            mod: Any = importlib.import_module(type(self).__module__)
             base = os.path.dirname(os.path.abspath(mod.__file__))
         except Exception as e:
             # 插件隔离：定位插件包目录失败时视为无默认布局片段
@@ -232,11 +238,11 @@ class PluginBase:
             return {}
         return discover_package_layouts(base)
 
-    def get_jinja_fallbacks(self):
+    def get_jinja_fallbacks(self) -> dict[str, Any]:
         """返回 {函数名: 未启用时的返回值}，未声明的默认 None。"""
         return {}
 
-    def get_admin_menu(self):
+    def get_admin_menu(self) -> list[dict[str, Any]]:
         """返回后台菜单项列表：
         [{'label', 'endpoint', 'icon', 'permission', 'active_prefix'}, ...]
         - endpoint: admin.* 端点名
@@ -245,7 +251,7 @@ class PluginBase:
         """
         return []
 
-    def get_frontend_menu(self):
+    def get_frontend_menu(self) -> list[dict[str, Any]]:
         """返回前台导航菜单项列表（v2.2.0）：
         [{'label', 'url', 'target'}, ...]
         - 仅启用插件的菜单项会出现在前台导航栏（追加在栏目之后）
@@ -254,7 +260,7 @@ class PluginBase:
         """
         return []
 
-    def get_frontend_guard(self):
+    def get_frontend_guard(self) -> dict[str, Any] | None:
         """前台访问守卫钩子（v2.6.4）：返回 dict 或 None。
 
         插件需要引入「前台登录用户」概念（如会员插件）时实现，返回：
@@ -268,11 +274,11 @@ class PluginBase:
         """
         return None
 
-    def get_sitemap_urls(self):
+    def get_sitemap_urls(self) -> list[dict[str, Any]]:
         """yield {'loc', 'lastmod', 'changefreq', 'priority'}（loc 为完整 URL）。"""
         return []
 
-    def get_search_provider(self):
+    def get_search_provider(self) -> Any:
         """返回全站搜索内容提供者（v2.5.2）：SearchProvider 子类实例或 None。
 
         插件自有的前台公开内容（如产品、招聘职位）通过该提供者进入全站搜索：
@@ -281,5 +287,5 @@ class PluginBase:
         """
         return None
 
-    def generate_demo_data(self, industry):
+    def generate_demo_data(self, industry: str) -> None:
         """演示数据生成钩子（industry: manufacturing / service）。"""

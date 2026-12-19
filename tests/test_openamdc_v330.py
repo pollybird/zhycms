@@ -4,12 +4,14 @@
 ``tests/test_redis_backend_v330.py`` 覆盖；本文件只校验 M4 交付的
 compose profile、镜像构建文件与基线配置，防止后续改动误删信创入口。
 """
+from __future__ import annotations
+
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def _read(relative):
+def _read(relative: str) -> str:
     return (ROOT / relative).read_text(encoding='utf-8')
 
 

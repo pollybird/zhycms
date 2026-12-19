@@ -18,9 +18,17 @@
   templates/oss_storage/settings.html  后台配置页
   translations/    插件独立翻译域（v2.3 国际化规范）
 """
+from __future__ import annotations
+
 import logging
+from typing import TYPE_CHECKING, Any, cast
+
+from flask import Blueprint
 
 from app.plugin_api import PluginBase
+
+if TYPE_CHECKING:
+    from .drivers.base import CloudStorageDriver
 
 from . import admin as _admin  # noqa: F401  导入即注册后台路由
 
@@ -36,24 +44,24 @@ class OSSStoragePlugin(PluginBase):
         ('oss_storage:manage', '对象存储管理',
          '配置云存储凭证、切换存储驱动、本地文件迁移云端'),
     ]
-    preset_role_grants = {}
+    preset_role_grants: dict[str, list[str]] = {}
 
     @property
-    def name(self):
+    def name(self) -> str:
         return self._('对象存储')
 
     @property
-    def description(self):
+    def description(self) -> str:
         return self._(
             '阿里云 OSS / 腾讯云 COS / 七牛云 Kodo 云端对象存储支持，'
             '本地与云端一键切换，支持历史文件批量迁移云端；v2.4.0 内置插件'
         )
 
     @property
-    def audit_modules(self):
+    def audit_modules(self) -> list[tuple[str, str]]:
         return [('oss_storage', self._('对象存储'))]
 
-    def get_admin_menu(self):
+    def get_admin_menu(self) -> list[dict[str, str]]:
         return [{
             'label': self._('对象存储'),
             'endpoint': 'admin.oss_storage_index',
@@ -62,16 +70,16 @@ class OSSStoragePlugin(PluginBase):
             'active_prefix': 'oss-storage',
         }]
 
-    def get_admin_menu_icon(self):
+    def get_admin_menu_icon(self) -> str:
         return 'fa-cloud-upload-alt'
 
-    def get_frontend_blueprint(self):
+    def get_frontend_blueprint(self) -> Blueprint:
         from flask import Blueprint
         # 无前台路由；注册蓝本仅为让插件模板进入 Jinja 搜索路径
         return Blueprint('oss_storage_frontend', __name__,
                          template_folder='templates')
 
-    def get_storage_drivers(self):
+    def get_storage_drivers(self) -> list[type[CloudStorageDriver]]:
         """自动发现 drivers/ 包下的全部云驱动（v2.6.2）。
 
         契约：drivers/ 下每个模块顶层定义的 CloudStorageDriver 子类
@@ -84,7 +92,7 @@ class OSSStoragePlugin(PluginBase):
         from . import drivers as _pkg
         from .drivers.base import CloudStorageDriver
 
-        found = {}
+        found: dict[str, type[CloudStorageDriver]] = {}
         for _, modname, _ in pkgutil.iter_modules(_pkg.__path__):
             if modname.startswith('_'):
                 continue
@@ -98,11 +106,11 @@ class OSSStoragePlugin(PluginBase):
                 if (isinstance(attr, type)
                         and issubclass(attr, CloudStorageDriver)
                         and attr is not CloudStorageDriver
-                        and getattr(attr, 'name', '')):
+                        and getattr(attr, 'name', cast(Any, ''))):
                     found[attr.name] = attr
         return [found[name] for name in sorted(found)]
 
-    def on_disabled(self):
+    def on_disabled(self) -> None:
         """禁用插件：存储驱动强制回到本地，防止新上传指向不可用配置。"""
         try:
             from app.models.setting import Setting

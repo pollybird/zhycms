@@ -8,7 +8,10 @@
   - CSS 由本模块按固定模板拼接，永不接受用户自由文本，杜绝注入
   - 所有项均可空：未设置时输出空串，主题原样呈现（老页面零变化）
 """
+from __future__ import annotations
+
 import re
+from typing import Any
 
 _COLOR_RE = re.compile(r'^#[0-9a-fA-F]{6}$')
 
@@ -22,7 +25,7 @@ _SHADOW_OPTIONS = {
 }
 
 # 编辑器据此自动生成「全局样式」表单（与组件 prop_schema 同构）
-STYLE_SCHEMA = [
+STYLE_SCHEMA: list[dict[str, Any]] = [
     {'key': 'page_bg', 'label': '页面背景色', 'type': 'color',
      'help': '整个页面（含两侧留白区域）的底色'},
     {'key': 'content_bg', 'label': '内容区背景色', 'type': 'color',
@@ -61,13 +64,13 @@ class StyleError(ValueError):
     """全局样式配置非法。"""
 
 
-def validate_styles(styles):
+def validate_styles(styles: Any) -> dict[str, str]:
     """校验 layout.styles；返回规整后的 dict（空值统一为 ''）。"""
     if styles is None:
         return {}
     if not isinstance(styles, dict):
         raise StyleError('全局样式必须是对象')
-    cleaned = {}
+    cleaned: dict[str, str] = {}
     for key, val in styles.items():
         if key not in STYLE_KEYS:
             raise StyleError(f'不支持的全局样式项：{key}')
@@ -86,7 +89,7 @@ def validate_styles(styles):
     return cleaned
 
 
-def build_global_css(styles):
+def build_global_css(styles: Any) -> str:
     """按白名单样式生成 CSS 字符串；无任何有效配置时返回 ''。
 
     生成结果仅含白名单键与固定模板，调用方可直接标记为 Markup。
@@ -98,11 +101,11 @@ def build_global_css(styles):
     if not s:
         return ''
 
-    rules = []
+    rules: list[str] = []
     if s.get('page_bg'):
         rules.append(f'body {{ background-color: {s["page_bg"]}; }}')
 
-    root_decl = []
+    root_decl: list[str] = []
     if s.get('content_bg'):
         root_decl.append(f'background-color: {s["content_bg"]}')
     if s.get('text_color'):
@@ -134,7 +137,7 @@ def build_global_css(styles):
             f' {{ color: {s["footer_color"]}; }}')
 
     # 容器装饰：圆角 / 边框 / 阴影
-    cont_decl = []
+    cont_decl: list[str] = []
     if s.get('radius'):
         cont_decl.append(f'border-radius: {s["radius"]}')
     width = s.get('border_width') or '0px'

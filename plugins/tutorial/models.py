@@ -5,6 +5,8 @@ Tutorial          教程（含封面、难度、时长、浏览量）
 
 启用插件时由 db.create_all() 兜底建表（表已存在则跳过）。
 """
+from __future__ import annotations
+
 from datetime import datetime
 
 from app.extensions import db
@@ -77,5 +79,5 @@ class Tutorial(db.Model):
     }
 
     @property
-    def difficulty_label(self):
+    def difficulty_label(self) -> str:
         return self.DIFFICULTY_LABELS.get(self.difficulty, '入门')

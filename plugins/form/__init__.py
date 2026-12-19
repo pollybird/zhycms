@@ -21,7 +21,14 @@
   - 老站点升级后由 create_app 一次性自动启用本插件
     （Setting 标记 form_plugin_migrated），无需手工操作。
 """
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 from app.plugin_api import PluginBase
+
+if TYPE_CHECKING:
+    from flask import Blueprint
 
 from . import admin as _admin  # noqa: F401  导入即注册后台路由（并引入 models）
 from .frontend_routes import form_frontend  # noqa: F401
@@ -39,27 +46,27 @@ class FormPlugin(PluginBase):
         ('form:manage', '表单管理', '表单的增删改与提交记录管理'),
         ('form:view', '表单查看', '查看表单与导出提交记录'),
     ]
-    preset_role_grants = {}
+    preset_role_grants: dict[str, list[str]] = {}
 
     # ---- 代码钩子 ----
 
     @property
-    def name(self):
+    def name(self) -> str:
         return self._('自定义表单')
 
     @property
-    def description(self):
+    def description(self) -> str:
         return self._(
             '可视化表单设计与提交收集：字段类型/验证/文件上传/提交记录导出/'
             '邮件·企业微信通知；v2.3.0 起由核心功能转为内置插件，老站数据无缝保留'
         )
 
     @property
-    def audit_modules(self):
+    def audit_modules(self) -> list[tuple[str, str]]:
         return [('form', self._('表单')),
                 ('form_submission', self._('表单提交'))]
 
-    def get_admin_menu(self):
+    def get_admin_menu(self) -> list[dict[str, str]]:
         return [{
             'label': self._('自定义表单'),
             'endpoint': 'admin.form_index',
@@ -68,18 +75,18 @@ class FormPlugin(PluginBase):
             'active_prefix': 'form',
         }]
 
-    def get_admin_menu_icon(self):
+    def get_admin_menu_icon(self) -> str:
         # 后台使用 Font Awesome 5（fas/far），wpforms 为品牌图标（fab）不适用；
         # 沿用核心时代 fas fa-comments 视觉，迁移前后图标一致
         return 'fa-comments'
 
-    def get_frontend_blueprint(self):
+    def get_frontend_blueprint(self) -> Blueprint:
         # 返回 form_frontend 蓝本：既注册 /form/<slug> 前台路由，
         # 其 template_folder 又把后台管理页模板（admin/form/*）接入
         # Jinja 搜索路径
         return form_frontend
 
-    def generate_demo_data(self, industry):
+    def generate_demo_data(self, industry: str) -> None:
         from .demo import generate
         generate(industry)
 

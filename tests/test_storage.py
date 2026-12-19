@@ -8,8 +8,12 @@
 - CloudStorageDriver 契约：save_bytes 默认临时文件路径、配置缺失报错、
   SDK 缺失 health_check 提示、URL/key 标准化
 """
+from __future__ import annotations
+
 import os
 import uuid
+from collections.abc import Iterator
+from typing import Any
 
 import pytest
 
@@ -29,7 +33,7 @@ storage = pytest.mark.storage
 
 
 @pytest.fixture(autouse=True)
-def _restore_registry():
+def _restore_registry() -> Iterator[None]:
     """注册表快照还原：测试内注册的驱动不泄漏到其它用例。"""
     from app.utils import storage as mod
     drivers = dict(mod._DRIVERS)
@@ -47,28 +51,28 @@ class FakeDriver(StorageDriver):
     name = 'fake'
     keeps_local_copy = False
 
-    def __init__(self):
-        self.store = {}
-        self.saved = []
+    def __init__(self) -> None:
+        self.store: dict[str, bytes] = {}
+        self.saved: list[str] = []
 
-    def save(self, local_path, key):
+    def save(self, local_path: Any, key: str) -> str:
         with open(local_path, 'rb') as f:
             self.store[key] = f.read()
         self.saved.append(key)
         return self.public_url(key)
 
-    def save_bytes(self, data, key):
+    def save_bytes(self, data: Any, key: str) -> str:
         self.store[key] = bytes(data)
         self.saved.append(key)
         return self.public_url(key)
 
-    def delete(self, key):
+    def delete(self, key: str) -> None:
         self.store.pop(key, None)
 
-    def exists(self, key):
+    def exists(self, key: str) -> bool:
         return key in self.store
 
-    def public_url(self, key):
+    def public_url(self, key: str) -> str:
         return f'https://cdn.example.com/{key}'
 
 
@@ -169,25 +173,27 @@ class TestCloudDriverContract:
     class _RecorderClient:
         """假 SDK 客户端：记录 put_object_from_file 的内容。"""
 
-        def __init__(self):
-            self.objects = {}
+        def __init__(self) -> None:
+            self.objects: dict[str, bytes] = {}
 
-        def put_object_from_file(self, key, path):
+        def put_object_from_file(self, key: str, path: Any) -> None:
             with open(path, 'rb') as f:
                 self.objects[key] = f.read()
 
-        def object_exists(self, key):
+        def object_exists(self, key: str) -> bool:
             return key in self.objects
 
-        def delete_object(self, key):
+        def delete_object(self, key: str) -> None:
             self.objects.pop(key, None)
 
-        def get_bucket_info(self):
+        def get_bucket_info(self) -> Any:
             info = type('Info', (), {})
             info.name = 'bucket-test'
             return info
 
-    def _make_driver(self, app, **attrs):
+    def _make_driver(
+        self, app: Any, **attrs: Any,
+    ) -> tuple[Any, _RecorderClient]:
         from plugins.oss_storage.drivers.base import CloudStorageDriver
 
         client = self._RecorderClient()
@@ -198,22 +204,22 @@ class TestCloudDriverContract:
             sdk_import_name = 'json'  # 用标准库模拟「SDK 可导入」
             required_config = attrs.get('required_config', ())
 
-            def _build_client(self, sdk):
+            def _build_client(self, sdk: Any) -> Any:
                 return client
 
-            def _public_base(self):
+            def _public_base(self) -> str:
                 return 'https://cdn.test'
 
-            def _put_object(self, local_path, key):
+            def _put_object(self, local_path: Any, key: str) -> None:
                 self.client.put_object_from_file(key, local_path)
 
-            def _object_exists(self, key):
+            def _object_exists(self, key: str) -> bool:
                 return self.client.object_exists(key)
 
-            def _delete_object(self, key):
+            def _delete_object(self, key: str) -> None:
                 self.client.delete_object(key)
 
-            def _health(self):
+            def _health(self) -> tuple[bool, str]:
                 return True, '连接成功，Bucket：bucket-test'
 
         with app.app_context():

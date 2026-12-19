@@ -1,7 +1,10 @@
 """v3.0.0 页面构建器 —— 布局 JSON 校验与规整测试。"""
+from __future__ import annotations
+
 import glob
 import json
 import os
+from typing import Any
 
 import pytest
 
@@ -16,9 +19,9 @@ FIXTURES_DIR = os.path.join(_APP_DIR, 'app', 'builder', 'fixtures')
 THEMES_DIR = os.path.join(_APP_DIR, 'app', 'frontend', 'templates', 'themes')
 
 
-def _builtin_themes():
+def _builtin_themes() -> list[str]:
     """仓库内置（官方）主题：manifest.builtin == true。"""
-    names = []
+    names: list[str] = []
     for mf in sorted(glob.glob(os.path.join(THEMES_DIR, '*',
                                             'manifest.json'))):
         with open(mf, encoding='utf-8') as f:
@@ -30,7 +33,7 @@ def _builtin_themes():
 _BUILTIN_THEMES = _builtin_themes()
 
 
-def _node(t, **kw):
+def _node(t: str, **kw: Any) -> dict[str, Any]:
     n = {'id': kw.pop('id', 'n_' + t), 'type': t,
          'props': kw.pop('props', {}), 'children': kw.pop('children', [])}
     n.update(kw)
@@ -225,7 +228,7 @@ class TestHelpers:
 
 
 class TestGlobalStyles:
-    def _layout(self, styles):
+    def _layout(self, styles: dict[str, Any]) -> dict[str, Any]:
         return {'root': [_node('heading', props={'text': 'x', 'level': 2})],
                 'styles': styles}
 

@@ -9,8 +9,12 @@
 
 守卫：未启用插件时 /form/<slug> 返回 404（不暴露存在性）。
 """
-import time
+from __future__ import annotations
+
+from collections.abc import Callable
 from functools import wraps
+import time
+from typing import Any
 
 from flask import (
     Blueprint, render_template, redirect, url_for, request,
@@ -32,10 +36,10 @@ form_frontend = Blueprint('form_frontend', __name__,
                           template_folder='templates')
 
 
-def _gate(view):
+def _gate(view: Callable[..., Any]) -> Callable[..., Any]:
     """插件启用守卫：未启用 → 404。"""
     @wraps(view)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
         if not plugin_enabled('form'):
             abort(404)
         return view(*args, **kwargs)
@@ -44,7 +48,7 @@ def _gate(view):
 
 @form_frontend.route('/form/<slug>', methods=['GET', 'POST'])
 @_gate
-def form_submit(slug):
+def form_submit(slug: str) -> Any:
     form = Form.query.filter_by(
         slug=slug, is_deleted=False, site_id=current_site_id()).first_or_404()
     if not form.is_open:
@@ -72,7 +76,7 @@ def form_submit(slug):
             return redirect(url_for('.form_submit', slug=slug))
 
         # 校验必填
-        errors = []
+        errors: list[str] = []
         for f in fields:
             val = request.form.get(f'field_{f.id}') or ''
             file_obj = request.files.get(f'field_{f.id}')
@@ -102,7 +106,7 @@ def form_submit(slug):
         db.session.add(sub)
         db.session.flush()
 
-        fields_list = []  # 用于通知模块：(label, value)
+        fields_list: list[tuple[str, str]] = []  # 用于通知模块：(label, value)
         for f in fields:
             value = None
             if f.field_type == 'file':
@@ -167,13 +171,13 @@ def form_submit(slug):
     )
 
 
-def _build_nav():
+def _build_nav() -> Any:
     """复用核心前台导航构建（启用栏目 + 插件菜单项），保持主题布局一致。"""
     from app.frontend.views import _build_nav as _nav
     return _nav()
 
 
-def _seo():
+def _seo() -> Any:
     """复用核心前台 SEO 信息（站点级）。"""
     from app.frontend.views import _seo as _s
     return _s()

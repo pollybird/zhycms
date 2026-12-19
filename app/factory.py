@@ -1,12 +1,18 @@
 """应用工厂：配置 → 扩展 → 蓝图 → 启动步骤编排。"""
+from __future__ import annotations
+
 import logging
 import os
 import time
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse
 
 from flask import abort, g, redirect, request, url_for
 from flask.templating import _default_template_ctx_processor
 from flask_login import current_user
+
+if TYPE_CHECKING:
+    from flask import Response
 
 from .config import build_engine_options, config
 from .core.admin_urls import (
@@ -39,7 +45,7 @@ from .startup.scheduler import _setup_scheduler
 logger = logging.getLogger('app')
 
 
-def _jinja_finalize(value):
+def _jinja_finalize(value: Any) -> Any:
     """v3.3.6：模板表达式求值为 ``None`` 时输出空串，而不是字面量 "None"。
 
     自定义主题常写 ``{{ seo.keywords or None }}`` 之类的兜底，Jinja 会把
@@ -49,7 +55,7 @@ def _jinja_finalize(value):
     return '' if value is None else value
 
 
-def create_app(config_name=None):
+def create_app(config_name: str | None = None) -> _AdminPrefixAwareFlask:
     if config_name is None:
         # ZHOCMS_ 为 v2.1 前旧前缀（历史拼写差异），保留兼容回退
         config_name = (os.environ.get('ZHYCMS_ENV')
@@ -59,7 +65,7 @@ def create_app(config_name=None):
 
     # v3.1.8 VULN-001 纵深防御：渲染上下文中的 request 换为只读白名单代理，
     # 阻断 request.application.config / request['application'] 逃逸链
-    def _secure_template_ctx():
+    def _secure_template_ctx() -> dict[str, Any]:
         rv = _default_template_ctx_processor()
         if 'request' in rv:
             rv['request'] = _TemplateRequestProxy(rv['request'])
@@ -190,7 +196,8 @@ def create_app(config_name=None):
     from .utils.jwt_blocklist import is_revoked as _jwt_is_revoked
 
     @jwt.token_in_blocklist_loader
-    def _jwt_blocklist_check(_jwt_header, jwt_payload):
+    def _jwt_blocklist_check(
+            _jwt_header: dict[str, Any], jwt_payload: dict[str, Any]) -> bool:
         return _jwt_is_revoked(jwt_payload.get('jti'))
 
     # v2.6.3：API 速率限制初始化
@@ -210,7 +217,7 @@ def create_app(config_name=None):
     from .models.user import User
 
     @login_manager.user_loader
-    def load_user(user_id):
+    def load_user(user_id: str) -> Any:
         try:
             return db.session.get(User, int(user_id))
         except (TypeError, ValueError):
@@ -224,7 +231,7 @@ def create_app(config_name=None):
 
     # 注入全局模板变量
     @app.context_processor
-    def inject_globals():
+    def inject_globals() -> dict[str, Any]:
         from .models.setting import Setting
         from .models.fragment import Fragment
         from .models.column import Column
@@ -267,7 +274,7 @@ def create_app(config_name=None):
 
     # v2.2.0 插件菜单（启用 + 有权限才显示；后台模板使用）
     @app.context_processor
-    def inject_plugin_menus():
+    def inject_plugin_menus() -> dict[str, Any]:
         try:
             from .plugin_system import plugin_admin_menus
             return dict(plugin_admin_menus=plugin_admin_menus())
@@ -465,7 +472,7 @@ def create_app(config_name=None):
     # SameSite=Lax 已挡住现代浏览器跨站 POST，此钩子额外覆盖旧浏览器（不识别 SameSite）
     # 与同站子域名场景。浏览器发起跨站 POST 时必然携带 Origin，攻击者无法伪造去除。
     @app.before_request
-    def _csrf_same_origin_check():
+    def _csrf_same_origin_check() -> None:
         if request.method not in ('POST', 'PUT', 'PATCH', 'DELETE'):
             return
         # REST 内容 API 使用 X-API-Token 头鉴权（不依赖 Cookie），无 CSRF 风险，豁免
@@ -488,7 +495,7 @@ def create_app(config_name=None):
 
     # 未初始化拦截：后台与前台除初始化页外，都跳转
     @app.before_request
-    def _check_initialized():
+    def _check_initialized() -> Any:
         from sqlalchemy.exc import SQLAlchemyError
 
         # 允许访问静态资源、初始化路由与站点根文件（favicon/robots/sitemap）
@@ -510,7 +517,7 @@ def create_app(config_name=None):
 
     # 后台请求路径分发：兼容修改后即时生效（若启动时 prefix=A，用户改为 prefix=B，补充 B 前缀的所有 rule）
     @app.before_request
-    def _dispatch_dynamic_admin_prefix():
+    def _dispatch_dynamic_admin_prefix() -> None:
         from .utils.admin_prefix import load_admin_prefix
         target = load_admin_prefix()
         path = request.path.rstrip('/') or '/'
@@ -522,11 +529,11 @@ def create_app(config_name=None):
 
     # v3.3.4：慢请求可观测性（配合保存链路分段日志定位超时）
     @app.before_request
-    def _record_request_start():
+    def _record_request_start() -> None:
         g._request_started = time.monotonic()
 
     @app.after_request
-    def _log_slow_request(response):
+    def _log_slow_request(response: Response) -> Response:
         started = getattr(g, '_request_started', None)
         if started is not None:
             cost = time.monotonic() - started
@@ -543,7 +550,7 @@ def create_app(config_name=None):
 
     # 安全响应头基线（v2.4.1）：全站统一注入，防点击劫持/MIME 嗅探/外带 Referrer
     @app.after_request
-    def _set_security_headers(response):
+    def _set_security_headers(response: Response) -> Response:
         response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
         response.headers.setdefault('X-Content-Type-Options', 'nosniff')
         response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')

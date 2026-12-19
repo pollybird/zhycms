@@ -6,9 +6,14 @@
 - GET/POST /<后台前缀>/auto-translate        插件设置页
 - POST     /<后台前缀>/auto-translate/translate  JSON 翻译接口（供编辑页调用）
 """
+from __future__ import annotations
+
+from collections.abc import Callable
 from functools import wraps
+from typing import Any
 
 from flask import render_template, redirect, url_for, request, flash, abort, jsonify
+from werkzeug.wrappers import Response
 
 from app.extensions import db
 from app.admin import admin_bp
@@ -46,9 +51,9 @@ _ALLOWED_FIELDS = {
 _MAX_TEXT_LEN = 200000  # 单字段原文长度上限
 
 
-def _gate(view):
+def _gate(view: Callable[..., Any]) -> Callable[..., Any]:
     @wraps(view)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
         if not plugin_enabled('auto_translate'):
             abort(404)
         return view(*args, **kwargs)
@@ -58,7 +63,7 @@ def _gate(view):
 @admin_bp.route('/auto-translate', methods=['GET', 'POST'])
 @_gate
 @permission_required('auto_translate:manage')
-def auto_translate_index():
+def auto_translate_index() -> Response | str:
     if request.method == 'POST':
         action = request.form.get('action', 'save')
         if action == 'test':
@@ -70,8 +75,8 @@ def auto_translate_index():
                            current_provider=service.get_provider_code())
 
 
-def _save_settings():
-    changed = []
+def _save_settings() -> Response:
+    changed: list[str] = []
     for key in _FIELDS:
         val = request.form.get(key) or ''
         if key in _SECRET_FIELDS and not val:
@@ -90,7 +95,7 @@ def _save_settings():
     return redirect(url_for('admin.auto_translate_index'))
 
 
-def _test_provider():
+def _test_provider() -> Response:
     ok, msg = service.test_provider()
     flash(('✓ ' if ok else '✗ ') + msg, 'success' if ok else 'danger')
     return redirect(url_for('admin.auto_translate_index'))
@@ -99,7 +104,7 @@ def _test_provider():
 @admin_bp.route('/auto-translate/translate', methods=['POST'])
 @_gate
 @permission_required('auto_translate:use')
-def auto_translate_translate():
+def auto_translate_translate() -> Any:
     """供后台编辑页调用的翻译接口。
 
     请求 JSON：{"target": "en", "fields": {"title": "...", "content": "..."},
@@ -113,14 +118,14 @@ def auto_translate_translate():
 
     target = (data.get('target') or '').strip()
     fields = data.get('fields') or {}
-    html_fields = set(data.get('html_fields') or [])
+    html_fields: set[str] = set(data.get('html_fields') or [])
     if not target:
         return jsonify(ok=False, error=_gettext('缺少目标语言')), 400
     if not isinstance(fields, dict) or not fields:
         return jsonify(ok=False, error=_gettext('没有需要翻译的内容')), 400
 
     # 字段白名单 + 长度限制
-    clean = {}
+    clean: dict[str, str] = {}
     for name, value in fields.items():
         if name not in _ALLOWED_FIELDS:
             continue

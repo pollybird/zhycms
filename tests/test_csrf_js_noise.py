@@ -3,11 +3,14 @@
 所有站点的 csrf.js 逐字节一致时，SHA-256 可作为 ZhyCMS 的识别指纹。动态路由
 在脚本尾部追加随机注释，使每次响应散列不同，同时不改变脚本语义。
 """
+from __future__ import annotations
+
 import hashlib
 import re
+from typing import Any
 
 
-def _get(client):
+def _get(client: Any) -> Any:
     resp = client.get('/static/js/csrf.js')
     assert resp.status_code == 200
     return resp

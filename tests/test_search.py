@@ -1,4 +1,8 @@
 """搜索测试：Tantivy 索引、SQL 兜底、SearchProvider（v3.1.4 引擎切换后）。"""
+from __future__ import annotations
+
+from typing import Any
+
 import pytest
 
 from tests.factories import make_column, make_article
@@ -146,7 +150,9 @@ class TestSearch:
 class TestTantivyBackend:
     """v3.1.4：Tantivy 引擎级行为（水合、uid 替换、删除、特殊字符）。"""
 
-    def _make_indexed_article(self, app, title, slug):
+    def _make_indexed_article(
+        self, app: Any, title: str, slug: str,
+    ) -> int:
         from app.extensions import db
         from app.models.workflow import STATUS_PUBLISHED
         from app.models.setting import Setting

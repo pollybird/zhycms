@@ -9,6 +9,8 @@
   - VULN-006：JWT 密钥与 SECRET_KEY 隔离，未配置自动生成
   - F-001：CSP 第三方源白名单（基线一致 / 追加 / 非法拒绝 / SVG 不受影响）
 """
+from __future__ import annotations
+
 import io
 import zipfile
 
@@ -444,7 +446,7 @@ class TestVuln006JWTSecret:
 @security
 class TestF001CSPWhitelist:
 
-    def _clear_csp_settings(self):
+    def _clear_csp_settings(self) -> None:
         for key in ('security_csp_script_src', 'security_csp_style_src',
                     'security_csp_img_src', 'security_csp_font_src',
                     'security_csp_connect_src', 'security_csp_media_src',

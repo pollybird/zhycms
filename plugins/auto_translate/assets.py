@@ -15,11 +15,13 @@
 不依赖各编辑页模板的特定结构，文章/栏目/碎片/产品/表单/招聘/友链等页面
 只要遵循多语言 Tab 命名约定即自动生效。
 """
+from __future__ import annotations
+
 from flask import url_for
 from markupsafe import Markup
 
 
-def render_assets():
+def render_assets() -> Markup:
     """返回注入后台页面的 <script> 片段（仅插件启用时被调用）。"""
     api_url = url_for('admin.auto_translate_translate')
     return Markup(_JS_TEMPLATE.replace('__API_URL__', api_url))

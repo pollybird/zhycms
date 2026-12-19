@@ -9,10 +9,17 @@
   frontend_routes.py     前台蓝本（岗位列表/详情/申请提交，动态 + 伪静态）
   templates/recruit/     后台页面 + 前台兜底模板（主题可覆盖）
 """
+from __future__ import annotations
+
 import logging
+from typing import TYPE_CHECKING, Any
 
 from app.plugin_api import PluginBase
 from app.constants import Roles as _R
+
+if TYPE_CHECKING:
+    from flask import Blueprint
+    from app.builder.registry import Widget
 
 from . import admin as _admin       # noqa: F401  导入即注册后台路由（并引入 models）
 from .frontend import recruit_job_url, recruit_jobs
@@ -36,20 +43,20 @@ class RecruitPlugin(PluginBase):
     # ---- 代码钩子 ----
 
     @property
-    def name(self):
+    def name(self) -> str:
         return self._('招聘管理')
 
     @property
-    def description(self):
+    def description(self) -> str:
         return self._(
             '招聘岗位发布与在线求职申请：岗位介绍、招聘截止时间、简历上传（word/excel/pdf），截止后自动关闭提交'
         )
 
     @property
-    def audit_modules(self):
+    def audit_modules(self) -> list[tuple[str, str]]:
         return [('recruit', self._('招聘管理'))]
 
-    def get_admin_menu(self):
+    def get_admin_menu(self) -> list[dict[str, str]]:
         return [
             {
                 'label': self._('招聘岗位'),
@@ -67,7 +74,7 @@ class RecruitPlugin(PluginBase):
             },
         ]
 
-    def get_frontend_menu(self):
+    def get_frontend_menu(self) -> list[dict[str, str]]:
         """前台导航追加「招贤纳士」入口（插件启用时自动出现）。"""
         try:
             from flask import url_for
@@ -78,33 +85,33 @@ class RecruitPlugin(PluginBase):
             url = '/jobs'
         return [{'label': self._('招贤纳士'), 'url': url, 'target': ''}]
 
-    def get_frontend_blueprint(self):
+    def get_frontend_blueprint(self) -> Blueprint:
         from .frontend_routes import recruit_frontend
         return recruit_frontend
 
-    def get_builder_widgets(self):
+    def get_builder_widgets(self) -> list[type[Widget]]:
         from .builder_widgets import JobList
         return [JobList]
 
-    def get_jinja_globals(self):
+    def get_jinja_globals(self) -> dict[str, Any]:
         from .frontend import recruit_job_url, recruit_jobs
         return {
             'recruit_job_url': recruit_job_url,
             'recruit_jobs': recruit_jobs,
         }
 
-    def get_jinja_fallbacks(self):
+    def get_jinja_fallbacks(self) -> dict[str, Any]:
         return {
             'recruit_job_url': '#',
             'recruit_jobs': [],
         }
 
-    def get_search_provider(self):
+    def get_search_provider(self) -> Any:
         """岗位进入全站搜索（v2.5.2）：索引/SQL 兜底/结果 URL 均由其负责。"""
         from .search import RecruitSearchProvider
         return RecruitSearchProvider()
 
-    def on_disabled(self):
+    def on_disabled(self) -> None:
         """禁用后从全站搜索索引移除全部岗位（禁用后 SQL 兜底亦不再召回）。
 
         历史索引中的岗位文档需主动清除，否则索引检索仍会命中并导致
@@ -123,7 +130,7 @@ class RecruitPlugin(PluginBase):
             # 插件隔离：清理索引失败不影响禁用流程
             logger.warning('禁用招聘插件时清理搜索索引失败：%s', e)
 
-    def get_sitemap_urls(self, site_id=None):
+    def get_sitemap_urls(self, site_id: int | None = None) -> list[dict[str, Any]]:
         """开放申请的岗位详情页收录（loc 为完整 URL）。
 
         v3.2.0 站群：按 site_id 仅输出当前站点岗位（None 表示不过滤）。
@@ -138,7 +145,7 @@ class RecruitPlugin(PluginBase):
             base = (Setting.get('site_url') or '').strip().rstrip('/')
         freq = Setting.get('seo_sitemap_changefreq_article') or 'monthly'
         prio = Setting.get('seo_sitemap_priority_article') or '0.6'
-        urls = []
+        urls: list[dict[str, Any]] = []
         q = RecruitJob.query.filter_by(is_enabled=True, is_deleted=False)
         if site_id is not None:
             q = q.filter_by(site_id=site_id)

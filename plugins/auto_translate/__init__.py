@@ -18,7 +18,14 @@
   assets.py        编辑页引导脚本（Jinja 全局 auto_translate_assets）
   templates/auto_translate/settings.html  后台设置页
 """
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 from app.plugin_api import PluginBase
+
+if TYPE_CHECKING:
+    from flask import Blueprint
 from app.constants import Roles as _R
 
 from . import admin as _admin  # noqa: F401  导入即注册后台路由
@@ -43,21 +50,21 @@ class AutoTranslatePlugin(PluginBase):
     }
 
     @property
-    def name(self):
+    def name(self) -> str:
         return self._('一键翻译')
 
     @property
-    def description(self):
+    def description(self) -> str:
         return self._(
             '内容编辑页多语言字段一键翻译：配置百度/有道/Google/DeepSeek 翻译服务后，'
             '自动翻译标题、摘要、正文与 SEO 字段；v2.5.1 内置插件'
         )
 
     @property
-    def audit_modules(self):
+    def audit_modules(self) -> list[tuple[str, str]]:
         return [('auto_translate', self._('一键翻译'))]
 
-    def get_admin_menu(self):
+    def get_admin_menu(self) -> list[dict[str, str]]:
         return [{
             'label': self._('一键翻译'),
             'endpoint': 'admin.auto_translate_index',
@@ -66,19 +73,19 @@ class AutoTranslatePlugin(PluginBase):
             'active_prefix': 'auto-translate',
         }]
 
-    def get_admin_menu_icon(self):
+    def get_admin_menu_icon(self) -> str:
         return 'fa-language'
 
-    def get_frontend_blueprint(self):
+    def get_frontend_blueprint(self) -> Blueprint:
         from flask import Blueprint
         # 无前台路由；注册蓝本仅为让插件模板进入 Jinja 搜索路径
         return Blueprint('auto_translate_frontend', __name__,
                          template_folder='templates')
 
-    def get_jinja_globals(self):
+    def get_jinja_globals(self) -> dict[str, Any]:
         return {'auto_translate_assets': render_assets}
 
-    def get_jinja_fallbacks(self):
+    def get_jinja_fallbacks(self) -> dict[str, str]:
         # 插件未启用/未加载时，后台 base.html 中的调用输出空字符串
         return {'auto_translate_assets': ''}
 

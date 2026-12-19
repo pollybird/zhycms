@@ -23,7 +23,14 @@
 安全：仅超级管理员或被授权 analytics:manage 的角色可编辑；注入仅作用于
 前台主题页面，不注入后台管理页。
 """
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 from app.plugin_api import PluginBase
+
+if TYPE_CHECKING:
+    from flask import Blueprint
 
 from . import admin as _admin  # noqa: F401  导入即注册后台路由
 from .frontend import analytics_head, analytics_body
@@ -38,16 +45,16 @@ class AnalyticsPlugin(PluginBase):
     permissions = [
         ('analytics:manage', '统计代码管理', '配置第三方统计代码与自定义注入代码'),
     ]
-    preset_role_grants = {}
+    preset_role_grants: dict[str, list[str]] = {}
 
     # ---- 代码钩子 ----
 
     @property
-    def name(self):
+    def name(self) -> str:
         return self._('统计代码')
 
     @property
-    def description(self):
+    def description(self) -> str:
         return self._(
             '第三方统计代码嵌入：百度统计/Google Analytics/站长工具/'
             '自定义 head/body 代码，后台配置即时生效，前台自动注入；'
@@ -55,10 +62,10 @@ class AnalyticsPlugin(PluginBase):
         )
 
     @property
-    def audit_modules(self):
+    def audit_modules(self) -> list[tuple[str, str]]:
         return [('analytics', self._('统计代码'))]
 
-    def get_admin_menu(self):
+    def get_admin_menu(self) -> list[dict[str, str]]:
         return [{
             'label': self._('统计代码'),
             'endpoint': 'admin.analytics_index',
@@ -67,20 +74,20 @@ class AnalyticsPlugin(PluginBase):
             'active_prefix': 'analytics',
         }]
 
-    def get_admin_menu_icon(self):
+    def get_admin_menu_icon(self) -> str:
         # fas fa-chart-bar：FA5 合法 solid 图标
         return 'fa-chart-bar'
 
-    def get_frontend_blueprint(self):
+    def get_frontend_blueprint(self) -> Blueprint:
         from flask import Blueprint
         # 无前台路由；注册蓝本仅为让插件模板（analytics/*.html）
         # 进入 Jinja 分发加载器搜索路径（后台 render_template 才能找到）
         return Blueprint('analytics_frontend', __name__, template_folder='templates')
 
-    def get_jinja_globals(self):
+    def get_jinja_globals(self) -> dict[str, Any]:
         return {'analytics_head': analytics_head, 'analytics_body': analytics_body}
 
-    def get_jinja_fallbacks(self):
+    def get_jinja_fallbacks(self) -> dict[str, str]:
         # 未启用时返回空串，主题模板调用零报错
         return {'analytics_head': '', 'analytics_body': ''}
 

@@ -9,7 +9,7 @@
 
 ## [Unreleased]
 
-**v3.3.7 技术债清理（进行中）**：本版本包含「SQLAlchemy 2.0 遗留 API 清理」「`SECRET_KEY` 强度校验」「类型注解体系」三项，以下为已完成部分。**无数据库迁移**。
+**v3.3.7 技术债清理**：本版本包含「SQLAlchemy 2.0 遗留 API 清理」「`SECRET_KEY` 强度校验」「类型注解体系」三项。**无数据库迁移**。
 
 ### Changed
 
@@ -23,11 +23,12 @@
 
 ### Changed
 
-- **类型注解基础设施与首批包**：新增 `mypy.ini` 与 CI 的 `typing` job（当前为观察态，不阻塞合并），`requirements-dev.txt` 增加 `mypy` 与 `types-requests` / `types-PyYAML` / `types-python-dateutil`（仅开发依赖）。按渐进策略先把 `app/core`、`app/config`、`app/constants`、`app/models` 纳入 `disallow_untyped_defs` 严格模式，共补齐 **105 个函数**的参数与返回注解；被 import 的其它模块暂以 `follow_imports = silent` 只分析不报错，避免一次性引入存量告警。注解均为静态信息，运行时行为不变。
+- **类型注解基础设施与首批包**：新增 `mypy.ini` 与 CI 的 `typing` job（初为观察态，随全仓收敛转为必过），`requirements-dev.txt` 增加 `mypy` 与 `types-requests` / `types-PyYAML` / `types-python-dateutil`（仅开发依赖）。按渐进策略先把 `app/core`、`app/config`、`app/constants`、`app/models` 纳入 `disallow_untyped_defs` 严格模式，共补齐 **105 个函数**的参数与返回注解；被 import 的其它模块暂以 `follow_imports = silent` 只分析不报错，避免一次性引入存量告警。注解均为静态信息，运行时行为不变。
 - **类型注解第二批**：把业务逻辑层与接口层纳入严格模式——`app/services`（15 个模块、173 个函数）、`app/startup`（3 个模块、17 个函数）、`app/api`（4 个模块、64 个函数），共补充 **254 个函数**注解。ORM 关系属性（`translations`、`role_assignments`、`domain_entries` 等）不做类级注解，仅在迭代处按 `cast(list[Any], ...)` 处理，避免触发 SQLAlchemy Annotated Declarative 的运行时约束；`webhook` 的 `UPDATE` 语句返回值按 `CursorResult` 处理，保留原 `rowcount` 语义。运行期行为不变。
 - **类型注解第三批**：把工具与基础设施层 `app/utils` 纳入严格模式——58 个模块、**389 个函数**补齐注解（含 `search/`、`crypto/`、`dialects/`、`bootstrap/` 子包与根级 `helpers`、`backup_utils`、`storage`、`uploads`、`api_jwt`、`plugin_site_scope` 等）。对无类型信息的第三方依赖（tantivy、Meilisearch 客户端、python-markdown、Pillow 模块级常量等）统一以 `Any` 与 `cast` 处理，不引入 `# type: ignore`；ORM 关系集合仍在迭代处按 `cast(list[Any], ...)` 处理。mypy 检查范围由 50 个文件扩至 108 个，运行期行为不变。
+- **类型注解全仓收尾与 CI 必过**：补齐视图层 `app/frontend` + `app/admin`（257 个函数）、`app/builder` 与 app 根级模块（192 个函数）、全部 11 个内置插件（451 个函数），共 **900 个函数**；另为测试代码补齐 **33 个 fixture 与 213 个 helper** 注解，测试函数本体按方案不强制。`mypy.ini` 的 `files` 收敛为 `app, plugins` 并对两者全量启用 `disallow_untyped_defs`，检查范围扩至 **229 个源文件**；CI `typing` job 移除 `continue-on-error`，正式转为必过门禁。插件模型的 `db.Model` 动态基类与插件入口的多语言只读元数据属性采用 scoped mypy 配置，不引入 `# type: ignore`。另修正后台保存路由前缀时动态重建函数的延迟导入路径，使其从实际定义模块导入。
 
-> 类型注解与 mypy 门禁仍在向视图层（`app/frontend`、`app/admin`）与 `plugins` 推进，全部包纳入严格模式后转为 CI 必过。
+> `app` 与 `plugins` 的类型严格模式已全量生效；新增业务函数必须带参数与返回注解，测试 fixture/helper 沿用同一要求。
 
 ## [3.3.6] - 2026-12-13
 

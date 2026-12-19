@@ -1,16 +1,21 @@
 """前台视图 · helpers（v3.3.6 自 app/frontend/views.py 拆出）。"""
+from __future__ import annotations
+
 import hmac
 import os
 import re
 import time
+from collections.abc import Callable
 from datetime import datetime
 from functools import wraps
+from typing import Any
 from urllib.parse import urlencode
 
 from flask import (
     render_template, redirect, url_for, request,
     flash, abort, session, current_app, jsonify, send_from_directory
 )
+from werkzeug.wrappers import Response
 
 from ...extensions import db
 from ...models.column import Column, ColumnField
@@ -40,7 +45,7 @@ _HOME_SECTION_LIMITS = {
 }
 
 
-def frontend_pager_url(column, page):
+def frontend_pager_url(column: Column, page: Any) -> str:
     """前台列表分页 URL 生成（模块8 伪静态适配）。
 
     - seo_rewrite_enable=on：第一页 /{slug}.html，第 N 页 /{slug}-{N}.html
@@ -58,11 +63,11 @@ def frontend_pager_url(column, page):
     return url_for('frontend.column_detail', slug=column.slug, page=page)
 
 
-def _cache_enabled():
+def _cache_enabled() -> bool:
     return Setting.get('cache_enable') == 'on'
 
 
-def _frontend_authenticated():
+def _frontend_authenticated() -> bool:
     """当前访客是否为已登录的前台用户（由启用的插件守卫提供，无守卫恒 False）。"""
     try:
         from ...plugin_system import frontend_guard
@@ -74,7 +79,7 @@ def _frontend_authenticated():
         return False
 
 
-def _member_only_redirect(column):
+def _member_only_redirect(column: Column) -> Response | None:
     """member_only 栏目对未登录前台访客返回登录跳转 Response，否则 None。"""
     if not getattr(column, 'member_only', False):
         return None
@@ -97,7 +102,12 @@ def _member_only_redirect(column):
     return redirect(f'{login_url}{sep}next={nxt}')
 
 
-def _try_cache(key, ttl_setting_key, default_ttl=600, view_arg=None):
+def _try_cache(
+    key: str,
+    ttl_setting_key: str,
+    default_ttl: int = 600,
+    view_arg: str | None = None,
+) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """页面缓存装饰器（简易）：根据 Setting.cache_enable 开关决定是否走缓存。
 
     v3.1.3 M8（GitCode issue #3）：view_arg 指定视图参数中的文章 id 形参名。
@@ -107,9 +117,9 @@ def _try_cache(key, ttl_setting_key, default_ttl=600, view_arg=None):
     """
     from ...extensions import cache
 
-    def decorator(view_func):
+    def decorator(view_func: Callable[..., Any]) -> Callable[..., Any]:
         @wraps(view_func)
-        def wrapper(*args, **kwargs):
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
             if not _cache_enabled():
                 return view_func(*args, **kwargs)
             # v2.6.4：已登录的前台用户（如会员）不读不写整页缓存，
@@ -159,13 +169,13 @@ def _try_cache(key, ttl_setting_key, default_ttl=600, view_arg=None):
     return decorator
 
 
-def _view_pending_key(site_id=None):
+def _view_pending_key(site_id: int | None = None) -> str:
     from ...sites import current_site_id
     sid = current_site_id() if site_id is None else site_id
     return f'article:viewed:pending:site{sid}'
 
 
-def _incr_view(aid):
+def _incr_view(aid: int) -> None:
     """浏览量计数：优先缓存累加（消除每详情请求一次写事务）；
     缓存不可用时回落旧行为直接递增 DB。"""
     from ...extensions import cache
@@ -174,7 +184,7 @@ def _incr_view(aid):
     sid = current_site_id()
     key = _view_pending_key(sid)
     try:
-        pending = cache.get(key)
+        pending: Any = cache.get(key)
         pending = dict(pending) if isinstance(pending, dict) else {}
         pending[aid] = pending.get(aid, 0) + 1
         cache.set(key, pending, timeout=_VIEW_PENDING_TTL)
@@ -194,7 +204,7 @@ def _incr_view(aid):
             current_app.logger.warning('浏览量 DB 递增失败（文章 %s）：%s', aid, e2)
 
 
-def _flush_site_views(site_id):
+def _flush_site_views(site_id: int) -> None:
     """把指定站点的浏览量增量合并回 DB。"""
     from ...extensions import cache
     from sqlalchemy import func
@@ -237,7 +247,7 @@ def _flush_site_views(site_id):
             current_app.logger.warning('浏览量增量回写缓存失败：%s', e2)
 
 
-def _flush_view_counts():
+def _flush_view_counts() -> None:
     """把所有站点的浏览量增量合并回 DB（APScheduler 周期任务 / 阈值触发）。
 
     先取后删之间存在微小竞态窗口：窗口内到达的增量可能随删除丢失，
@@ -274,7 +284,7 @@ def _flush_view_counts():
             current_app.logger.warning('浏览量合并锁释放失败：%s', e)
 
 
-def _inject_default_alt(html):
+def _inject_default_alt(html: str) -> str:
     """模块8：把 HTML 中 <img ... alt="" 或缺失 alt> 的 alt 补充为 Setting 默认值。"""
     if not html:
         return html
@@ -283,7 +293,7 @@ def _inject_default_alt(html):
         return html
     default_alt = default_alt.replace('"', '&quot;')
 
-    def _rep(match):
+    def _rep(match: re.Match[str]) -> str:
         tag = match.group(0)
         if re.search(r'alt\s*=\s*"[^"]+"', tag) or re.search(r"alt\s*=\s*'[^']+'", tag):
             # 已有 alt 属性且非空
@@ -302,7 +312,7 @@ def _inject_default_alt(html):
     return re.sub(r'<img\b[^>]*>', _rep, html, flags=re.IGNORECASE)
 
 
-def _build_nav():
+def _build_nav() -> list[dict[str, Any]]:
     """构建导航树：启用栏目 + 启用插件贡献的菜单项（追加在树尾）。
 
     插件菜单项构造为 type='link' 的虚拟外链栏目节点，主题导航宏的
@@ -329,7 +339,7 @@ def _build_nav():
     return tree
 
 
-def _seo_text(*values):
+def _seo_text(*values: Any) -> str:
     """取第一个非空文本值；``None`` / 空白一律归一为空串。
 
     v3.3.6：``seo`` 上下文此前可能带 Python ``None``（站点列为 NULL、旧数据、
@@ -346,7 +356,9 @@ def _seo_text(*values):
     return ''
 
 
-def _seo(column=None, article=None):
+def _seo(
+    column: Column | None = None, article: Article | None = None
+) -> dict[str, str]:
     """获取页面 SEO 信息（v2.5.0：按当前 locale 取翻译，无翻译回退主表字段）。
 
     v3.2.1 站群：基线为「站点 SEO 优先，空值回退全局设置」；

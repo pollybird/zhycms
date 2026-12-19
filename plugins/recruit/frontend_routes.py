@@ -12,12 +12,17 @@
 申请表单不参与页面缓存（含验证码会话与 CSRF 交互），前台表单防滥用
 沿用站点习惯：图形验证码（核心 /captcha 端点，session['form_captcha']）。
 """
-import os
+from __future__ import annotations
+
+from collections.abc import Callable
 from datetime import datetime
 from functools import wraps
+import os
+from typing import Any
 
 from flask import (Blueprint, render_template, abort, redirect, request,
                    session, url_for, flash, current_app)
+from werkzeug.wrappers import Response
 
 from flask_babel import gettext as _gettext
 from app.extensions import db
@@ -44,17 +49,17 @@ RESUME_MAX_SIZE = 10 * 1024 * 1024   # 简历单文件上限 10MB（优先级低
 # 守卫 / 模板解析
 # ============================================================
 
-def _gate(view):
+def _gate(view: Callable[..., Any]) -> Callable[..., Any]:
     """插件启用守卫：未启用 → 404（不暴露存在性）。"""
     @wraps(view)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
         if not plugin_enabled('recruit'):
             abort(404)
         return view(*args, **kwargs)
     return wrapper
 
 
-def _resolve_template(name):
+def _resolve_template(name: str) -> str:
     """主题有覆盖（recruit_jobs.html / recruit_job_detail.html）则用主题版，
     否则用插件自带模板。"""
     theme = get_active_theme()
@@ -63,7 +68,7 @@ def _resolve_template(name):
     return f'recruit/{name.replace("recruit_", "")}'
 
 
-def _base_ctx(seo_title, seo_description=''):
+def _base_ctx(seo_title: str, seo_description: str = '') -> dict[str, Any]:
     from app.frontend.views import _build_nav
     return {
         'nav': _build_nav(),
@@ -71,7 +76,7 @@ def _base_ctx(seo_title, seo_description=''):
     }
 
 
-def _job_seo_ctx(job):
+def _job_seo_ctx(job: RecruitJob) -> dict[str, Any]:
     """岗位页 SEO 上下文（v2.5.0：按当前 locale 取翻译，无翻译回退主表）。"""
     from app.utils.i18n_content import t_field
     return _base_ctx(t_field(job, 'title') or '', (t_field(job, 'description') or '')[:200])
@@ -83,9 +88,9 @@ def _job_seo_ctx(job):
 
 @recruit_frontend.route('/jobs')
 @_gate
-def job_list():
+def job_list() -> str:
     """岗位列表：招聘中排前，已截止排后。"""
-    jobs = RecruitJob.query.filter(
+    jobs: list[RecruitJob] = RecruitJob.query.filter(
         RecruitJob.is_deleted == False,   # noqa: E712
         RecruitJob.is_enabled == True,    # noqa: E712
         RecruitJob.site_id == current_site_id(),
@@ -98,8 +103,8 @@ def job_list():
                            **ctx)
 
 
-def _get_open_job(jid):
-    job = RecruitJob.query.filter_by(
+def _get_open_job(jid: int) -> RecruitJob:
+    job: RecruitJob = RecruitJob.query.filter_by(
         id=jid, site_id=current_site_id()).first_or_404()
     if job.is_deleted or not job.is_enabled:
         abort(404)
@@ -108,7 +113,7 @@ def _get_open_job(jid):
 
 @recruit_frontend.route('/jobs/<int:jid>')
 @_gate
-def job_detail(jid):
+def job_detail(jid: int) -> str:
     """岗位详情：开放申请时渲染表单，截止后仅展示提示。"""
     job = _get_open_job(jid)
     submitted = request.args.get('submitted') == '1'
@@ -122,7 +127,7 @@ def job_detail(jid):
 
 @recruit_frontend.route('/job-<int:jid>.html')
 @_gate
-def job_detail_rewrite(jid):
+def job_detail_rewrite(jid: int) -> str:
     """伪静态 /job-12.html（与 /product-{id}.html 同级静态前缀）。"""
     if Setting.get('seo_rewrite_enable') != 'on':
         abort(404)
@@ -131,7 +136,7 @@ def job_detail_rewrite(jid):
 
 @recruit_frontend.route('/jobs/<int:jid>/apply', methods=['POST'])
 @_gate
-def job_apply(jid):
+def job_apply(jid: int) -> Response:
     """提交求职申请：验证码 → 截止时间 → 必填项 → 简历上传。"""
     job = _get_open_job(jid)
     if not job.is_open():
@@ -191,7 +196,7 @@ def job_apply(jid):
 # 简历下载（后台申请管理用）
 # ============================================================
 
-def resume_abs_path(app_row):
+def resume_abs_path(app_row: RecruitApplication) -> str | None:
     """把申请记录中的简历存储路径换算为磁盘绝对路径；不存在返回 None。
 
     resume_file 形如 'uploads/recruit/20260830/uuid.pdf'（相对 static），

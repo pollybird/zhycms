@@ -1,6 +1,10 @@
 """v3.3.5 初始化向导测试：步骤守卫、连接测试、国密落盘、安装幂等。"""
+from __future__ import annotations
+
 import json
 import os
+from collections.abc import Iterator
+from typing import Any
 
 import pytest
 
@@ -8,7 +12,9 @@ import app.admin.setup as setup_mod
 
 
 @pytest.fixture
-def wizard(app, monkeypatch, tmp_path):
+def wizard(
+    app: Any, monkeypatch: Any, tmp_path: Any,
+) -> Iterator[dict[str, Any]]:
     """隔离向导状态文件、安装标记与加密配置文件，并模拟未初始化。"""
     monkeypatch.setattr(setup_mod, '_INSTANCE_DIR', str(tmp_path))
     monkeypatch.setattr(setup_mod, '_STATE_PATH', str(tmp_path / '.setup_state.json'))
@@ -19,22 +25,24 @@ def wizard(app, monkeypatch, tmp_path):
 
     # 国密依赖可能未安装：对向导校验而言只关心“选择已接受并落盘”
     class _AvailableProvider:
-        def is_available(self):
+        def is_available(self) -> bool:
             return True
 
     monkeypatch.setattr(setup_mod, 'get_provider', lambda *a, **k: _AvailableProvider())
 
     # 避免真实建库/写设置/建管理员/生成演示数据
-    executed = []
+    executed: list[str] = []
     monkeypatch.setattr(setup_mod, '_phase_database',
                         lambda state: executed.append('database') or 'sqlite')
     monkeypatch.setattr(setup_mod, '_phase_settings',
                         lambda state: executed.append('settings') or 'settings')
     monkeypatch.setattr(setup_mod, '_phase_demo',
                         lambda state: executed.append('demo') or 'demo')
-    created = {}
+    created: dict[str, Any] = {}
 
-    def fake_create_admin(username, password, nickname=None):
+    def fake_create_admin(
+        username: str, password: str, nickname: str | None = None,
+    ) -> Any:
         created.update({'username': username, 'password': password, 'nickname': nickname})
         executed.append('admin')
         return object()
@@ -49,13 +57,13 @@ def wizard(app, monkeypatch, tmp_path):
     profile_mod._cache.update({'path': None, 'mtime': None, 'profile': None})
 
 
-def _complete_to_step3(client):
+def _complete_to_step3(client: Any) -> None:
     assert client.post('/setup/step/1').status_code == 302
     r = client.post('/setup/step/2', data={'db_type': 'sqlite'})
     assert r.status_code == 302 and '/setup/step/3' in r.headers['Location']
 
 
-def _security_form(**over):
+def _security_form(**over: Any) -> dict[str, Any]:
     data = {
         'username': 'admin2',
         'nickname': '管理员',

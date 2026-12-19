@@ -1,8 +1,12 @@
 """前台会员插件配置（存储于核心 Setting 键值表，统一 member_ 前缀）。"""
+from __future__ import annotations
+
+from typing import Any
+
 from app.models.setting import Setting
 
 # 全部配置项及默认值（后台「会员设置」页按此清单渲染与保存）
-DEFAULTS = {
+DEFAULTS: dict[str, str] = {
     # 基础
     'member_register_enable': 'on',       # 是否开放注册
     'member_agreement': '',               # 注册协议（富文本 HTML）
@@ -34,7 +38,7 @@ DEFAULTS = {
 }
 
 # 后台表单字段名 → 说明（分组顺序即页面展示顺序）
-FIELD_GROUPS = [
+FIELD_GROUPS: list[tuple[str, str]] = [
     ('basic', '基础设置'),
     ('sms', '短信设置'),
     ('wechat', '微信登录'),
@@ -42,7 +46,7 @@ FIELD_GROUPS = [
 ]
 
 # 每组允许保存的键（防越权写入其他 Setting）
-GROUP_KEYS = {
+GROUP_KEYS: dict[str, list[str]] = {
     'basic': [
         'member_register_enable', 'member_agreement',
         'member_login_sms_enable', 'member_auto_register_sms',
@@ -60,7 +64,7 @@ GROUP_KEYS = {
 }
 
 # 复选框类键（未勾选时需显式写空串）
-CHECKBOX_KEYS = {
+CHECKBOX_KEYS: set[str] = {
     'member_register_enable', 'member_login_sms_enable', 'member_auto_register_sms',
     'member_oauth_auto_register', 'member_wechat_enable', 'member_qq_enable',
 }
@@ -69,7 +73,7 @@ CHECKBOX_KEYS = {
 _MISSING = object()
 
 
-def cfg(key):
+def cfg(key: str) -> str:
     """读取单个配置（无记录时回退插件默认值）。
 
     注意核心 Setting.get 对未知键返回 ''，无法区分「无记录」与「显式置空」，
@@ -82,11 +86,11 @@ def cfg(key):
     return val
 
 
-def is_on(key):
+def is_on(key: str) -> bool:
     return cfg(key) == 'on'
 
 
-def save_group(group, form_data):
+def save_group(group: str, form_data: Any) -> list[str]:
     """按分组保存表单中允许的键。返回实际写入的键列表。
 
     v3.1.8 VULN-005：sms 组保存时校验通用短信接口 URL（占位符以 0 填充后

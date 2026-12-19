@@ -1,12 +1,16 @@
 """模块4：系统运维与备份 —— 手动备份、定时备份配置、恢复、下载、系统监控。"""
+from __future__ import annotations
+
 import os
 from datetime import datetime
+from typing import Any, cast
 
 from flask import (
     render_template, redirect, url_for, request, flash, abort,
-    send_file, current_app, jsonify
+    send_file, current_app, jsonify,
 )
 from flask_babel import gettext as _gettext
+from werkzeug.wrappers import Response
 from flask_login import current_user
 
 from ...extensions import db
@@ -22,7 +26,7 @@ from ...models.audit import (
 from .. import admin_bp
 
 
-def _require_platform_ops():
+def _require_platform_ops() -> None:
     """v3.2.2：备份/恢复/系统监控是平台级运维，不允许站点级管理员操作。
 
     备份文件包含全库（所有站点）数据，按站过滤无意义，因此收敛为：
@@ -41,7 +45,7 @@ def _require_platform_ops():
 
 @admin_bp.route('/backups')
 @permission_required('system:backup')
-def backup_index():
+def backup_index() -> str:
     _require_platform_ops()
     page = max(int(request.args.get('page', 1)), 1)
     status_filter = request.args.get('status', '')
@@ -78,7 +82,7 @@ def backup_index():
 
 @admin_bp.route('/backup/manual', methods=['POST'])
 @permission_required('system:backup')
-def backup_manual():
+def backup_manual() -> Response:
     """一键手动备份。"""
     _require_platform_ops()
     remark = (request.form.get('remark') or '').strip()
@@ -89,6 +93,7 @@ def backup_manual():
         audit_log(OP_BACKUP_CREATE, MODULE_BACKUP, None, None,
                   {'status': 'failed', 'error': str(err)})
     else:
+        record = cast(BackupRecord, record)
         size_mb = (record.file_size or 0) / 1024 / 1024
         flash(_gettext('备份成功：{0}（{1:.2f} MB）').format(record.filename, size_mb), 'success')
         audit_log(OP_BACKUP_CREATE, MODULE_BACKUP, record.id, record.filename,
@@ -98,7 +103,7 @@ def backup_manual():
 
 @admin_bp.route('/backups/<int:bid>/download')
 @permission_required('system:backup')
-def backup_download(bid):
+def backup_download(bid: int) -> Response:
     _require_platform_ops()
     record = db.get_or_404(BackupRecord, bid)
     if record.status != 'ok':
@@ -115,7 +120,7 @@ def backup_download(bid):
 
 @admin_bp.route('/backups/<int:bid>/restore', methods=['POST'])
 @permission_required('system:backup')
-def backup_restore(bid):
+def backup_restore(bid: int) -> Response:
     """一键恢复已有备份记录。"""
     if not current_user.is_super:
         abort(403)
@@ -152,7 +157,7 @@ def backup_restore(bid):
 
 @admin_bp.route('/backups/restore-upload', methods=['POST'])
 @permission_required('system:backup')
-def backup_restore_upload():
+def backup_restore_upload() -> Response:
     """上传备份文件后恢复。"""
     _require_platform_ops()
     if not current_user.is_super:
@@ -210,7 +215,7 @@ def backup_restore_upload():
 
 @admin_bp.route('/backups/<int:bid>/delete', methods=['POST'])
 @permission_required('system:backup')
-def backup_delete(bid):
+def backup_delete(bid: int) -> Response:
     """手动删除单条备份记录 + 物理文件。"""
     _require_platform_ops()
     record = db.get_or_404(BackupRecord, bid)
@@ -235,12 +240,14 @@ def backup_delete(bid):
 
 @admin_bp.route('/settings/backup', methods=['POST'])
 @permission_required('system:backup')
-def setting_backup_save():
+def setting_backup_save() -> Response:
     """保存备份周期配置。"""
     _require_platform_ops()
     Setting.set('backup_enable_scheduled', request.form.get('backup_enable_scheduled') or 'off')
     Setting.set('backup_schedule_mode', request.form.get('backup_schedule_mode') or 'daily')
     time_val = (request.form.get('backup_schedule_time') or '03:00').strip()
+    hh: Any
+    mm: Any
     try:
         # 校验格式 HH:MM
         hh, mm = time_val.split(':')
@@ -297,7 +304,7 @@ def setting_backup_save():
 
 @admin_bp.route('/monitor')
 @permission_required('system:backup')
-def monitor_index():
+def monitor_index() -> str:
     """系统监控页：服务器/磁盘/数据库状态。"""
     _require_platform_ops()
     import platform, sys as _sys, time as _time, os as _os
@@ -305,7 +312,7 @@ def monitor_index():
     stats = system_monitor_stats()
 
     # 服务器信息
-    sys_info = {
+    sys_info: dict[str, Any] = {
         'os': f"{platform.system()} {platform.release()}",
         'python': platform.python_version(),
         'timezone': getattr(_os, 'environ', {}).get('TZ', 'UTC'),
@@ -317,14 +324,14 @@ def monitor_index():
 
     # 运行时长
     uptime = stats.get('uptime_seconds', 0)
-    runtime = type('Runtime', (), {
+    runtime: Any = type('Runtime', (), {
         'days': int(uptime // 86400),
         'hours': int((uptime % 86400) // 3600),
         'minutes': int((uptime % 3600) // 60),
     })()
 
     # 磁盘信息
-    disk_info = {
+    disk_info: dict[str, Any] = {
         'project_path': BASE_DIR,
         'total': f"{stats.get('disk_total_gb', 0)} GB",
         'used': f"{stats.get('disk_used_gb', 0)} GB",
@@ -340,7 +347,7 @@ def monitor_index():
         # 数据库类型解析失败时监控页展示 unknown，不影响页面渲染
         current_app.logger.warning('解析数据库类型失败，监控页显示 unknown：%s', e)
         db_type, db_name = 'unknown', '-'
-    db_info = {
+    db_info: dict[str, Any] = {
         'driver': db_type,
         'name': db_name,
         'size': f"{stats.get('db_size_mb', 0)} MB",
@@ -355,6 +362,6 @@ def monitor_index():
 
 @admin_bp.route('/api/monitor')
 @permission_required('system:backup')
-def monitor_api():
+def monitor_api() -> Response:
     _require_platform_ops()
     return jsonify(system_monitor_stats())

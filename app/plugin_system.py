@@ -25,14 +25,21 @@ v2.6.4 新增：插件依赖（requires）、继承（extends）、最低核心�
     写入后主动 delete 缓存键。若缓存后端为 Redis，则跨 worker 自动失效；
     若为 SimpleCache，则仅本进程失效，最坏 60s 后自愈。
 """
+from __future__ import annotations
+
 import os
 import json
 import logging
 import importlib
+from collections.abc import Callable, Iterable
+from typing import TYPE_CHECKING, Any, cast
 
 from flask import g, has_app_context
 
 from .plugin_api import PluginBase  # noqa: F401  供类型提示与外部 import
+
+if TYPE_CHECKING:
+    from flask import Flask
 
 logger = logging.getLogger(__name__)
 
@@ -40,14 +47,14 @@ logger = logging.getLogger(__name__)
 # 版本比较辅助
 # ============================================================
 
-def parse_version(version_str):
+def parse_version(version_str: str) -> tuple[int, ...]:
     """把版本字符串解析为整数元组，用于比较。
 
     '2.6.3' -> (2, 6, 3)，非数字段忽略，空串视为 (0,)。
     """
     if not version_str:
         return (0,)
-    parts = []
+    parts: list[int] = []
     for seg in str(version_str).split('.'):
         seg = seg.strip()
         if not seg:
@@ -62,7 +69,7 @@ def parse_version(version_str):
     return tuple(parts) if parts else (0,)
 
 
-def version_cmp(a, b):
+def version_cmp(a: str, b: str) -> int:
     """比较两个版本字符串：a<b 返回 -1，a==b 返回 0，a>b 返回 1。
 
     缺位以 0 补齐（2.6 == 2.6.0）。
@@ -79,7 +86,7 @@ def version_cmp(a, b):
     return 0
 
 
-def current_core_version():
+def current_core_version() -> str:
     """当前核心 CMS 版本号。"""
     try:
         from .models.setting import Setting
@@ -110,40 +117,40 @@ _ENABLED_CACHE_TTL = 60  # 秒
 class PluginRecord:
     """单个插件的运行期记录。"""
 
-    def __init__(self, slug):
+    def __init__(self, slug: str) -> None:
         self.slug = slug
-        self.manifest = {}          # manifest.json 内容
-        self.instance = None        # PluginBase 实例
-        self.error = None           # 导入/注册失败原因
-        self.module = None
+        self.manifest: dict[str, Any] = {}  # manifest.json 内容
+        self.instance: Any = None    # PluginBase 实例
+        self.error: str | None = None  # 导入/注册失败原因
+        self.module: Any = None
 
     @property
-    def name(self):
+    def name(self) -> str:
         return (self.instance.name if self.instance else '') \
             or self.manifest.get('name', self.slug)
 
     @property
-    def version(self):
+    def version(self) -> str:
         return (self.instance.version if self.instance else '') \
             or self.manifest.get('version', '')
 
     @property
-    def description(self):
+    def description(self) -> str:
         return (self.instance.description if self.instance else '') \
             or self.manifest.get('description', '')
 
     @property
-    def author(self):
+    def author(self) -> str:
         return (self.instance.author if self.instance else '') \
             or self.manifest.get('author', '')
 
     @property
-    def min_core_version(self):
+    def min_core_version(self) -> str:
         return (getattr(self.instance, 'min_core_version', '') if self.instance else '') \
             or self.manifest.get('min_core_version', '')
 
     @property
-    def requires(self):
+    def requires(self) -> list[str]:
         """依赖插件 slug 列表（启用前必须已启用）。"""
         inst_requires = getattr(self.instance, 'requires', None) if self.instance else None
         if inst_requires:
@@ -156,21 +163,21 @@ class PluginRecord:
         return []
 
     @property
-    def extends(self):
+    def extends(self) -> str:
         """父插件 slug（基于其二次开发，父插件须安装且启用）。"""
         inst_extends = getattr(self.instance, 'extends', '') if self.instance else ''
         return inst_extends or self.manifest.get('extends', '') or ''
 
     @property
-    def loaded(self):
+    def loaded(self) -> bool:
         return self.instance is not None
 
 
-_registry = []   # [PluginRecord]
-_by_slug = {}
+_registry: list[PluginRecord] = []   # [PluginRecord]
+_by_slug: dict[str, PluginRecord] = {}
 
 
-def _record(slug):
+def _record(slug: str) -> PluginRecord:
     rec = _by_slug.get(slug)
     if rec is None:
         rec = PluginRecord(slug)
@@ -183,7 +190,7 @@ def _record(slug):
 # 启用清单（site_settings.enabled_plugins）
 # ============================================================
 
-def enabled_slugs():
+def enabled_slugs() -> set[str]:
     """读取当前启用插件 slug 集合（带 60s 缓存）。"""
     from .models.setting import Setting
     from .extensions import cache
@@ -202,7 +209,7 @@ def enabled_slugs():
     return slugs
 
 
-def set_enabled_slugs(slugs):
+def set_enabled_slugs(slugs: Iterable[str]) -> None:
     """写入启用清单（不去校验存在性，调用方负责）。"""
     from .models.setting import Setting
     from .extensions import db, cache
@@ -220,7 +227,7 @@ def set_enabled_slugs(slugs):
         logger.warning('插件启用清单缓存失效失败：%s', e)
 
 
-def plugin_enabled(slug):
+def plugin_enabled(slug: str) -> bool:
     """插件启用守卫（请求级 memo）。"""
     if not has_app_context():
         return False
@@ -239,7 +246,7 @@ def plugin_enabled(slug):
 # 发现与加载
 # ============================================================
 
-def discover():
+def discover() -> None:
     """扫描 plugins/ 目录，读取 manifest（不导入代码）。"""
     if not os.path.isdir(PLUGINS_DIR):
         return
@@ -258,9 +265,10 @@ def discover():
             rec.manifest = {}
 
 
-def _guarded_global(record, fn, fallback):
+def _guarded_global(
+        record: PluginRecord, fn: Callable[..., Any], fallback: Any) -> Callable[..., Any]:
     """把插件模板全局函数包上「插件启用」守卫：未启用返回安全空值，模板不崩。"""
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
         if not plugin_enabled(record.slug):
             return fallback
         return fn(*args, **kwargs)
@@ -269,7 +277,7 @@ def _guarded_global(record, fn, fallback):
     return wrapper
 
 
-def _register_instance(app, rec):
+def _register_instance(app: Flask, rec: PluginRecord) -> None:
     """把插件实例的各钩子注册到应用。"""
     from .admin import admin_bp  # 核心后台蓝本（此时还未 register_blueprint）
 
@@ -333,7 +341,7 @@ def _register_instance(app, rec):
         app.logger.warning('插件 %s 构建器布局片段登记失败： %s', rec.slug, e)
 
 
-def _import_plugin_models_recursive(base_module):
+def _import_plugin_models_recursive(base_module: Any) -> None:
     """把插件包内的模型模块导入 metadata（仅用于 db.create_all()
     兜底建表，不做注册）。失败不影响启动，由 enable_plugin 再兜底。"""
     import pkgutil
@@ -351,7 +359,7 @@ def _import_plugin_models_recursive(base_module):
             logger.warning('插件模型模块 %s 导入失败：%s', modname, e)
 
 
-def discover_and_load(app, import_models_only=False):
+def discover_and_load(app: Flask, import_models_only: bool = False) -> None:
     """入口：扫描并导入全部插件，注册各钩子。在 create_app 中调用（须在
     register_blueprint(admin_bp) 之前、api 蓝本导入之后）。
 
@@ -411,22 +419,23 @@ def discover_and_load(app, import_models_only=False):
 # 启停服务（插件管理页调用）
 # ============================================================
 
-def get_record(slug):
+def get_record(slug: str) -> PluginRecord | None:
     return _by_slug.get(slug)
 
 
-def get_plugin_records():
+def get_plugin_records() -> list[dict[str, Any]]:
     """插件管理页数据：[{slug,name,version,description,author,enabled,error,menu}]"""
     current = enabled_slugs()
+    unadapted: set[str]
     try:
         from .utils.plugin_site_scope import unadapted_slugs
         unadapted = unadapted_slugs()
     except Exception as e:
         logger.warning('插件站群适配检查失败，适配标签按已适配展示：%s', e)
         unadapted = set()
-    result = []
+    result: list[dict[str, Any]] = []
     for rec in _registry:
-        menu = []
+        menu: list[dict[str, Any]] = []
         if rec.instance is not None:
             try:
                 menu = rec.instance.get_admin_menu() or []
@@ -454,7 +463,7 @@ def get_plugin_records():
     return result
 
 
-def _seed_plugin_permissions(inst):
+def _seed_plugin_permissions(inst: PluginBase) -> None:
     """幂等种子权限点 + 预设角色补授权。"""
     from .extensions import db
     from .models.rbac import Permission, Role, RolePermission
@@ -478,7 +487,7 @@ def _seed_plugin_permissions(inst):
     db.session.commit()
 
 
-def validate_enable(slug):
+def validate_enable(slug: str) -> str | None:
     """启用前强校验：最低核心版本、依赖插件、父插件。
 
     返回错误信息字符串；全部通过返回 None。
@@ -528,12 +537,12 @@ def validate_enable(slug):
     return None
 
 
-def enable_plugin(slug):
+def enable_plugin(slug: str) -> str | None:
     """启用插件：强校验 + 种子权限 + 兜底建表 + 写启用清单。返回错误信息或 None。"""
     err = validate_enable(slug)
     if err:
         return err
-    rec = _by_slug.get(slug)
+    rec = cast(PluginRecord, _by_slug.get(slug))
     try:
         from .extensions import db
         _seed_plugin_permissions(rec.instance)
@@ -548,10 +557,10 @@ def enable_plugin(slug):
     return None
 
 
-def reverse_dependents(slug):
+def reverse_dependents(slug: str) -> list[str]:
     """返回当前已启用插件中，依赖或继承 ``slug`` 的插件 slug 列表。"""
     enabled = enabled_slugs()
-    dependents = []
+    dependents: list[str] = []
     for rec in _registry:
         if rec.slug == slug or rec.slug not in enabled:
             continue
@@ -560,7 +569,7 @@ def reverse_dependents(slug):
     return dependents
 
 
-def disable_plugin(slug):
+def disable_plugin(slug: str) -> str | None:
     """禁用插件：仅移出启用清单（不删表、不清数据、不回收权限绑定）。
 
     若有其他已启用插件依赖或继承本插件，拒绝禁用并返回错误信息字符串；
@@ -585,7 +594,7 @@ def disable_plugin(slug):
     return None
 
 
-def remove_record(slug):
+def remove_record(slug: str) -> bool:
     """卸载插件后从运行期注册表移除记录（列表/菜单/聚合钩子立即消失），
     并清理 sys.modules 缓存，便于同进程内重新上传同名插件。"""
     import sys
@@ -619,24 +628,24 @@ def remove_record(slug):
 # 聚合钩子（菜单 / 审计模块 / sitemap / 演示数据）
 # ============================================================
 
-def plugin_admin_menus():
+def plugin_admin_menus() -> list[dict[str, Any]]:
     """后台侧边栏数据：启用插件（当前用户有权限的）的菜单项。
     返回 [{'slug','name','icon','items':[{'label','endpoint','permission','active_prefix'}]}]
     """
     from flask_login import current_user
 
     current = enabled_slugs()
-    result = []
+    result: list[dict[str, Any]] = []
     for rec in _registry:
         if rec.slug not in current or rec.instance is None:
             continue
         try:
-            items = rec.instance.get_admin_menu() or []
+            items: list[dict[str, Any]] = rec.instance.get_admin_menu() or []
         except Exception as e:
             # 插件隔离：单个插件菜单异常时跳过
             logger.warning('插件 %s 后台菜单构建失败，已跳过：%s', rec.slug, e)
             items = []
-        visible = []
+        visible: list[dict[str, Any]] = []
         for item in items:
             perm = item.get('permission')
             if perm and not (getattr(current_user, 'is_super', False)
@@ -693,10 +702,10 @@ def plugin_admin_menus():
     return result
 
 
-def plugin_audit_modules():
+def plugin_audit_modules() -> list[tuple[str, str]]:
     """审计页筛选下拉聚合：启用插件的 [(module_code, label)]。"""
     current = enabled_slugs()
-    mods = []
+    mods: list[tuple[str, str]] = []
     for rec in _registry:
         if rec.slug not in current or rec.instance is None:
             continue
@@ -708,12 +717,12 @@ def plugin_audit_modules():
     return mods
 
 
-def plugin_frontend_menus():
+def plugin_frontend_menus() -> list[dict[str, str]]:
     """前台导航聚合（v2.2.0）：启用插件贡献的菜单项。
     返回 [{'label', 'url', 'target'}, ...]，单个插件异常静默跳过。
     """
     current = enabled_slugs()
-    items = []
+    items: list[dict[str, str]] = []
     for rec in _registry:
         if rec.slug not in current or rec.instance is None:
             continue
@@ -734,7 +743,7 @@ def plugin_frontend_menus():
     return items
 
 
-def frontend_guard():
+def frontend_guard() -> dict[str, Any] | None:
     """前台访问守卫聚合（v2.6.4）：返回第一个启用插件贡献的守卫 dict 或 None。
 
     守卫协议见 PluginBase.get_frontend_guard()。核心前台视图据此对
@@ -755,7 +764,7 @@ def frontend_guard():
     return None
 
 
-def collect_sitemap_urls(site_id=None):
+def collect_sitemap_urls(site_id: int | None = None) -> list[dict[str, Any]]:
     """sitemap.xml 聚合：启用插件贡献的 URL。
 
     v3.2.0 站群：插件钩子可选接收 `site_id` 关键字（未声明则按原签名调用），
@@ -763,7 +772,7 @@ def collect_sitemap_urls(site_id=None):
     """
     import inspect
     current = enabled_slugs()
-    urls = []
+    urls: list[dict[str, Any]] = []
     for rec in _registry:
         if rec.slug not in current or rec.instance is None:
             continue
@@ -780,10 +789,10 @@ def collect_sitemap_urls(site_id=None):
     return urls
 
 
-def run_demo_data_hooks(industry):
+def run_demo_data_hooks(industry: str) -> list[tuple[str, str]]:
     """演示数据生成：调用启用插件的 demo_data 钩子。返回 [(slug, error)]。"""
     current = enabled_slugs()
-    errors = []
+    errors: list[tuple[str, str]] = []
     for rec in _registry:
         if rec.slug not in current or rec.instance is None:
             continue

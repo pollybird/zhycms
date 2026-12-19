@@ -1,4 +1,8 @@
 """基础组件：heading/text/richtext/image/button/icon-box/alert/video。"""
+from __future__ import annotations
+
+from typing import Any, ClassVar
+
 from ...constants import Builder as _B
 from ..registry import Widget, register_widget
 
@@ -108,7 +112,7 @@ class IconBox(Widget):
     label = '图标文字卡'
     icon = 'fa-icons'
     description = '图标 + 标题 + 描述，适合优势/服务点'
-    allowed_children = ()
+    allowed_children: ClassVar[tuple[str, ...]] = ()
     default_props = {
         'icon': 'fas fa-star', 'title': '核心优势', 'text': '用一段话描述优势。',
         'color': '#3498db', 'align': 'center',
@@ -157,7 +161,8 @@ class VideoEmbed(Widget):
         ]},
     ]
 
-    def context(self, node, page_ctx):
+    def context(self, node: dict[str, Any],
+                page_ctx: dict[str, Any]) -> dict[str, Any]:
         import re
         url = self.prop(node, 'url', '')
         embed = ''

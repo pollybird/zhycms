@@ -8,9 +8,12 @@
   - VULN-017：CI Actions 全部 pin 完整 SHA
   - VULN-018：非 testing 环境使用 TestingConfig 固定密钥拒绝启动
 """
+from __future__ import annotations
+
 import os
 import re
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -112,12 +115,12 @@ _API_KEYS = ('api_enable', 'api_token', 'api_cache_ttl', 'api_cors_origins',
 class TestVuln014CorsWildcard:
 
     @staticmethod
-    def _snapshot(app):
+    def _snapshot(app: Any) -> dict[str, Any]:
         with app.app_context():
             return {k: Setting.get(k) for k in _API_KEYS}
 
     @staticmethod
-    def _restore(app, old):
+    def _restore(app: Any, old: dict[str, Any]) -> None:
         with app.app_context():
             for k, v in old.items():
                 Setting.set(k, v or '')

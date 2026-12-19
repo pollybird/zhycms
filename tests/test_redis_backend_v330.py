@@ -8,7 +8,10 @@
   - healthz 详情模式输出 redis_flavor（openamdc / redis / disabled）
   - 后台 Redis 设置页展示后端类型与版本
 """
+from __future__ import annotations
+
 import json
+from typing import Any
 
 import app as app_pkg
 from app.services import redis_backend
@@ -16,17 +19,19 @@ from app.services.runtime_guard import check_runtime
 
 
 class _FakeClient:
-    def __init__(self, info=None, ping=True, info_error=None):
+    def __init__(
+        self, info: Any = None, ping: Any = True, info_error: Any = None,
+    ) -> None:
         self._info = info or {}
         self._ping = ping
         self._info_error = info_error
 
-    def ping(self):
+    def ping(self) -> Any:
         if isinstance(self._ping, Exception):
             raise self._ping
         return self._ping
 
-    def info(self, section=None):
+    def info(self, section: str | None = None) -> dict[str, Any]:
         if self._info_error:
             raise self._info_error
         return dict(self._info)
@@ -35,7 +40,7 @@ class _FakeClient:
 class _NoSectionClient:
     """不支持 info(section=...) 的客户端，用于验证回退分支。"""
 
-    def info(self):
+    def info(self) -> dict[str, str]:
         return {'redis_version': '7.2.4'}
 
 
@@ -70,7 +75,9 @@ class TestDescribe:
 
 
 class TestResolveRedisUrl:
-    def _restore(self, app, old_flavor, old_version):
+    def _restore(
+        self, app: Any, old_flavor: Any, old_version: Any,
+    ) -> None:
         app.config['ZHYCMS_REDIS_FLAVOR'] = old_flavor
         app.config['ZHYCMS_REDIS_VERSION'] = old_version
 
@@ -155,7 +162,7 @@ def test_check_runtime_disabled_flavor(app, monkeypatch):
         app.config['ZHYCMS_RUNTIME_WARNING'] = old_warn
 
 
-def _healthz(client):
+def _healthz(client: Any) -> dict[str, Any]:
     # v3.3.6：detail 详情需凭据，这里用配置的运维 token 走 X-Health-Token
     token = 'test-health-token'
     client.application.config['ZHYCMS_HEALTH_TOKEN'] = token

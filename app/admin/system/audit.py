@@ -1,12 +1,15 @@
 """模块2：全量操作审计日志 —— 后台列表查看、关键词搜索、时间筛选、日志导出、定时清理。"""
+from __future__ import annotations
+
 import io
 import csv
 from datetime import datetime, timedelta
 
 from flask import (
-    render_template, redirect, url_for, request, flash, abort, send_file, current_app
+    render_template, redirect, url_for, request, flash, abort, send_file, current_app,
 )
 from flask_babel import gettext as _gettext
+from werkzeug.wrappers import Response
 from flask_login import current_user
 
 from ...extensions import db
@@ -53,7 +56,7 @@ MODULE_LABELS = dict(MODULE_CHOICES)
 
 @admin_bp.route('/audit-logs')
 @permission_required('system:audit_log')
-def audit_index():
+def audit_index() -> str:
     page = max(int(request.args.get('page', 1)), 1)
     keyword = (request.args.get('keyword') or '').strip()
     module = request.args.get('module', '')
@@ -134,7 +137,7 @@ def audit_index():
 
 @admin_bp.route('/audit-logs/export')
 @permission_required('system:audit_log')
-def audit_export():
+def audit_export() -> Response:
     """导出审计日志为 CSV（Excel 可直接打开，UTF-8 BOM）。"""
     keyword = (request.args.get('keyword') or '').strip()
     module = request.args.get('module', '')
@@ -222,7 +225,7 @@ def audit_export():
 
 @admin_bp.route('/audit-logs/clean', methods=['POST'])
 @permission_required('system:audit_log')
-def audit_clean():
+def audit_clean() -> Response:
     """手动清理审计日志：days>0 保留最近 N 天，days=0 清空全部。
 
     历史缺陷：前端表单字段名为 days，后端却读 keep_days，导致用户

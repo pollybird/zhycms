@@ -6,13 +6,16 @@ banner_items(slug, limit=None) 注册为 Jinja 全局函数（核心自动包裹
 缓存策略：页面缓存开启时按分组缓存结果；缓存键含分组 updated_at 时间戳，
 后台任何保存动作（分组/图片）都会 touch 分组时间戳，自动失效，无需手动清理。
 """
-import logging
+from __future__ import annotations
+
 from datetime import datetime
+import logging
+from typing import Any, cast
 
 logger = logging.getLogger(__name__)
 
 
-def banner_items(slug, limit=None):
+def banner_items(slug: str, limit: int | str | None = None) -> list[dict[str, str]]:
     """分组内当前生效的轮播图（启用 + 时间窗内），按排序升序。
 
     返回 [{'title', 'image_url', 'link_url', 'link_target'}]；
@@ -24,12 +27,12 @@ def banner_items(slug, limit=None):
     from .models import BannerGroup, Banner
 
     sid = current_site_id()
-    group = BannerGroup.query.filter_by(
+    group: BannerGroup | None = BannerGroup.query.filter_by(
         slug=slug, is_enabled=True, site_id=sid).first()
     if group is None:
         return []
 
-    def _query():
+    def _query() -> list[dict[str, str]]:
         now = datetime.now()
         q = group.items.filter_by(is_enabled=True).filter(
             db.or_(Banner.start_at.is_(None), Banner.start_at <= now),
@@ -44,7 +47,7 @@ def banner_items(slug, limit=None):
                 'link_url': b.link_url or '',
                 'link_target': b.link_target or '_self',
             }
-            for b in q.all()
+            for b in cast(list[Any], q.all())
         ]
 
     # 页面缓存开启时走缓存（TTL 复用栏目页配置）

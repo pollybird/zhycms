@@ -1,4 +1,6 @@
 """布局组件：section / container / grid-row / grid-col / spacer / divider。"""
+from __future__ import annotations
+
 from ...constants import Builder as _B
 from ..registry import Widget, register_widget
 

@@ -8,9 +8,12 @@
 
 CI 由 ``.github/workflows/compat.yml`` 设置上述变量后执行。
 """
+from __future__ import annotations
+
 import concurrent.futures
 import os
 import uuid
+from typing import Any
 
 import pytest
 
@@ -27,7 +30,7 @@ requires_opengauss = pytest.mark.skipif(
     not OPENGAUSS_URL, reason='未设置 ZHYCMS_TEST_OPENGAUSS_URL')
 
 
-def _redis_client():
+def _redis_client() -> Any:
     import redis
 
     client = redis.from_url(
@@ -36,11 +39,11 @@ def _redis_client():
     return client
 
 
-def _key(name):
+def _key(name: str) -> str:
     return f'zhycms:compat:{name}:{uuid.uuid4().hex}'
 
 
-def _opengauss_engine():
+def _opengauss_engine() -> Any:
     from sqlalchemy import create_engine
 
     from app.utils.dialects import register_opengauss_dialect

@@ -10,7 +10,16 @@
   demo.py               演示数据钩子（教育行业）
   templates/            前台与后台模板
 """
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+from flask import Blueprint
+
 from app.plugin_api import PluginBase
+
+if TYPE_CHECKING:
+    from app.builder.registry import Widget
 
 from . import admin as _admin  # noqa: F401  导入即注册后台路由（并引入 models）
 from .frontend_routes import tutorial_frontend  # noqa: F401
@@ -26,25 +35,25 @@ class TutorialPlugin(PluginBase):
         ('tutorial:view', '教程查看', '查看教程列表与详情'),
     ]
     # 默认仅超管可管，内容角色可在角色权限中按需授权
-    preset_role_grants = {}
+    preset_role_grants: dict[str, list[str]] = {}
 
     @property
-    def name(self):
+    def name(self) -> str:
         return self._('教程中心')
 
     @property
-    def description(self):
+    def description(self) -> str:
         return self._(
             '教程/课程内容管理：分类管理、教程发布（封面/难度/时长）、'
             '前台列表与详情页。适合教育、培训、知识分享类站点。'
         )
 
     @property
-    def audit_modules(self):
+    def audit_modules(self) -> list[tuple[str, str]]:
         return [('tutorial', self._('教程')),
                 ('tutorial_category', self._('教程分类'))]
 
-    def get_admin_menu(self):
+    def get_admin_menu(self) -> list[dict[str, str]]:
         return [{
             'label': self._('教程中心'),
             'endpoint': 'admin.tutorial_index',
@@ -53,26 +62,26 @@ class TutorialPlugin(PluginBase):
             'active_prefix': 'tutorial',
         }]
 
-    def get_admin_menu_icon(self):
+    def get_admin_menu_icon(self) -> str:
         return 'fa-graduation-cap'
 
-    def get_frontend_blueprint(self):
+    def get_frontend_blueprint(self) -> Blueprint:
         return tutorial_frontend
 
-    def get_builder_widgets(self):
+    def get_builder_widgets(self) -> list[type[Widget]]:
         from .builder_widgets import TutorialList
         return [TutorialList]
 
-    def get_frontend_menu(self):
+    def get_frontend_menu(self) -> list[dict[str, str]]:
         # 前台导航追加「教程中心」入口（与 /tutorials 路由对应）
         return [{'label': self._('教程中心'), 'url': '/tutorials', 'target': ''}]
 
-    def get_jinja_globals(self):
+    def get_jinja_globals(self) -> dict[str, Any]:
         """提供模板全局函数 tutorials(category=None, limit=8)，供主题首页
         「课程中心」等区块直接渲染教程/课程数据，无需核心视图传参。"""
         from .models import Tutorial, TutorialCategory
 
-        def tutorials(category=None, limit=8):
+        def tutorials(category: str | None = None, limit: int = 8) -> list[Tutorial]:
             """返回启用的教程列表。
 
             category: 分类 slug 字符串，None=全部；limit: 条数上限。
@@ -82,7 +91,7 @@ class TutorialPlugin(PluginBase):
             query = Tutorial.query.filter_by(
                 is_deleted=False, is_enabled=True, site_id=sid)
             if category:
-                cat = TutorialCategory.query.filter_by(
+                cat: TutorialCategory | None = TutorialCategory.query.filter_by(
                     slug=category, is_deleted=False, is_enabled=True,
                     site_id=sid).first()
                 if cat is not None:
@@ -93,11 +102,11 @@ class TutorialPlugin(PluginBase):
 
         return {'tutorials': tutorials}
 
-    def get_jinja_fallbacks(self):
+    def get_jinja_fallbacks(self) -> dict[str, Any]:
         # 插件未启用时 tutorials() 直接返回空列表，模板 {% if courses %} 自动隐藏区块
         return {'tutorials': []}
 
-    def generate_demo_data(self, industry):
+    def generate_demo_data(self, industry: str) -> None:
         from .demo import generate
         generate(industry)
 

@@ -15,7 +15,14 @@ MySQL / PostgreSQL，无需手工导表。
 安全：仅超级管理员或被授权 db_migrator:manage 的角色可用；本插件不向任何
 预设角色默认授权（数据库迁移属高危操作）。
 """
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 from app.plugin_api import PluginBase
+
+if TYPE_CHECKING:
+    from flask import Blueprint
 
 from . import admin as _admin  # noqa: F401  导入即注册后台路由
 
@@ -30,26 +37,26 @@ class DbMigratorPlugin(PluginBase):
         ('db_migrator:manage', '数据库迁移',
          '在后台把当前数据库整体迁移到 MySQL / PostgreSQL'),
     ]
-    preset_role_grants = {}
+    preset_role_grants: dict[str, list[str]] = {}
 
     # ---- 代码钩子 ----
 
     @property
-    def name(self):
+    def name(self) -> str:
         return self._('数据库迁移')
 
     @property
-    def description(self):
+    def description(self) -> str:
         return self._(
             '数据库类型迁移：把 SQLite 开发库整体迁移到 MySQL / PostgreSQL'
             '（建表、复制数据、重置序列），支持迁移后即时切换，免重启生效'
         )
 
     @property
-    def audit_modules(self):
+    def audit_modules(self) -> list[tuple[str, str]]:
         return [('db_migrator', self._('数据库迁移'))]
 
-    def get_admin_menu(self):
+    def get_admin_menu(self) -> list[dict[str, str]]:
         return [{
             'label': self._('数据库迁移'),
             'endpoint': 'admin.db_migrator_index',
@@ -58,7 +65,7 @@ class DbMigratorPlugin(PluginBase):
             'active_prefix': 'db-migrator',
         }]
 
-    def get_frontend_blueprint(self):
+    def get_frontend_blueprint(self) -> Blueprint:
         from flask import Blueprint
         # 无前台路由；注册蓝本仅为让插件模板（db_migrator/*.html）
         # 进入 Jinja 分发加载器搜索路径（后台 render_template 才能找到）

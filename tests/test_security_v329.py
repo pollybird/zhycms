@@ -1,8 +1,12 @@
 """账号状态、会员内容隔离、短信验证码与上传安全回归测试。"""
+from __future__ import annotations
+
 import hashlib
 import hmac
 import uuid
+from collections.abc import Iterator
 from datetime import datetime, timedelta
+from typing import Any
 
 import pytest
 
@@ -13,12 +17,12 @@ from app.models.setting import Setting
 pytestmark = pytest.mark.security
 
 
-def _uniq(prefix):
+def _uniq(prefix: str) -> str:
     return f'{prefix}-{uuid.uuid4().hex[:8]}'
 
 
 @pytest.fixture(autouse=True)
-def _clean_security_data(app):
+def _clean_security_data(app: Any) -> Iterator[None]:
     keys = (
         'api_rate_limit_login', 'enabled_plugins', 'member_sms_rate_limit',
         'member_sms_max_attempts', 'member_login_sms_enable',
@@ -26,7 +30,7 @@ def _clean_security_data(app):
     )
     with app.app_context():
         cache.clear()
-        previous = {}
+        previous: dict[str, Any] = {}
         for key in keys:
             row = Setting.query.filter_by(key=key).first()
             previous[key] = row.value if row is not None else None
@@ -59,7 +63,9 @@ def _clean_security_data(app):
         limiter.reset()
 
 
-def _make_user(username, *, active=True, deleted=False):
+def _make_user(
+    username: str, *, active: bool = True, deleted: bool = False,
+) -> Any:
     from app.models.user import User
 
     user = User(username=username, is_super=False, is_deleted=deleted,

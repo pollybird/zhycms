@@ -8,7 +8,11 @@
   - 一人多站多角色：超级管理员可为同一账号分配多个站点角色
   - 迁移 0015：user_roles.site_id 与站点化唯一约束
 """
+from __future__ import annotations
+
 import importlib
+from collections.abc import Iterator
+from typing import Any
 
 import pytest
 import sqlalchemy as sa
@@ -24,7 +28,7 @@ DEFAULT_SITE_ID = 0
 # 辅助
 # ============================================================
 
-def _mk_site(app, slug):
+def _mk_site(app: Any, slug: str) -> int:
     from app.models.site import Site
     with app.app_context():
         site = Site(name=f'站点-{slug}', slug=slug)
@@ -33,14 +37,14 @@ def _mk_site(app, slug):
         return site.id
 
 
-def _role_id(code):
+def _role_id(code: str) -> int:
     from app.models.rbac import Role
     role = Role.query.filter_by(code=code, is_deleted=False).first()
     assert role is not None, f'预设角色缺失：{code}'
     return role.id
 
 
-def _mk_user(app, username, assignments):
+def _mk_user(app: Any, username: str, assignments: Any) -> int:
     """创建账号并绑定 [(role_code, site_id_or_None), ...]。"""
     from app.models.rbac import UserRole
     from app.models.user import User
@@ -56,18 +60,18 @@ def _mk_user(app, username, assignments):
         return user.id
 
 
-def _login(client, uid):
+def _login(client: Any, uid: int) -> None:
     with client.session_transaction() as sess:
         sess['_user_id'] = str(uid)
         sess['_fresh'] = True
 
 
-def _set_site(client, sid):
+def _set_site(client: Any, sid: int) -> None:
     with client.session_transaction() as sess:
         sess['admin_site_id'] = sid
 
 
-def _post_create(client, username, **extra):
+def _post_create(client: Any, username: str, **extra: Any) -> Any:
     data = {
         'username': username,
         'password': 'Abcdef123456!',
@@ -79,7 +83,7 @@ def _post_create(client, username, **extra):
 
 
 @pytest.fixture(autouse=True)
-def _clean_rbac3(app):
+def _clean_rbac3(app: Any) -> Iterator[None]:
     yield
     from app.models.rbac import (
         UserColumnPermission, UserRole, UserSitePermission,

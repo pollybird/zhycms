@@ -7,7 +7,10 @@
   （发布/回滚/删除 403）
 - content_auditor：builder:manage + builder:publish 全放行
 """
+from __future__ import annotations
+
 import uuid
+from typing import Any
 
 import pytest
 
@@ -15,7 +18,7 @@ from app.extensions import db
 from tests.factories import make_user, make_column
 
 
-def _role_client(app, role_code):
+def _role_client(app: Any, role_code: str) -> Any:
     """新客户端 + 指定预设角色用户（session 注入绕验证码）。"""
     from app.models.rbac import Role
     from tests.conftest import make_client
@@ -32,14 +35,16 @@ def _role_client(app, role_code):
     return client
 
 
-def _make_page(app, scope='list', column_id=None):
+def _make_page(
+    app: Any, scope: str = 'list', column_id: int | None = None,
+) -> int:
     from app.builder import service
     with app.app_context():
         page, _ = service.get_or_create_page(scope, column_id)
         return page.id
 
 
-def _heading(text=None):
+def _heading(text: str | None = None) -> dict[str, Any]:
     return {'root': [{
         'id': 'h_' + uuid.uuid4().hex[:8], 'type': 'heading',
         'props': {'text': text or 'RBAC标题', 'level': 2},

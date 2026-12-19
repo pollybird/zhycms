@@ -19,10 +19,13 @@
     LD_LIBRARY_PATH=/opt/kingbase/lib \
     pytest tests/test_kingbase.py -q
 """
+from __future__ import annotations
+
 import gzip
 import json
 import os
 import types
+from typing import Any
 
 import pytest
 from sqlalchemy.dialects import registry
@@ -56,19 +59,19 @@ class TestDialectVersion:
         assert tuple(g for g in m.groups() if g) == ('12', '1', '3')
 
     @staticmethod
-    def _conn(mapping):
+    def _conn(mapping: dict[str, Any]) -> Any:
         class _Scalar:
-            def __init__(self, v):
+            def __init__(self, v: Any) -> None:
                 self._v = v
 
-            def scalar(self):
+            def scalar(self) -> Any:
                 return self._v
 
         class _Conn:
-            def __init__(self, m):
+            def __init__(self, m: dict[str, Any]) -> None:
                 self._m = m
 
-            def exec_driver_sql(self, sql):
+            def exec_driver_sql(self, sql: str) -> _Scalar:
                 return _Scalar(self._m.get(sql))
 
         return _Conn(mapping)
@@ -250,7 +253,9 @@ class TestSwitchEngine:
 # 备份目标解析
 # ============================================================
 class TestBackupTargetParsing:
-    def _parse(self, app, monkeypatch, uri):
+    def _parse(
+        self, app: Any, monkeypatch: Any, uri: str,
+    ) -> tuple[Any, ...]:
         with app.app_context():
             monkeypatch.setitem(app.config, 'SQLALCHEMY_DATABASE_URI', uri)
             return backup_utils._db_type_and_path()
@@ -429,7 +434,7 @@ def test_setup_accepts_kingbase(app, client, setup_harness):
 # ============================================================
 # live 集成（ZHYCMS_TEST_KINGBASE_URL 门控，默认跳过）
 # ============================================================
-def _kingbase_tools_available():
+def _kingbase_tools_available() -> bool:
     if os.environ.get('ZHYCMS_KINGBASE_BIN'):
         return os.path.isdir(os.environ['ZHYCMS_KINGBASE_BIN'])
     import shutil

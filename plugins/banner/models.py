@@ -3,6 +3,8 @@
 图片优先走上传中心（image_id → uploaded_files，保存/删除维护 ref_count）；
 external_url 兼容外链图片与演示数据（本地演示图未经上传中心登记）。
 """
+from __future__ import annotations
+
 from datetime import datetime
 
 from app.extensions import db
@@ -57,7 +59,7 @@ class Banner(db.Model):
 
     image = db.relationship('UploadedFile')
 
-    def image_url(self):
+    def image_url(self) -> str:
         """展示用图片 URL：上传中心优先，外链兜底。"""
         if self.image is not None and self.image.url:
             return self.image.url

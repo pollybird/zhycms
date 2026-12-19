@@ -64,11 +64,14 @@ python run.py
 提交 PR 前必须通过以下门禁：
 
 ```bash
+.venv/bin/mypy
 .venv/bin/python -m pytest tests/ -q
 .venv/bin/python scripts/check_excepts.py
 .venv/bin/python scripts/check_constants.py
 .venv/bin/python scripts/check_release.py --version <当前版本>
 ```
+
+`app` 与 `plugins` 已全量开启 `disallow_untyped_defs`：新增或修改的业务函数必须补齐参数与返回类型注解；测试函数本体不强制，但 fixture 与 helper 需要注解。
 
 提交功能类 PR 前，请确保涉及的页面手工走通：后台操作 → 前台呈现 → 审计记录详情可读。
 

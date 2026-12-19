@@ -6,9 +6,12 @@
   - SEO高级：伪静态开关、sitemap更新频率/优先级、robots自定义文本、默认图片ALT、缓存开关+TTL
   - 备份周期：直接复用 app/admin/backup.py 的 setting_backup_save POST 路由
 """
+from __future__ import annotations
+
 from datetime import datetime
 import os
 import re
+from typing import Any, cast
 from urllib.parse import urlparse
 
 from flask import (
@@ -16,6 +19,7 @@ from flask import (
     session, jsonify,
 )
 from flask_babel import gettext as _gettext
+from werkzeug.wrappers import Response
 from flask_login import current_user
 
 from ...extensions import db
@@ -41,16 +45,16 @@ from .. import admin_bp
 # 工具：触发后台动态路由即时生效（调用 app.__init__._register_dynamic_admin_rules）
 # ============================================================
 
-def _rebuild_admin_rules_now():
+def _rebuild_admin_rules_now() -> None:
     """保存路由前缀后立刻重建，而不必等下一次请求。"""
     try:
-        from app import _register_dynamic_admin_rules
-        _register_dynamic_admin_rules(current_app._get_current_object())
+        from app.core.admin_urls import _register_dynamic_admin_rules
+        _register_dynamic_admin_rules(cast(Any, current_app)._get_current_object())
     except Exception:
         current_app.logger.exception('rebuild dynamic admin rules failed')
 
 
-def _onoff(name):
+def _onoff(name: str) -> str:
     return 'on' if request.form.get(name) == 'on' else 'off'
 
 
@@ -58,7 +62,7 @@ def _onoff(name):
 _CORS_ORIGIN_RE = re.compile(r'^https?://[A-Za-z0-9][A-Za-z0-9.\-]*(?::\d{1,5})?$')
 
 
-def _validate_cors_origins(raw):
+def _validate_cors_origins(raw: str | None) -> str:
     """校验 CORS 允许来源串。返回空串表示合法，否则为错误提示。
 
     拒绝 `*` 通配符与 `null`，逐项必须是 http(s)://host[:port]。
@@ -78,7 +82,7 @@ def _validate_cors_origins(raw):
     return ''
 
 
-def _int_safe(name, default=0):
+def _int_safe(name: str, default: int = 0) -> int:
     try:
         return int(request.form.get(name) or default)
     except (TypeError, ValueError):
@@ -89,9 +93,9 @@ def _int_safe(name, default=0):
 
 @admin_bp.route('/settings/site', methods=['GET', 'POST'])
 @permission_required('system:settings')
-def setting_site():
+def setting_site() -> Response | str:
     if request.method == 'POST':
-        changed = {}
+        changed: dict[str, Any] = {}
         for key in ('site_name', 'site_subtitle', 'site_close_reason',
                     'footer_copyright', 'site_status'):
             val = (request.form.get(key) or '').strip()
@@ -145,9 +149,9 @@ def setting_site():
 
 @admin_bp.route('/settings/seo', methods=['GET', 'POST'])
 @permission_required('system:settings')
-def setting_seo():
+def setting_seo() -> Response | str:
     if request.method == 'POST':
-        changed = {}
+        changed: dict[str, Any] = {}
         for key in ('seo_title', 'seo_keywords', 'seo_description'):
             val = (request.form.get(key) or '').strip()
             if Setting.get(key) != val:
@@ -165,10 +169,10 @@ def setting_seo():
 
 @admin_bp.route('/settings/seo-advanced', methods=['GET', 'POST'])
 @permission_required('system:settings')
-def setting_seo_advanced():
+def setting_seo_advanced() -> Response | str:
     """SEO高级：伪静态开关、sitemap更新频率/优先级、robots自定义文本、缓存开关+TTL、图片默认ALT。"""
     if request.method == 'POST':
-        changed = {}
+        changed: dict[str, Any] = {}
         # 伪静态
         for key in ('seo_rewrite_enable',):
             val = _onoff(key)
@@ -224,9 +228,9 @@ def setting_seo_advanced():
 
 @admin_bp.route('/settings/upload', methods=['GET', 'POST'])
 @permission_required('system:settings')
-def setting_upload():
+def setting_upload() -> Response | str:
     if request.method == 'POST':
-        changed = {}
+        changed: dict[str, Any] = {}
         try:
             max_size = int(request.form.get('upload_max_size') or 0)
             val = str(max_size * 1024)
@@ -257,10 +261,10 @@ def setting_upload():
 
 @admin_bp.route('/settings/upload-security', methods=['GET', 'POST'])
 @permission_required('system:settings')
-def setting_upload_security():
+def setting_upload_security() -> Response | str:
     """模块6上传安全：MIME、单文件MB、压缩、缩略图、去重。"""
     if request.method == 'POST':
-        changed = {}
+        changed: dict[str, Any] = {}
         # 开关类
         for key in ('upload_enable_mime_check', 'upload_image_auto_compress',
                     'upload_image_thumb_enable', 'upload_enable_dedup',
@@ -323,7 +327,7 @@ _CSP_HOST_RE = re.compile(
     r'(\.[A-Za-z0-9]([A-Za-z0-9\-]*[A-Za-z0-9])?)*$')
 
 
-def _validate_csp_sources(raw):
+def _validate_csp_sources(raw: str) -> tuple[bool, str]:
     """校验 CSP 白名单文本（每行一个源）。返回 (ok, 错误消息)。
 
     允许的源形式：
@@ -365,9 +369,9 @@ def _validate_csp_sources(raw):
 
 @admin_bp.route('/settings/security', methods=['GET', 'POST'])
 @permission_required('system:settings')
-def setting_security():
+def setting_security() -> Response | str:
     if request.method == 'POST':
-        changed = {}
+        changed: dict[str, Any] = {}
         # 1. 自定义路由前缀（即时生效）
         prefix = request.form.get('admin_prefix') or ''
         if prefix:
@@ -415,7 +419,7 @@ def setting_security():
                     changed[key] = value
         # 4. CSP 第三方源白名单（v3.1.8 F-001）：整体校验，失败不落库并提示行号
         from app.utils.admin_prefix import load_admin_prefix as _lap
-        csp_values = {}
+        csp_values: dict[str, str] = {}
         for key in _CSP_SETTING_KEYS:
             raw = request.form.get(key)
             if raw is None:
@@ -459,10 +463,10 @@ def setting_security():
 
 @admin_bp.route('/settings/notify', methods=['GET', 'POST'])
 @permission_required('system:settings')
-def setting_notify():
+def setting_notify() -> Response | str:
     """模块7：消息通知配置（邮件 + 企业微信 Webhook）。"""
     if request.method == 'POST':
-        changed = {}
+        changed: dict[str, Any] = {}
         # 总开关
         val = _onoff('form_notify_enable')
         if Setting.get('form_notify_enable') != val:
@@ -520,10 +524,10 @@ def setting_notify():
 
 @admin_bp.route('/settings/api', methods=['GET', 'POST'])
 @permission_required('system:settings')
-def setting_api():
+def setting_api() -> Response | str:
     """内容 API：总开关、鉴权模式、JWT、接口缓存 TTL、跨域白名单、速率限制。"""
     if request.method == 'POST':
-        changed = {}
+        changed: dict[str, Any] = {}
         for key in ('api_enable',):
             val = _onoff(key)
             if Setting.get(key) != val:
@@ -650,7 +654,7 @@ _LOCALE_OPTIONS_PLAIN = [
 
 @admin_bp.route('/set-locale')
 @admin_required
-def set_locale():
+def set_locale() -> Response:
     """切换后台语种：写 session['locale'] 后重定向回 next。
 
     任何已登录后台用户均可切换自己的语种（非 system:settings 权限）。
@@ -672,10 +676,10 @@ def set_locale():
 
 @admin_bp.route('/settings/i18n', methods=['GET', 'POST'])
 @permission_required('system:settings')
-def setting_i18n():
+def setting_i18n() -> Response | str:
     """国际化：总开关、默认语种、可用语种清单。"""
     if request.method == 'POST':
-        changed = {}
+        changed: dict[str, Any] = {}
         val = '1' if request.form.get('i18n_enable') == 'on' else '0'
         if Setting.get('i18n_enable') != val:
             Setting.set('i18n_enable', val)
@@ -711,20 +715,21 @@ def setting_i18n():
 
 @admin_bp.route('/settings/search', methods=['GET', 'POST'])
 @permission_required('system:settings')
-def setting_search():
+def setting_search() -> Response | str:
     """全文搜索：引擎选择、Meilisearch 配置、索引重建。"""
     if request.method == 'POST':
         action = request.form.get('action', '')
         if action == 'rebuild':
             # 后台异步重建：请求立即返回，页面轮询进度，避免文章量大时超时
             from ...utils.search import start_rebuild
-            started, message = start_rebuild(current_app._get_current_object())
+            started, message = start_rebuild(
+                cast(Any, current_app)._get_current_object())
             flash(message, 'success' if started else 'warning')
             audit_log(OP_CONFIG_CHANGE, MODULE_SETTING, None, None,
                       {'category': 'search', 'action': 'rebuild_index',
                        'started': started})
             return redirect(url_for('admin.setting_search'))
-        changed = {}
+        changed: dict[str, Any] = {}
         val = (request.form.get('search_engine') or 'tantivy').strip()
         if val not in ('tantivy', 'meilisearch', 'sql'):
             val = 'tantivy'
@@ -772,7 +777,7 @@ def setting_search():
 
 @admin_bp.route('/settings/search/rebuild-status')
 @permission_required('system:settings')
-def setting_search_rebuild_status():
+def setting_search_rebuild_status() -> Response:
     """后台索引重建进度（供搜索设置页轮询）。"""
     from ...utils.search import get_rebuild_status
     return jsonify(get_rebuild_status())
@@ -782,7 +787,7 @@ def setting_search_rebuild_status():
 
 @admin_bp.route('/settings/editor', methods=['GET', 'POST'])
 @permission_required('system:settings')
-def setting_editor():
+def setting_editor() -> Response | str:
     """后台编辑器默认模式：ckeditor / markdown（仅影响新建内容）。"""
     from ...constants import Editor
     if request.method == 'POST':
@@ -806,7 +811,7 @@ def setting_editor():
 
 @admin_bp.route('/settings/redis')
 @permission_required('system:settings')
-def setting_redis():
+def setting_redis() -> str:
     """Redis 缓存运行状态（v2.5.0，只读）。
 
     v3.2.6：Redis 为平台级基础设施，仅超级管理员可查看。
@@ -857,7 +862,7 @@ def setting_redis():
 
 @admin_bp.route('/profile', methods=['GET', 'POST'])
 @admin_required
-def profile():
+def profile() -> Response | str:
     if request.method == 'POST':
         user = current_user
         old_nick = user.nickname
@@ -877,7 +882,7 @@ def profile():
 
 @admin_bp.route('/password', methods=['GET', 'POST'])
 @admin_required
-def password():
+def password() -> Response | str:
     if request.method == 'POST':
         user = current_user
         old_pwd = request.form.get('old_password') or ''
@@ -913,7 +918,7 @@ def password():
 
 @admin_bp.route('/logs')
 @permission_required('system:audit_log')
-def logs():
+def logs() -> str:
     page = max(int(request.args.get('page', 1)), 1)
     site_id = (request.args.get('site_id') or '').strip()
     scope_site_ids = log_visible_site_ids()

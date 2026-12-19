@@ -2,8 +2,11 @@
 升级：权限（permission_required + upload:模块审计日志）。
 v3.1.2 M2/M3（GitCode issue #2）：子目录白名单 + CKEditorFuncNum 反射 XSS 防护。
 """
+from __future__ import annotations
+
 import html
 import re
+from typing import Any, cast
 
 from flask import request, jsonify, current_app
 
@@ -20,7 +23,7 @@ _CKEDITOR_FUNC_NUM_RE = re.compile(r'^\d{1,6}$')
 
 @admin_bp.route('/upload', methods=['POST'])
 @admin_required
-def upload_file():
+def upload_file() -> Any:
     """通用上传接口，按 type 参数决定子目录。"""
     file_storage = request.files.get('file') or request.files.get('upload')
     if not file_storage or not file_storage.filename:
@@ -61,7 +64,7 @@ def upload_file():
     if func_num:
         return (
             f'<script>window.parent.CKEDITOR.tools.callFunction('
-            f'{func_num}, "{html.escape(file_url, quote=True)}", '
+            f'{func_num}, "{html.escape(cast(str, file_url), quote=True)}", '
             f'"{html.escape("上传成功", quote=True)}");</script>'
         ), 200
 

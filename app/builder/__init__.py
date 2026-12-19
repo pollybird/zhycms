@@ -5,6 +5,8 @@
 - service：页面/草稿/发布/修订业务逻辑
 - renderer：布局 → 服务端 HTML 渲染（主题覆写 → 核心兜底）
 """
+from __future__ import annotations
+
 from .registry import (
     Widget, register_widget, get_widget, available_widget_types,
     widget_catalog, core_widget_count,

@@ -15,9 +15,13 @@
   frontend_routes.py   前台蓝本 member_frontend
   templates/           前台（frontend/）与后台（admin/）模板
 """
-import logging
+from __future__ import annotations
 
-from flask import session, url_for
+from collections.abc import Callable
+import logging
+from typing import Any
+
+from flask import Blueprint, session, url_for
 from flask_babel import gettext as _gettext
 from markupsafe import Markup, escape
 
@@ -29,7 +33,7 @@ from .frontend_routes import member_frontend  # noqa: F401
 logger = logging.getLogger(__name__)
 
 
-def _render_user_menu():
+def _render_user_menu() -> Markup:
     """渲染导航栏右上角会员用户菜单（HTML 片段）。
 
     未登录展示「登录 / 注册」按钮；已登录展示头像下拉菜单（会员中心、
@@ -96,24 +100,24 @@ class MemberPlugin(PluginBase):
     permissions = [
         ('member:manage', '前台会员管理', '查看/编辑/禁用前台会员、会员设置与栏目可见性'),
     ]
-    preset_role_grants = {}
+    preset_role_grants: dict[str, list[str]] = {}
 
     @property
-    def name(self):
+    def name(self) -> str:
         return self._('前台用户中心')
 
     @property
-    def description(self):
+    def description(self) -> str:
         return self._(
             '前台会员体系：注册登录、短信验证码登录、手机找回密码、微信/QQ 一键登录、'
             '注册协议管理、栏目会员可见性控制。'
         )
 
     @property
-    def audit_modules(self):
+    def audit_modules(self) -> list[tuple[str, str]]:
         return [('member', self._('前台会员'))]
 
-    def get_admin_menu(self):
+    def get_admin_menu(self) -> list[dict[str, str]]:
         return [
             {'label': self._('会员列表'), 'endpoint': 'admin.member_index',
              'icon': 'fa-users', 'permission': 'member:manage',
@@ -126,22 +130,22 @@ class MemberPlugin(PluginBase):
              'active_prefix': 'member_columns'},
         ]
 
-    def get_admin_menu_icon(self):
+    def get_admin_menu_icon(self) -> str:
         return 'fa-user-circle'
 
-    def get_frontend_blueprint(self):
+    def get_frontend_blueprint(self) -> Blueprint:
         return member_frontend
 
-    def get_frontend_menu(self):
+    def get_frontend_menu(self) -> list[dict[str, str]]:
         """不向主导航贡献菜单项：会员登录/注册/中心/退出由右上角用户菜单展示。"""
         return []
 
-    def get_frontend_guard(self):
+    def get_frontend_guard(self) -> dict[str, Callable[..., Any]]:
         """核心前台访问守卫：member_only 栏目据此隐藏/拦截。"""
         from .security import is_authenticated, login_url
         return {'is_authenticated': is_authenticated, 'login_url': login_url}
 
-    def get_jinja_globals(self):
+    def get_jinja_globals(self) -> dict[str, Any]:
         from .security import current_member
         from .settings import cfg as member_cfg
 
@@ -152,7 +156,7 @@ class MemberPlugin(PluginBase):
             'member_user_menu': _render_user_menu,
         }
 
-    def get_jinja_fallbacks(self):
+    def get_jinja_fallbacks(self) -> dict[str, Any]:
         return {
             'current_member': None,
             'member_cfg': '',
@@ -160,7 +164,7 @@ class MemberPlugin(PluginBase):
             'member_user_menu': '',
         }
 
-    def on_disabled(self):
+    def on_disabled(self) -> None:
         """禁用后清除前台整页缓存。
 
         member_only 栏目对游客返回的 302 跳转可能已被页面缓存，禁用后守卫

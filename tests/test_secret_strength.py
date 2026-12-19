@@ -1,4 +1,6 @@
 """SECRET_KEY 强度校验（v3.3.7）。"""
+from __future__ import annotations
+
 import os
 
 import pytest
@@ -10,7 +12,7 @@ from app.core import secret_strength as ss
 STRONG_32 = 'a1b2c3d4e5f60718293a4b5c6d7e8f90'
 
 
-def _make_app(secret_key):
+def _make_app(secret_key: str | None) -> Flask:
     app = Flask(__name__)
     app.config['SECRET_KEY'] = secret_key
     return app

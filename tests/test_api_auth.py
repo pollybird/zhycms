@@ -1,4 +1,8 @@
 """REST API 鉴权测试（v2.6.3）：JWT 登录 / 刷新 / 双轨兼容 / 速率限制。"""
+from __future__ import annotations
+
+from typing import Any, Iterator
+
 import pytest
 
 
@@ -6,7 +10,7 @@ import pytest
 class TestAPIAuth:
 
     @pytest.fixture(autouse=True)
-    def _reset_limiter(self, app):
+    def _reset_limiter(self, app: Any) -> Iterator[None]:
         """每个用例前重置速率限制计数器，避免跨用例污染。"""
         with app.app_context():
             from app.extensions import limiter
@@ -22,7 +26,7 @@ class TestAPIAuth:
             except Exception:
                 pass
 
-    def _set_mode(self, app, mode):
+    def _set_mode(self, app: Any, mode: str) -> None:
         with app.app_context():
             from app.models.setting import Setting
             from app.extensions import db

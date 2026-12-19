@@ -1,7 +1,12 @@
 """v3.0.0 可视化页面构建器后台：页面管理、编辑器 API、画布预览。"""
+from __future__ import annotations
+
+from typing import Any, cast
+
 from flask import (
     render_template, redirect, url_for, request, jsonify, abort, flash, current_app,
 )
+from werkzeug.wrappers import Response
 from flask_babel import gettext as _gettext
 from flask_login import current_user
 
@@ -29,11 +34,11 @@ SCOPE_LABELS = {
 }
 
 
-def _json_error(message, code=400):
+def _json_error(message: str, code: int = 400) -> tuple[Response, int]:
     return jsonify({'ok': False, 'error': message}), code
 
 
-def _page_or_404(pid):
+def _page_or_404(pid: int) -> BuilderPage:
     # v3.2.2 站群：跨站页面一律 404，避免通过 pid 打开/编辑他站布局
     page = BuilderPage.query.filter_by(
         id=pid, site_id=current_site_id()).first()
@@ -48,7 +53,7 @@ def _page_or_404(pid):
 
 @admin_bp.route('/builder')
 @permission_required('builder:manage')
-def builder_index():
+def builder_index() -> str:
     by_scope, available = svc.list_pages_grouped()
     return render_template(
         'admin/builder/index.html',
@@ -60,9 +65,9 @@ def builder_index():
 
 @admin_bp.route('/builder/pages/create', methods=['POST'])
 @permission_required('builder:manage')
-def builder_page_create():
+def builder_page_create() -> Response:
     scope = (request.form.get('scope') or '').strip()
-    column_id = request.form.get('column_id') or None
+    column_id: Any = request.form.get('column_id') or None
     if scope not in _B.SCOPES:
         flash(_gettext('非法页面类型'), 'danger')
         return redirect(url_for('admin.builder_index'))
@@ -108,7 +113,7 @@ def builder_page_create():
 
 @admin_bp.route('/builder/pages/<int:pid>/init-default', methods=['POST'])
 @permission_required('builder:manage')
-def builder_page_init_default(pid):
+def builder_page_init_default(pid: int) -> Response:
     page = _page_or_404(pid)
     new_page, err = svc.init_default_layout(
         page.scope, page.column_id,
@@ -123,7 +128,7 @@ def builder_page_init_default(pid):
 
 @admin_bp.route('/builder/pages/<int:pid>/delete', methods=['POST'])
 @permission_required('builder:publish')
-def builder_page_delete(pid):
+def builder_page_delete(pid: int) -> Response:
     page = _page_or_404(pid)
     if page.scope == _B.SCOPE_HOME:
         flash(_gettext('首页构建记录不可删除，可清空布局后发布'), 'danger')
@@ -143,7 +148,7 @@ def builder_page_delete(pid):
 
 @admin_bp.route('/builder/editor/<int:pid>')
 @permission_required('builder:manage')
-def builder_editor(pid):
+def builder_editor(pid: int) -> str:
     page = _page_or_404(pid)
     return render_template(
         'admin/builder/editor.html',
@@ -161,7 +166,7 @@ def builder_editor(pid):
 
 @admin_bp.route('/builder/api/widgets')
 @permission_required('builder:manage')
-def builder_api_widgets():
+def builder_api_widgets() -> Response:
     scope = (request.args.get('scope') or '').strip() or None
     from ...builder.styles import STYLE_SCHEMA
     return jsonify({
@@ -173,7 +178,7 @@ def builder_api_widgets():
 
 @admin_bp.route('/builder/api/columns')
 @permission_required('builder:manage')
-def builder_api_columns():
+def builder_api_columns() -> Response:
     """栏目选择器数据：list 用于文章列表绑定；all 用于链接选择器。"""
     ctype = request.args.get('type', 'list')
     q = Column.query.filter_by(is_enabled=True, is_deleted=False,
@@ -193,7 +198,7 @@ def builder_api_columns():
 
 @admin_bp.route('/builder/api/fragments')
 @permission_required('builder:manage')
-def builder_api_fragments():
+def builder_api_fragments() -> Response:
     """碎片选择器数据：属性面板下拉选择替代手工填 slug。"""
     from ...models.fragment import Fragment, FragmentGroup
     group_names = {g.id: g.name for g in FragmentGroup.query.all()}
@@ -209,7 +214,7 @@ def builder_api_fragments():
 
 @admin_bp.route('/builder/api/pages/<int:pid>')
 @permission_required('builder:manage')
-def builder_api_page_detail(pid):
+def builder_api_page_detail(pid: int) -> Response:
     page = _page_or_404(pid)
     layout = svc.get_draft_layout(page)
     return jsonify({
@@ -231,9 +236,9 @@ def builder_api_page_detail(pid):
 
 @admin_bp.route('/builder/api/pages/<int:pid>/draft', methods=['POST'])
 @permission_required('builder:manage')
-def builder_api_save_draft(pid):
+def builder_api_save_draft(pid: int) -> Any:
     page = _page_or_404(pid)
-    payload = request.get_json(silent=True) or {}
+    payload: dict[str, Any] = request.get_json(silent=True) or {}
     layout = payload.get('layout')
     _page, err = svc.save_draft(
         page, layout,
@@ -246,9 +251,9 @@ def builder_api_save_draft(pid):
 
 @admin_bp.route('/builder/api/pages/<int:pid>/publish', methods=['POST'])
 @permission_required('builder:publish')
-def builder_api_publish(pid):
+def builder_api_publish(pid: int) -> Any:
     page = _page_or_404(pid)
-    payload = request.get_json(silent=True) or {}
+    payload: dict[str, Any] = request.get_json(silent=True) or {}
     note = (payload.get('note') or '')[:255]
     revision, err = svc.publish_page(
         page, payload.get('layout'),
@@ -257,6 +262,7 @@ def builder_api_publish(pid):
     )
     if err:
         return _json_error(err)
+    revision = cast(BuilderRevision, revision)
     audit_log(OP_PUBLISH, MODULE_BUILDER, target_id=page.id,
               target_name=page.name,
               detail={'revision_id': revision.id, 'note': note})
@@ -266,11 +272,11 @@ def builder_api_publish(pid):
 
 @admin_bp.route('/builder/api/pages/<int:pid>/rollback', methods=['POST'])
 @permission_required('builder:publish')
-def builder_api_rollback(pid):
+def builder_api_rollback(pid: int) -> Any:
     page = _page_or_404(pid)
-    payload = request.get_json(silent=True) or {}
+    payload: dict[str, Any] = request.get_json(silent=True) or {}
     try:
-        revision_id = int(payload.get('revision_id'))
+        revision_id = int(cast(Any, payload.get('revision_id')))
     except (TypeError, ValueError):
         return _json_error('缺少修订版本号')
     new_rev, err = svc.rollback_revision(
@@ -279,6 +285,7 @@ def builder_api_rollback(pid):
     )
     if err:
         return _json_error(err)
+    new_rev = cast(BuilderRevision, new_rev)
     audit_log(OP_ROLLBACK, MODULE_BUILDER, target_id=page.id,
               target_name=page.name, detail={'to_revision': revision_id})
     return jsonify({'ok': True, 'revision_id': new_rev.id,
@@ -287,7 +294,7 @@ def builder_api_rollback(pid):
 
 @admin_bp.route('/builder/api/pages/<int:pid>/revisions')
 @permission_required('builder:manage')
-def builder_api_revisions(pid):
+def builder_api_revisions(pid: int) -> Response:
     page = _page_or_404(pid)
     revs = page.revisions.limit(50).all()
     return jsonify({'ok': True, 'revisions': [
@@ -303,7 +310,7 @@ def builder_api_revisions(pid):
 
 @admin_bp.route('/builder/preview/<int:pid>')
 @permission_required('builder:manage')
-def builder_preview(pid):
+def builder_preview(pid: int) -> str:
     page = _page_or_404(pid)
     layout = svc.get_draft_layout(page)
     page_ctx = _build_preview_ctx(page)
@@ -313,7 +320,7 @@ def builder_preview(pid):
     return render_builder_page(layout, page_ctx)
 
 
-def _front_url(page):
+def _front_url(page: BuilderPage) -> str:
     """页面对应的前台线上地址（用于「查看前台」按钮）。"""
     try:
         if page.scope == _B.SCOPE_HOME:
@@ -331,10 +338,10 @@ def _front_url(page):
     return '/'
 
 
-def _build_preview_ctx(page):
+def _build_preview_ctx(page: BuilderPage) -> dict[str, Any]:
     """为预览构造与前台视图等价的上下文（示例数据取最新内容）。"""
     from ...frontend.views import _build_nav, _seo
-    ctx = {
+    ctx: dict[str, Any] = {
         'scope': page.scope,
         'nav': _build_nav(),
         'seo': _seo(),
@@ -375,7 +382,7 @@ def _build_preview_ctx(page):
                 site_id=current_site_id()
             ).order_by(Article.published_at.desc()).first()
         if article is not None:
-            art_col = col or db.session.get(Column, article.column_id)
+            art_col = cast(Column, col or db.session.get(Column, article.column_id))
             ctx['article'] = article
             ctx['column'] = art_col
             ctx['seo'] = _seo(article=article)

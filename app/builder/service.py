@@ -1,8 +1,12 @@
 """构建器业务服务：页面、草稿、发布、修订、默认布局初始化。"""
+from __future__ import annotations
+
 import json
 import logging
 import os
+from collections.abc import Iterable, Iterator
 from datetime import datetime
+from typing import Any
 
 from ..constants import Builder as _B
 from ..extensions import db
@@ -28,13 +32,14 @@ _FIXTURE_FILES = {
 # 查询
 # ============================================================
 
-def _site_id():
+def _site_id() -> int:
     """当前站点 id（无请求上下文时为默认站点 0）。"""
     from ..sites import current_site_id
     return current_site_id()
 
 
-def get_page(scope, column_id=None, site_id=None):
+def get_page(scope: str, column_id: int | None = None,
+             site_id: int | None = None) -> BuilderPage | None:
     if scope not in _B.SCOPES:
         return None
     sid = _site_id() if site_id is None else site_id
@@ -46,7 +51,9 @@ def get_page(scope, column_id=None, site_id=None):
     return q.first()
 
 
-def get_or_create_page(scope, column_id=None, name='', commit=True):
+def get_or_create_page(
+        scope: str, column_id: int | None = None, name: str = '',
+        commit: bool = True) -> tuple[BuilderPage, bool]:
     """取页面记录，不存在则创建（空草稿）。"""
     sid = _site_id()
     page = get_page(scope, column_id, site_id=sid)
@@ -67,7 +74,8 @@ def get_or_create_page(scope, column_id=None, name='', commit=True):
     return page, True
 
 
-def get_published_layout(scope, column_id=None):
+def get_published_layout(
+        scope: str, column_id: int | None = None) -> dict[str, Any] | None:
     """前台渲染入口：返回已发布布局 dict，无则 None。
 
     article 作用域：栏目级布局不存在时回退全局默认（column_id=None）。
@@ -88,7 +96,7 @@ def get_published_layout(scope, column_id=None):
     return None
 
 
-def get_draft_layout(page):
+def get_draft_layout(page: BuilderPage) -> dict[str, Any]:
     """编辑器入口：优先草稿，否则已发布，否则空布局。"""
     raw = page.draft_json or page.published_json
     if raw:
@@ -96,14 +104,15 @@ def get_draft_layout(page):
     return {'version': _B.SCHEMA_VERSION, 'root': []}
 
 
-def list_pages_grouped():
+def list_pages_grouped() -> tuple[
+        dict[str, list[BuilderPage]], dict[str, list[Any]]]:
     """页面管理列表：已构建页面 + 可初始化的栏目。"""
     from ..models.column import Column
 
     sid = _site_id()
     pages = BuilderPage.query.filter_by(site_id=sid).order_by(
         BuilderPage.scope, BuilderPage.id).all()
-    by_scope = {s: [] for s in _B.SCOPES}
+    by_scope: dict[str, list[BuilderPage]] = {s: [] for s in _B.SCOPES}
     for p in pages:
         by_scope[p.scope].append(p)
 
@@ -111,7 +120,7 @@ def list_pages_grouped():
     existing = {
         (p.scope, p.column_id) for p in pages
     }
-    available_columns = {'page': [], 'list': []}
+    available_columns: dict[str, list[Any]] = {'page': [], 'list': []}
     for col in Column.query.filter_by(
             is_deleted=False, site_id=sid).order_by(
             Column.sort_order.desc(), Column.id.asc()).all():
@@ -128,7 +137,10 @@ def list_pages_grouped():
 # 写入：草稿 / 发布 / 回滚
 # ============================================================
 
-def save_draft(page, layout, author_id=None, commit=True):
+def save_draft(
+        page: BuilderPage, layout: Any,
+        author_id: int | None = None, commit: bool = True
+) -> tuple[BuilderPage | None, str | None]:
     """校验并保存草稿，返回 (page, error)。"""
     try:
         validate_layout(layout)
@@ -147,7 +159,10 @@ def save_draft(page, layout, author_id=None, commit=True):
     return page, None
 
 
-def publish_page(page, layout=None, author_id=None, note='', commit=True):
+def publish_page(
+        page: BuilderPage, layout: dict[str, Any] | None = None,
+        author_id: int | None = None, note: str = '', commit: bool = True
+) -> tuple[BuilderRevision | None, str | None]:
     """发布布局：写 published_json + 修订快照 + 清整页缓存。"""
     if layout is None:
         layout = loads_layout(page.draft_json) if page.draft_json else None
@@ -176,7 +191,9 @@ def publish_page(page, layout=None, author_id=None, note='', commit=True):
     return revision, None
 
 
-def rollback_revision(page, revision_id, author_id=None, commit=True):
+def rollback_revision(
+        page: BuilderPage, revision_id: int, author_id: int | None = None,
+        commit: bool = True) -> tuple[BuilderRevision | None, str | None]:
     """回滚到指定修订：该修订成为新的发布版本（并再记一条快照，保留审计链）。"""
     rev = BuilderRevision.query.filter_by(
         id=revision_id, page_id=page.id).first()
@@ -204,7 +221,7 @@ def rollback_revision(page, revision_id, author_id=None, commit=True):
     return new_rev, None
 
 
-def resolve_fixture_path(scope, theme=None):
+def resolve_fixture_path(scope: str, theme: str | None = None) -> str | None:
     """解析某作用域的默认布局文件路径。
 
     优先当前启用主题自带的 themes/<theme>/builder/<scope>.json（与该主题
@@ -229,8 +246,10 @@ def resolve_fixture_path(scope, theme=None):
     return core_path if os.path.isfile(core_path) else None
 
 
-def init_default_layout(scope, column_id=None, author_id=None, commit=True,
-                        theme=None):
+def init_default_layout(
+        scope: str, column_id: int | None = None,
+        author_id: int | None = None, commit: bool = True,
+        theme: str | None = None) -> tuple[BuilderPage | None, str | None]:
     """按当前启用主题的手写模板结构初始化草稿。返回 (page, error)。
 
     布局快照由两层合并而成：
@@ -267,7 +286,8 @@ def init_default_layout(scope, column_id=None, author_id=None, commit=True,
 # 辅助
 # ============================================================
 
-def pages_referencing_widget_types(widget_types):
+def pages_referencing_widget_types(
+        widget_types: Iterable[str] | None) -> list[BuilderPage]:
     """扫描全部草稿/已发布布局，返回引用了给定组件类型的 BuilderPage 列表。
 
     用于插件卸载前的安全检查（插件组件会随卸载注销，引用会导致布局校验失败）。
@@ -277,7 +297,7 @@ def pages_referencing_widget_types(widget_types):
     types = set(widget_types or [])
     if not types:
         return []
-    hits = []
+    hits: list[BuilderPage] = []
     for page in BuilderPage.query.all():
         referenced = False
         for raw in (page.draft_json, page.published_json):
@@ -296,13 +316,13 @@ def pages_referencing_widget_types(widget_types):
     return hits
 
 
-def iter_layout_nodes(layout):
+def iter_layout_nodes(layout: dict[str, Any]) -> Iterator[dict[str, Any]]:
     """遍历布局全部节点（service 内部便捷封装，避免调用方依赖 schema 模块）。"""
     from .schema import iter_nodes
     return iter_nodes(layout.get('root') or [])
 
 
-def _default_name(scope, column_id):
+def _default_name(scope: str, column_id: int | None) -> str:
     labels = {
         _B.SCOPE_HOME: '网站首页',
         _B.SCOPE_PAGE: '单页',
@@ -312,7 +332,7 @@ def _default_name(scope, column_id):
     return labels.get(scope, scope)
 
 
-def _clear_cache():
+def _clear_cache() -> None:
     """布局发布/回滚后清整页缓存（与主题切换同一模式）。"""
     try:
         from ..utils.helpers import purge_cache_prefix

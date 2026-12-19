@@ -5,6 +5,8 @@ RecruitApplication  求职申请（基本信息 + 简历文件 + 处理状态）
 
 截止时间语义：deadline 为空 = 长期有效；超过 deadline 前台不可再提交申请。
 """
+from __future__ import annotations
+
 from datetime import datetime
 
 from app.extensions import db
@@ -40,17 +42,17 @@ class RecruitJob(db.Model):
 
     # ---- 截止状态 ----
 
-    def is_expired(self):
+    def is_expired(self) -> bool:
         """是否已过招聘截止时间（未设截止时间视为长期有效）。"""
         if self.deadline is None:
             return False
         return datetime.now() > self.deadline
 
-    def is_open(self):
+    def is_open(self) -> bool:
         """是否开放申请：启用 + 未删除 + 未截止。"""
         return self.is_enabled and not self.is_deleted and not self.is_expired()
 
-    def applications_count(self):
+    def applications_count(self) -> int:
         return RecruitApplication.query.filter_by(job_id=self.id).count()
 
 
@@ -85,7 +87,7 @@ class RecruitApplication(db.Model):
     job = db.relationship('RecruitJob', backref=db.backref(
         'applications', lazy='dynamic'))
 
-    def status_label(self):
+    def status_label(self) -> str:
         return self.STATUS_LABELS.get(self.status, self.status)
 
 

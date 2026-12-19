@@ -1,10 +1,14 @@
 """数据组件：与栏目/文章/碎片等真实内容绑定的动态组件。"""
+from __future__ import annotations
+
+from typing import Any, ClassVar
+
 from ...constants import Builder as _B
 from ...utils.helpers import safe_int
 from ..registry import Widget, register_widget
 
 
-def _column_by_id(column_id):
+def _column_by_id(column_id: Any) -> Any:
     if not column_id:
         return None
     try:
@@ -17,7 +21,7 @@ def _column_by_id(column_id):
         return None
 
 
-def _resolve_column(node, page_ctx):
+def _resolve_column(node: dict[str, Any], page_ctx: dict[str, Any]) -> Any:
     """确定文章列表绑定的栏目。"""
     bind = (node.get('props') or {}).get('bind', _B.BIND_AUTO)
     if bind == _B.BIND_AUTO:
@@ -25,7 +29,8 @@ def _resolve_column(node, page_ctx):
     return _column_by_id((node.get('props') or {}).get('column_id'))
 
 
-def _query_articles(node, page_ctx, column):
+def _query_articles(node: dict[str, Any], page_ctx: dict[str, Any],
+                    column: Any) -> list[Any]:
     """按组件 props 取文章（同一次渲染内缓存，防多组件 N+1）。
 
     未解析到栏目时（首页组件、未选择栏目）回退为全站最新文章，
@@ -38,7 +43,7 @@ def _query_articles(node, page_ctx, column):
     cache = page_ctx.setdefault('_qcache', {})
 
     if column is None:
-        key = ('latest', limit, offset)
+        key: tuple[Any, ...] = ('latest', limit, offset)
         if key in cache:
             return cache[key]
         from ...models.article import Article
@@ -114,7 +119,8 @@ class ArticleList(Widget):
          'type': 'toggle'},
     ]
 
-    def context(self, node, page_ctx):
+    def context(self, node: dict[str, Any],
+                page_ctx: dict[str, Any]) -> dict[str, Any]:
         props = node.get('props') or {}
         column = _resolve_column(node, page_ctx)
 
@@ -179,8 +185,8 @@ class Breadcrumb(Widget):
     label = '面包屑导航'
     icon = 'fa-angle-double-right'
     description = '首页 / 栏目 / 文章 路径'
-    default_props = {}
-    prop_schema = []
+    default_props: ClassVar[dict[str, Any]] = {}
+    prop_schema: ClassVar[list[dict[str, Any]]] = []
 
 
 class FragmentBlock(Widget):
@@ -195,7 +201,8 @@ class FragmentBlock(Widget):
          'help': '内容在「内容 → 碎片管理」中维护'},
     ]
 
-    def context(self, node, page_ctx):
+    def context(self, node: dict[str, Any],
+                page_ctx: dict[str, Any]) -> dict[str, Any]:
         from ...models.fragment import Fragment
         from ...sites import current_site_id
         slug = self.prop(node, 'slug', '')
@@ -256,7 +263,7 @@ class CtaBanner(Widget):
     label = '行动号召条幅'
     icon = 'fa-bullhorn'
     description = '全宽背景条幅 + 标题 + 按钮'
-    allowed_children = ()
+    allowed_children: ClassVar[tuple[str, ...]] = ()
     default_props = {
         'title': '准备好开始了吗？', 'subtitle': '立即联系我们获取专属方案',
         'button_text': '立即咨询', 'button_url': '#',
@@ -278,8 +285,8 @@ class FriendLinks(Widget):
     label = '友情链接'
     icon = 'fa-link'
     description = '友情链接插件数据（插件禁用时自动隐藏）'
-    default_props = {}
-    prop_schema = []
+    default_props: ClassVar[dict[str, Any]] = {}
+    prop_schema: ClassVar[list[dict[str, Any]]] = []
 
 
 class StatNumbers(Widget):

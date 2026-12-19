@@ -1,9 +1,12 @@
 """前台视图 · home（v3.3.6 自 app/frontend/views.py 拆出）。"""
+from __future__ import annotations
+
 import hmac
 import os
 import re
 import time
 from datetime import datetime
+from typing import Any
 from functools import wraps
 from urllib.parse import urlencode
 
@@ -30,7 +33,7 @@ from .. import frontend_bp
 
 from .helpers import *
 
-def _home_section_data():
+def _home_section_data() -> dict[str, tuple[Column | None, list[Article]]]:
     """v3.1.3 M9（GitCode issue #3）：首页各栏目区块批量拉取，替代逐栏目子查询。
 
     原实现 9 个 slug 各发 1~3 条 SQL（栏目 + 子栏目 + 文章），单页首页约 20+ 条；
@@ -46,7 +49,7 @@ def _home_section_data():
         Column.is_deleted == False,
     ).all()
     parent_ids = [c.id for c in cols]
-    child_ids_by_parent = {}
+    child_ids_by_parent: dict[int, list[int]] = {}
     if parent_ids:
         for ch in Column.query.filter(
             Column.parent_id.in_(parent_ids),
@@ -59,7 +62,7 @@ def _home_section_data():
     all_ids = set(parent_ids)
     for ids in child_ids_by_parent.values():
         all_ids.update(ids)
-    articles_by_col = {}
+    articles_by_col: dict[int, list[Article]] = {}
     if all_ids:
         for a in Article.query.filter(
             Article.column_id.in_(all_ids),
@@ -69,7 +72,7 @@ def _home_section_data():
         ).order_by(Article.sort_order.desc(), Article.published_at.desc()).all():
             articles_by_col.setdefault(a.column_id, []).append(a)
 
-    result = {}
+    result: dict[str, tuple[Column | None, list[Article]]] = {}
     col_by_slug = {c.slug: c for c in cols}
     for slug, limit in _HOME_SECTION_LIMITS.items():
         col = col_by_slug.get(slug)
@@ -86,7 +89,7 @@ def _home_section_data():
     return result
 
 
-def _builder_published(scope, column_id=None):
+def _builder_published(scope: str, column_id: int | None = None) -> Any:
     """v3.0.0：取已发布构建布局（无则 None），集中一处便于视图双轨分支。"""
     try:
         from ...builder.service import get_published_layout
@@ -96,7 +99,7 @@ def _builder_published(scope, column_id=None):
         return None
 
 
-def _render_builder(layout, page_ctx):
+def _render_builder(layout: Any, page_ctx: dict[str, Any]) -> str:
     """v3.0.0：渲染构建器页面（继承当前主题 base.html）。"""
     from ...builder.renderer import render_builder_page
     return render_builder_page(layout, page_ctx)
@@ -104,7 +107,7 @@ def _render_builder(layout, page_ctx):
 
 @frontend_bp.route('/')
 @_try_cache('index', 'cache_ttl_index', 600)
-def index():
+def index() -> str:
     nav = _build_nav()
 
     # v3.0.0：首页存在已发布构建布局时走构建器，否则保持手写模板（双轨兜底）
@@ -125,11 +128,11 @@ def index():
     list_columns = Column.query.filter_by(
         type='list', is_enabled=True, is_deleted=False, site_id=current_site_id()
     ).all()
-    latest_articles = []
+    latest_articles: list[tuple[Column, Article]] = []
     latest_cols = list_columns[:3]
     if latest_cols:
         lc_ids = [c.id for c in latest_cols]
-        by_col = {}
+        by_col: dict[int, list[Article]] = {}
         for a in Article.query.filter(
             Article.column_id.in_(lc_ids),
             Article.site_id == current_site_id(),

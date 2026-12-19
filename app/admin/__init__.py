@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from flask import Blueprint, abort, g, request, session
 
 # 后台主蓝本（需要登录鉴权）
@@ -25,7 +27,7 @@ _PLATFORM_ENDPOINTS = frozenset({
 })
 
 
-def _is_platform_endpoint(endpoint):
+def _is_platform_endpoint(endpoint: str | None) -> bool:
     if not endpoint:
         return False
     if endpoint in _PLATFORM_ENDPOINTS:
@@ -34,7 +36,7 @@ def _is_platform_endpoint(endpoint):
 
 
 @admin_bp.before_request
-def _enforce_admin_site_access():
+def _enforce_admin_site_access() -> None:
     """v3.2.1：后台统一站点授权守卫。
 
     `select_site()` 已解析出当前站点，这里对所有后台路由（含插件后台路由）

@@ -1,10 +1,14 @@
 """模块1：多用户RBAC权限管理 —— 后台账号、角色、栏目专属权限管理。"""
+from __future__ import annotations
+
 from datetime import datetime
+from typing import Any
 
 from flask import (
-    render_template, redirect, url_for, request, flash, abort, jsonify
+    render_template, redirect, url_for, request, flash, abort, jsonify,
 )
 from flask_babel import gettext as _gettext
+from werkzeug.wrappers import Response
 from flask_login import current_user
 
 from ...extensions import db
@@ -33,9 +37,11 @@ from .. import admin_bp
 # 工具函数
 # ============================================================
 
-def _build_tree_with_depth(columns, parent_id=None, depth=0):
+def _build_tree_with_depth(
+    columns: list[Column], parent_id: int | None = None, depth: int = 0
+) -> list[Column]:
     """构建带层级的栏目列表。"""
-    result = []
+    result: list[Column] = []
     for col in columns:
         if col.parent_id == parent_id:
             col._depth = depth
@@ -44,17 +50,17 @@ def _build_tree_with_depth(columns, parent_id=None, depth=0):
     return result
 
 
-def _get_roles_for_form():
+def _get_roles_for_form() -> list[Role]:
     return Role.query.filter_by(is_deleted=False).order_by(Role.id.asc()).all()
 
 
-def _get_all_columns_tree():
+def _get_all_columns_tree() -> list[Column]:
     cols = Column.query.filter_by(
         is_deleted=False, site_id=current_site_id()).all()
     return _build_tree_with_depth(cols)
 
 
-def _get_sites_for_form():
+def _get_sites_for_form() -> list[Site]:
     """站点专属权限可选站点（v3.2.3：平台管理员全部，站点管理员仅授权站点）。"""
     if is_platform_admin():
         return Site.active_sites()
@@ -62,7 +68,7 @@ def _get_sites_for_form():
     return accessible_sites(current_user)
 
 
-def _require_platform_admin():
+def _require_platform_admin() -> None:
     """角色/权限配置属于平台级功能，站点管理员不可访问。"""
     if not is_platform_admin():
         abort(403)
@@ -74,7 +80,7 @@ def _require_platform_admin():
 
 @admin_bp.route('/users')
 @permission_required('system:user_manage')
-def user_index():
+def user_index() -> str:
     page = max(int(request.args.get('page', 1)), 1)
     keyword = (request.args.get('keyword') or '').strip()
     role_filter = request.args.get('role', '')
@@ -121,11 +127,11 @@ def user_index():
     if user_ids:
         links = UserRole.query.filter(UserRole.user_id.in_(user_ids)).all()
         site_ids = {l.site_id for l in links if l.site_id is not None}
-        site_names = {}
+        site_names: dict[int, str] = {}
         if site_ids:
             site_names = {s.id: s.name for s in Site.query.filter(
                 Site.id.in_(site_ids)).all()}
-        user_roles = {}
+        user_roles: dict[int, list[tuple[Any, str | None]]] = {}
         for l in links:
             user_roles.setdefault(l.user_id, []).append(
                 (l.role, site_names.get(l.site_id)))
@@ -146,7 +152,7 @@ def user_index():
 
 @admin_bp.route('/users/create', methods=['GET', 'POST'])
 @permission_required('system:user_manage')
-def user_create():
+def user_create() -> Response | str:
     if request.method == 'POST':
         user, messages = create_user(form_data=request.form)
         for category, msg in messages:
@@ -166,7 +172,7 @@ def user_create():
 
 @admin_bp.route('/users/<int:uid>/edit', methods=['GET', 'POST'])
 @permission_required('system:user_manage')
-def user_edit(uid):
+def user_edit(uid: int) -> Response | str:
     user = User.query.filter_by(id=uid, is_deleted=False).first()
     if user is None:
         abort(404)
@@ -221,7 +227,7 @@ def user_edit(uid):
 
 @admin_bp.route('/users/<int:uid>/toggle', methods=['POST'])
 @permission_required('system:user_manage')
-def user_toggle(uid):
+def user_toggle(uid: int) -> Response:
     user = User.query.filter_by(id=uid, is_deleted=False).first() or abort(404)
     if not user_in_scope(user):
         abort(403)
@@ -239,7 +245,7 @@ def user_toggle(uid):
 
 @admin_bp.route('/users/<int:uid>/delete', methods=['POST'])
 @permission_required('system:user_manage')
-def user_delete(uid):
+def user_delete(uid: int) -> Response:
     user = User.query.filter_by(id=uid, is_deleted=False).first() or abort(404)
     if not user_in_scope(user):
         abort(403)
@@ -259,7 +265,7 @@ def user_delete(uid):
 
 @admin_bp.route('/users/<int:uid>/reset-password', methods=['POST'])
 @permission_required('system:user_manage')
-def user_reset_password(uid):
+def user_reset_password(uid: int) -> Response:
     """超级管理员/站点管理员重置指定账号密码。"""
     user = User.query.filter_by(id=uid, is_deleted=False).first() or abort(404)
     if not user_in_scope(user):
@@ -287,12 +293,12 @@ def user_reset_password(uid):
 
 @admin_bp.route('/roles')
 @permission_required('system:user_manage')
-def role_index():
+def role_index() -> str:
     _require_platform_admin()
     roles = Role.query.filter_by(is_deleted=False).order_by(Role.id.asc()).all()
     perms = Permission.query.order_by(Permission.group.asc(), Permission.code.asc()).all()
     # 按 group 分组展示
-    groups = {}
+    groups: dict[str, list[Permission]] = {}
     for p in perms:
         groups.setdefault(p.group, []).append(p)
     return render_template('admin/users/roles.html', roles=roles,
@@ -301,7 +307,7 @@ def role_index():
 
 @admin_bp.route('/roles/<int:rid>/permissions', methods=['POST'])
 @permission_required('system:user_manage')
-def role_save_permissions(rid):
+def role_save_permissions(rid: int) -> Response:
     _require_platform_admin()
     role = Role.query.filter_by(id=rid, is_deleted=False).first() or abort(404)
     if role.code == ROLE_SUPER_ADMIN:
@@ -322,7 +328,7 @@ def role_save_permissions(rid):
 
 @admin_bp.route('/roles/create', methods=['GET', 'POST'])
 @permission_required('system:user_manage')
-def role_create():
+def role_create() -> Response | str:
     _require_platform_admin()
     if request.method == 'POST':
         code = (request.form.get('code') or '').strip().lower()
@@ -350,7 +356,7 @@ def role_create():
 
 @admin_bp.route('/roles/<int:rid>/edit', methods=['GET', 'POST'])
 @permission_required('system:user_manage')
-def role_edit(rid):
+def role_edit(rid: int) -> Response | str:
     _require_platform_admin()
     role = Role.query.filter_by(id=rid, is_deleted=False).first() or abort(404)
     if request.method == 'POST':
@@ -389,7 +395,7 @@ def role_edit(rid):
 
 @admin_bp.route('/roles/<int:rid>/delete', methods=['POST'])
 @permission_required('system:user_manage')
-def role_delete(rid):
+def role_delete(rid: int) -> Response:
     _require_platform_admin()
     role = Role.query.filter_by(id=rid, is_deleted=False).first() or abort(404)
     if role.is_system:

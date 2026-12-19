@@ -1,11 +1,15 @@
 """站点管理 · clone（v3.3.6 自 app/admin/system/sites.py 拆出）。"""
+from __future__ import annotations
+
 import os
 import re
 from datetime import datetime
+from typing import Any, cast
 
 from flask import (render_template, redirect, url_for, request, flash, session,
                    current_app, abort, jsonify, send_file)
 from flask_babel import gettext as _gettext
+from werkzeug.wrappers import Response
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from sqlalchemy import inspect, text
 from sqlalchemy.exc import SQLAlchemyError
@@ -34,7 +38,7 @@ CLONE_ASYNC_COLUMNS = 500
 
 @admin_bp.route('/sites/<int:sid>/clone', methods=['GET', 'POST'])
 @permission_required('site:manage')
-def site_clone(sid):
+def site_clone(sid: int) -> Response | str:
     from ....services.site_clone import (
         CloneError, clone_site, estimate_clone_size, run_clone_job,
     )
@@ -70,7 +74,7 @@ def site_clone(sid):
         job = create_job(JOB_CLONE, payload={
             'source_site_id': source.id, 'target': data, 'options': options,
         }, created_by=_current_user_id())
-        start_background(current_app._get_current_object(), run_clone_job,
+        start_background(cast(Any, current_app)._get_current_object(), run_clone_job,
                          job.id, source.id, data, options)
         flash(_gettext('站点内容较多，已在后台克隆，可在本页查看进度'), 'info')
         return render_template(
@@ -98,7 +102,7 @@ def site_clone(sid):
 
 @admin_bp.route('/sites/clone/jobs/<int:job_id>')
 @permission_required('site:manage')
-def site_clone_job(job_id):
+def site_clone_job(job_id: int) -> Response:
     from ....models.site_job import SiteJob
     from ....services.site_jobs import job_to_dict
 

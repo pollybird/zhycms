@@ -3,6 +3,10 @@
 覆盖：文章/栏目/碎片三处保存链路的双写契约、编辑页模式判定、
 「编辑设置」页读写与非法值回退、版本回滚强制 html。
 """
+from __future__ import annotations
+
+from typing import Any
+
 import pytest
 
 from tests.factories import make_column, make_article
@@ -11,7 +15,9 @@ from tests.factories import make_column, make_article
 @pytest.mark.usefixtures('admin_client')
 class TestArticleMarkdown:
 
-    def _create(self, admin_client, cid, **data):
+    def _create(
+        self, admin_client: Any, cid: int, **data: Any,
+    ) -> Any:
         base = {'title': 'Markdown 文章', 'status': 'draft',
                 'content': '', 'summary': ''}
         base.update(data)

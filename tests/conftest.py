@@ -11,6 +11,8 @@
   admin_client → 超管登录的客户端（session 注入，绕验证码）
   app          → Flask 应用实例
 """
+from __future__ import annotations
+
 import sys
 try:
     import sqlite3
@@ -25,10 +27,14 @@ import re
 import tempfile
 from pathlib import Path
 
+from typing import Any, Iterator
+
 import pytest
+from flask import Flask
+from flask.testing import FlaskClient
 
 
-def pytest_addoption(parser):
+def pytest_addoption(parser: Any) -> None:
     """v3.1.7：覆盖率门禁专用开关。
 
     spacy_pkuseg 为 Cython 编译扩展，在部分 Python 版本/平台上与 coverage
@@ -48,12 +54,12 @@ class _PurePythonSegmenter:
     索引与查询走同一分词器，因此检索结果仍然一致。
     """
 
-    def cut(self, text):
+    def cut(self, text: str | None) -> list[str]:
         return re.findall(r'[A-Za-z0-9_]+|[\u4e00-\u9fff]', text or '')
 
 
 @pytest.fixture(scope='session', autouse=True)
-def _disable_cython_tokenizer(pytestconfig):
+def _disable_cython_tokenizer(pytestconfig: Any) -> None:
     """--no-cython 时把分词器替换为纯 Python 实现（session 级生效）。"""
     if not pytestconfig.getoption('--no-cython'):
         return
@@ -84,7 +90,7 @@ TEST_CSRF_TOKEN = 'test-csrf-token'
 TEST_API_TOKEN = 'test-api-token'
 
 
-def make_client(app):
+def make_client(app: Flask) -> FlaskClient:
     """构造带自动注入的测试客户端（供 fixture 与需要裸客户端的测试复用）。
 
     自动注入：
@@ -99,7 +105,7 @@ def make_client(app):
         sess['_csrf_token'] = TEST_CSRF_TOKEN
     orig_open = c.open
 
-    def open_with_auto(*args, **kwargs):
+    def open_with_auto(*args: Any, **kwargs: Any) -> Any:
         method = kwargs.get('method')
         if method is None and len(args) >= 2:
             method = args[1]
@@ -107,7 +113,7 @@ def make_client(app):
             'POST', 'PUT', 'PATCH', 'DELETE')
         headers = kwargs.get('headers')
         if headers is None:
-            items = []
+            items: list[tuple[Any, ...]] = []
         elif isinstance(headers, dict):
             items = list(headers.items())
         else:
@@ -125,7 +131,7 @@ def make_client(app):
 
 
 @pytest.fixture
-def client(app):
+def client(app: Flask) -> FlaskClient:
     """未登录测试客户端（自动携带 CSRF Token 与 API Token）。"""
     # 每用例重置 api_token，避免前序用例（如门控测试）残留空值/私值
     from app.extensions import db
@@ -137,7 +143,7 @@ def client(app):
 
 
 @pytest.fixture(scope='session')
-def app():
+def app() -> Iterator[Flask]:
     """创建测试应用（session 级单例）。"""
     from app import create_app
     from app.extensions import db
@@ -181,7 +187,7 @@ def app():
 
 
 @pytest.fixture
-def admin_client(app, client):
+def admin_client(app: Flask, client: FlaskClient) -> FlaskClient:
     """超管登录的客户端（绕验证码，直接 session 注入）。"""
     from app.extensions import db
     from app.models.user import User
@@ -198,7 +204,7 @@ def admin_client(app, client):
 
 
 @pytest.fixture(autouse=True)
-def _reset_db(app):
+def _reset_db(app: Flask) -> Iterator[None]:
     """每用例后回滚未提交的事务，保持 DB 干净。"""
     yield
     from app.extensions import db
@@ -207,7 +213,7 @@ def _reset_db(app):
 
 
 @pytest.fixture
-def db_session(app):
+def db_session(app: Flask) -> Iterator[Any]:
     """每用例独立事务回滚（快速隔离，不互相污染）。"""
     from app.extensions import db
     with app.app_context():
@@ -216,7 +222,9 @@ def db_session(app):
 
 
 @pytest.fixture
-def setup_harness(app, monkeypatch, tmp_path):
+def setup_harness(
+    app: Flask, monkeypatch: Any, tmp_path: Path,
+) -> dict[str, Any]:
     """v3.3.5 初始化向导测试脚手架：隔离状态文件并替换外部副作用。
 
     返回 ``{'saved': {...}, 'module': app.admin.setup}``；
@@ -224,7 +232,7 @@ def setup_harness(app, monkeypatch, tmp_path):
     """
     import app.admin.setup as setup_mod
 
-    saved = {}
+    saved: dict[str, Any] = {}
     monkeypatch.setattr(setup_mod, '_INSTANCE_DIR', str(tmp_path))
     monkeypatch.setattr(setup_mod, '_STATE_PATH', str(tmp_path / '.setup_state.json'))
     monkeypatch.setattr(setup_mod, '_INSTALLED_MARKER', str(tmp_path / '.installed'))

@@ -4,12 +4,14 @@ generate 前先清理本插件全部数据（按外键依赖顺序），保证�
 （替代核心 _clean_demo_data 原有的表单清理）。制造业/服务业各生成
 一条「在线留言」示例表单（与核心版演示数据一致）。
 """
+from __future__ import annotations
+
 from app.extensions import db
 
 from .models import Form, FormField, FormSubmission, FormSubmissionValue
 
 
-def generate(industry):
+def generate(industry: str) -> None:
     # 幂等：按外键依赖顺序清理本插件全部数据
     FormSubmissionValue.query.delete()
     FormSubmission.query.delete()

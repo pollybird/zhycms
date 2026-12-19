@@ -8,8 +8,12 @@
 模板解析链：themes/<当前主题>/product_detail.html（企业可覆盖）
            → plugins/product/templates/product/product_detail.html（插件兜底）。
 """
+from __future__ import annotations
+
+from collections.abc import Callable
 import os
 from functools import wraps
+from typing import Any
 
 from flask import Blueprint, render_template, abort
 from flask import current_app
@@ -33,21 +37,23 @@ product_frontend = Blueprint('product_frontend', __name__,
 # 守卫 / 缓存 / 模板解析
 # ============================================================
 
-def _gate(view):
+def _gate(view: Callable[..., Any]) -> Callable[..., Any]:
     """插件启用守卫：未启用 → 404（不暴露存在性）。"""
     @wraps(view)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
         if not plugin_enabled('product'):
             abort(404)
         return view(*args, **kwargs)
     return wrapper
 
 
-def _try_cache(key, ttl_setting_key, default_ttl=900):
+def _try_cache(
+    key: str, ttl_setting_key: str, default_ttl: int = 900,
+) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """页面缓存（与前台 views._try_cache 同款简易实现）。"""
-    def decorator(view_func):
+    def decorator(view_func: Callable[..., Any]) -> Callable[..., Any]:
         @wraps(view_func)
-        def wrapper(*args, **kwargs):
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
             if Setting.get('cache_enable') != 'on':
                 return view_func(*args, **kwargs)
             try:
@@ -82,7 +88,7 @@ def _try_cache(key, ttl_setting_key, default_ttl=900):
     return decorator
 
 
-def _resolve_detail_template():
+def _resolve_detail_template() -> str:
     """主题有 product_detail.html 覆盖则用主题版，否则用插件自带版。"""
     theme = get_active_theme()
     if os.path.isfile(os.path.join(THEMES_DIR, theme, 'product_detail.html')):
@@ -90,7 +96,7 @@ def _resolve_detail_template():
     return 'product/product_detail.html'
 
 
-def _seo_for(product, column):
+def _seo_for(product: Product, column: Column) -> dict[str, Any]:
     """SEO 信息（v2.5.0：按当前 locale 取翻译，无翻译回退主表字段）。"""
     from app.utils.i18n_content import t_field
     return {
@@ -101,7 +107,7 @@ def _seo_for(product, column):
     }
 
 
-def _render_product_detail(column, product):
+def _render_product_detail(column: Column, product: Product) -> str:
     """渲染产品详情（导航/上下篇/SEO）。"""
     from app.frontend.views import _build_nav, _inject_default_alt
     from app.utils.i18n_content import t_field
@@ -111,9 +117,9 @@ def _render_product_detail(column, product):
         Product.is_deleted == False,  # noqa: E712
         Product.is_enabled == True,  # noqa: E712
     )
-    prev_p = base_q.filter(Product.id < product.id) \
+    prev_p: Product | None = base_q.filter(Product.id < product.id) \
         .order_by(Product.id.desc()).first()
-    next_p = base_q.filter(Product.id > product.id) \
+    next_p: Product | None = base_q.filter(Product.id > product.id) \
         .order_by(Product.id.asc()).first()
 
     data = product_brief(product, column)
@@ -140,10 +146,10 @@ def _render_product_detail(column, product):
 @product_frontend.route('/column/<slug>/product/<int:pid>')
 @_gate
 @_try_cache('product', 'cache_ttl_article', 900)
-def product_detail_by_column(slug, pid):
-    col = Column.query.filter_by(
+def product_detail_by_column(slug: str, pid: int) -> str:
+    col: Column = Column.query.filter_by(
         slug=slug, is_deleted=False, site_id=current_site_id()).first_or_404()
-    product = Product.query.filter_by(
+    product: Product = Product.query.filter_by(
         id=pid, site_id=current_site_id()).first_or_404()
     if product.column_id != col.id or product.is_deleted or not product.is_enabled:
         abort(404)
@@ -155,15 +161,15 @@ def product_detail_by_column(slug, pid):
 @product_frontend.route('/product-<int:pid>.html')
 @_gate
 @_try_cache('product', 'cache_ttl_article', 900)
-def product_detail_rewrite(pid):
+def product_detail_rewrite(pid: int) -> str:
     """伪静态 /product-12.html（与 /article-{id}.html 同级静态前缀）。"""
     if Setting.get('seo_rewrite_enable') != 'on':
         abort(404)
-    product = Product.query.filter_by(
+    product: Product = Product.query.filter_by(
         id=pid, site_id=current_site_id()).first_or_404()
     if product.is_deleted or not product.is_enabled:
         abort(404)
-    col = Column.query.filter_by(
+    col: Column | None = Column.query.filter_by(
         id=product.column_id, site_id=current_site_id()).first()
     if col is None or col.is_deleted or not col.is_enabled:
         abort(404)

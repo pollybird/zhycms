@@ -15,12 +15,17 @@
 
 守卫：未启用插件时所有路由 404。
 """
-import os
+from __future__ import annotations
+
+from collections.abc import Callable
 from functools import wraps
+import os
+from typing import Any
 
 from flask import (
     Blueprint, render_template, request, abort,
 )
+from werkzeug.wrappers import Response
 
 from app.extensions import db
 from app.plugin_system import plugin_enabled
@@ -39,7 +44,7 @@ _BUILTIN_TEMPLATES = {
 }
 
 
-def _resolve_template(name):
+def _resolve_template(name: str) -> str:
     """主题目录存在专属模板时用主题模板，否则回退插件内置模板。"""
     theme = get_active_theme()
     theme_path = os.path.join(THEMES_DIR, theme, f'{name}.html')
@@ -48,28 +53,28 @@ def _resolve_template(name):
     return _BUILTIN_TEMPLATES[name]
 
 
-def _gate(view):
+def _gate(view: Callable[..., Any]) -> Callable[..., Any]:
     @wraps(view)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
         if not plugin_enabled('tutorial'):
             abort(404)
         return view(*args, **kwargs)
     return wrapper
 
 
-def _build_nav():
+def _build_nav() -> Any:
     from app.frontend.views import _build_nav as _nav
     return _nav()
 
 
-def _seo(**kwargs):
+def _seo(**kwargs: Any) -> Any:
     from app.frontend.views import _seo as _s
     return _s(**kwargs)
 
 
 @tutorial_frontend.route('/tutorials')
 @_gate
-def tutorial_list():
+def tutorial_list() -> Response | str:
     """教程列表：支持 category / keyword / difficulty 筛选，分页。"""
     page = max(int(request.args.get('page', 1)), 1)
     per_page = int(request.args.get('per_page', 12))
@@ -80,7 +85,7 @@ def tutorial_list():
     query = Tutorial.query.filter_by(
         is_deleted=False, is_enabled=True, site_id=current_site_id())
 
-    category = None
+    category: TutorialCategory | None = None
     if category_slug:
         category = TutorialCategory.query.filter_by(
             slug=category_slug, is_deleted=False, is_enabled=True,
@@ -97,7 +102,7 @@ def tutorial_list():
         Tutorial.sort_order.desc(), Tutorial.created_at.desc()
     ).paginate(page=page, per_page=per_page, error_out=False)
 
-    categories = TutorialCategory.query.filter_by(
+    categories: list[TutorialCategory] = TutorialCategory.query.filter_by(
         is_deleted=False, is_enabled=True, site_id=current_site_id()
     ).order_by(TutorialCategory.sort_order.desc()).all()
 
@@ -116,9 +121,9 @@ def tutorial_list():
 
 @tutorial_frontend.route('/tutorials/category/<slug>')
 @_gate
-def tutorial_category(slug):
+def tutorial_category(slug: str) -> Response | str:
     """分类下教程列表（复用 list 模板）。"""
-    category = TutorialCategory.query.filter_by(
+    category: TutorialCategory = TutorialCategory.query.filter_by(
         slug=slug, is_deleted=False, is_enabled=True,
         site_id=current_site_id()).first_or_404()
 
@@ -130,7 +135,7 @@ def tutorial_category(slug):
         Tutorial.sort_order.desc(), Tutorial.created_at.desc()
     ).paginate(page=page, per_page=12, error_out=False)
 
-    categories = TutorialCategory.query.filter_by(
+    categories: list[TutorialCategory] = TutorialCategory.query.filter_by(
         is_deleted=False, is_enabled=True, site_id=current_site_id()
     ).order_by(TutorialCategory.sort_order.desc()).all()
 
@@ -149,9 +154,9 @@ def tutorial_category(slug):
 
 @tutorial_frontend.route('/tutorials/<slug>')
 @_gate
-def tutorial_detail(slug):
+def tutorial_detail(slug: str) -> Response | str:
     """教程详情：浏览量 +1，相邻教程导航。"""
-    tutorial = Tutorial.query.filter_by(
+    tutorial: Tutorial = Tutorial.query.filter_by(
         slug=slug, is_deleted=False, is_enabled=True,
         site_id=current_site_id()).first_or_404()
 
@@ -160,14 +165,14 @@ def tutorial_detail(slug):
     db.session.commit()
 
     # 相邻教程（同分类）
-    prev = Tutorial.query.filter(
+    prev: Tutorial | None = Tutorial.query.filter(
         Tutorial.category_id == tutorial.category_id,
         Tutorial.id < tutorial.id,
         Tutorial.is_deleted == False,
         Tutorial.is_enabled == True,
     ).order_by(Tutorial.id.desc()).first()
 
-    next_t = Tutorial.query.filter(
+    next_t: Tutorial | None = Tutorial.query.filter(
         Tutorial.category_id == tutorial.category_id,
         Tutorial.id > tutorial.id,
         Tutorial.is_deleted == False,
@@ -175,7 +180,7 @@ def tutorial_detail(slug):
     ).order_by(Tutorial.id.asc()).first()
 
     # 相关推荐（同分类，排除自身，取 4 条）
-    related = Tutorial.query.filter(
+    related: list[Tutorial] = Tutorial.query.filter(
         Tutorial.category_id == tutorial.category_id,
         Tutorial.id != tutorial.id,
         Tutorial.is_deleted == False,

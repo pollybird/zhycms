@@ -3,6 +3,8 @@
 教育行业（education）生成示例分类与教程；其它行业暂不生成（避免污染
 制造业/服务业演示数据）。生成前清理本插件全部数据，保证幂等。
 """
+from __future__ import annotations
+
 from datetime import datetime, timedelta
 
 from app.extensions import db
@@ -10,7 +12,7 @@ from app.extensions import db
 from .models import TutorialCategory, Tutorial
 
 
-def generate(industry):
+def generate(industry: str) -> None:
     from app.sites import current_site_id
     sid = current_site_id()
     # 幂等：只清理当前站点的本插件数据（不能影响其他站点）

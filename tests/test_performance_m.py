@@ -7,7 +7,10 @@ M10 用户名唯一性竞态（IntegrityError → 业务错误而非 500）
 
 计数口径：仅统计 SELECT ... FROM <主表>（排除 i18n 翻译表惰性加载与 INSERT/UPDATE）。
 """
+from __future__ import annotations
+
 import re
+from typing import Any
 from unittest.mock import patch
 
 import pytest
@@ -26,12 +29,14 @@ pytestmark = pytest.mark.performance
 class _QueryCounter:
     """SQL 计数器：仅统计 SELECT 且 FROM 子句命中给定正则的语句。"""
 
-    def __init__(self, engine, pattern):
+    def __init__(self, engine: Any, pattern: str) -> None:
         self.state = {'n': 0}
         self._re = re.compile(pattern, re.IGNORECASE)
 
-        def _before_cursor_execute(conn, cursor, statement, parameters,
-                                   context, executemany):
+        def _before_cursor_execute(
+            conn: Any, cursor: Any, statement: str, parameters: Any,
+            context: Any, executemany: bool,
+        ) -> None:
             s = statement.lstrip().lower()
             if s.startswith('select') and self._re.search(s):
                 self.state['n'] += 1
@@ -39,14 +44,14 @@ class _QueryCounter:
         self._fn = _before_cursor_execute
         event.listen(engine, 'before_cursor_execute', self._fn)
 
-    def remove(self, engine):
+    def remove(self, engine: Any) -> None:
         try:
             event.remove(engine, 'before_cursor_execute', self._fn)
         except Exception:
             pass
 
 
-def _seed_setting(app, key, value):
+def _seed_setting(app: Any, key: str, value: Any) -> None:
     """落库一个测试专用 Setting 并提交（计数基线自洽）。"""
     with app.app_context():
         Setting.set(key, value)

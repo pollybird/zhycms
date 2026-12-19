@@ -12,8 +12,11 @@
 - 逐级 -1 降级
 - 版本图：单 head、0001→0008 线性链
 """
+from __future__ import annotations
+
 import importlib.util
 import os
+from typing import Any
 
 import pytest
 import sqlalchemy as sa
@@ -37,14 +40,14 @@ I18N_TABLES = {
 }
 
 
-def _cfg(db_path):
+def _cfg(db_path: Any) -> Config:
     cfg = Config()
     cfg.set_main_option('script_location', MIGRATIONS_DIR)
     cfg.set_main_option('sqlalchemy.url', f'sqlite:///{db_path}')
     return cfg
 
 
-def _metadata_create_all(db_path):
+def _metadata_create_all(db_path: Any) -> Any:
     """生产契约的第一步：db.create_all() 等价操作（独立引擎）。"""
     from app.extensions import db
     from app import models  # noqa: F401  确保核心+插件模型全部进入 metadata
@@ -53,17 +56,17 @@ def _metadata_create_all(db_path):
     return engine
 
 
-def _inspector(db_path):
+def _inspector(db_path: Any) -> Any:
     return inspect(create_engine(f'sqlite:///{db_path}'))
 
 
-def _current_version(db_path):
+def _current_version(db_path: Any) -> str | None:
     with create_engine(f'sqlite:///{db_path}').connect() as conn:
         row = conn.execute(text('SELECT version_num FROM alembic_version')).fetchone()
     return row[0] if row else None
 
 
-def _bootstrap_like_production(db_path):
+def _bootstrap_like_production(db_path: Any) -> Config:
     """等价 create_app 的 _alembic_bootstrap（旧库分支）。"""
     engine = _metadata_create_all(db_path)
     engine.dispose()
@@ -169,7 +172,7 @@ class TestRevisionGraph:
                 else (rev.down_revision == ordered[i - 1].revision)
 
 
-def _load_migration(filename):
+def _load_migration(filename: str) -> Any:
     path = os.path.join(MIGRATIONS_DIR, 'versions', filename)
     spec = importlib.util.spec_from_file_location(f'mig_{filename[:-3]}', path)
     module = importlib.util.module_from_spec(spec)
@@ -177,10 +180,10 @@ def _load_migration(filename):
     return module
 
 
-def _settings_migration_files():
+def _settings_migration_files() -> list[str]:
     """收集所有声明了 _settings_table() 的迁移（settings.key 为 MySQL 保留字）。"""
     versions = os.path.join(MIGRATIONS_DIR, 'versions')
-    names = []
+    names: list[str] = []
     for name in sorted(os.listdir(versions)):
         if not name.endswith('.py'):
             continue

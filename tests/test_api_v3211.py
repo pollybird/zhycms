@@ -1,6 +1,9 @@
 """v3.2.11 OpenAPI 契约、写端点与 SDK 测试。"""
+from __future__ import annotations
+
 import sys
 from pathlib import Path
+from typing import Any, Iterator
 
 import pytest
 import requests
@@ -19,24 +22,26 @@ COL_SLUG_PREFIX = 'v3211-'
 # 辅助
 # ============================================================
 
-def _set(app, key, value):
+def _set(app: Any, key: str, value: Any) -> None:
     from app.models.setting import Setting
     with app.app_context():
         Setting.set(key, value)
         db.session.commit()
 
 
-def _jwt(app, uid, token_type='access'):
+def _jwt(app: Any, uid: int, token_type: str = 'access') -> str:
     with app.app_context():
         from app.utils.api_jwt import create_token
         return create_token(str(uid), token_type)
 
 
-def _bearer(token):
+def _bearer(token: str) -> dict[str, str]:
     return {'Authorization': f'Bearer {token}'}
 
 
-def _mk_user(app, username, codes=(), is_super=False):
+def _mk_user(
+    app: Any, username: str, codes: Any = (), is_super: bool = False,
+) -> int:
     """创建用户，可选授予权限点（全局角色，不绑定站点）。"""
     from app.models.rbac import Role, RolePermission, Permission, UserRole
     from app.models.user import User
@@ -59,7 +64,9 @@ def _mk_user(app, username, codes=(), is_super=False):
         return user.id
 
 
-def _mk_column(app, slug='v3211-col', name='测试栏目'):
+def _mk_column(
+    app: Any, slug: str = 'v3211-col', name: str = '测试栏目',
+) -> int:
     from app.models.column import Column
     with app.app_context():
         col = Column(name=name, slug=slug, type='list', is_enabled=True,
@@ -69,7 +76,9 @@ def _mk_column(app, slug='v3211-col', name='测试栏目'):
         return col.id
 
 
-def _mk_article(app, column_id, title='测试文章', site_id=0):
+def _mk_article(
+    app: Any, column_id: int, title: str = '测试文章', site_id: int = 0,
+) -> int:
     from app.models.article import Article
     from app.constants import Workflow
     with app.app_context():
@@ -82,7 +91,7 @@ def _mk_article(app, column_id, title='测试文章', site_id=0):
 
 
 @pytest.fixture(autouse=True)
-def _isolate(app):
+def _isolate(app: Any) -> Iterator[None]:
     """每个用例前重置限流与开关，结束后清理 v3211 造的数据。"""
     from app.extensions import limiter
     with app.app_context():
@@ -168,7 +177,7 @@ def _isolate(app):
         db.session.commit()
 
 
-def _admin_id(app):
+def _admin_id(app: Any) -> int:
     from app.models.user import User
     with app.app_context():
         return User.query.filter_by(username='admin').first().id
@@ -406,23 +415,25 @@ def test_metrics_requires_superadmin(app, client):
 # ============================================================
 
 class _FakeResponse:
-    def __init__(self, status_code=200, payload=None, text=''):
+    def __init__(
+        self, status_code: int = 200, payload: Any = None, text: str = '',
+    ) -> None:
         self.status_code = status_code
         self._payload = payload
         self.text = text
 
-    def json(self):
+    def json(self) -> Any:
         if self._payload is None:
             raise ValueError('not json')
         return self._payload
 
 
 class _FakeSession:
-    def __init__(self, responses):
+    def __init__(self, responses: Any) -> None:
         self.responses = list(responses)
-        self.calls = []
+        self.calls: list[tuple[Any, ...]] = []
 
-    def request(self, method, url, **kwargs):
+    def request(self, method: str, url: str, **kwargs: Any) -> Any:
         self.calls.append((method, url, kwargs))
         item = self.responses.pop(0)
         if isinstance(item, Exception):
@@ -430,7 +441,7 @@ class _FakeSession:
         return item
 
 
-def _client(responses):
+def _client(responses: Any) -> tuple[Any, _FakeSession]:
     from zhycms_sdk import Client
     session = _FakeSession(responses)
     return Client('https://example.com', token='old', refresh_token='refresh-token',

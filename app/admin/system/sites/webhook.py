@@ -1,4 +1,6 @@
 """站点管理 · webhook（v3.3.6 自 app/admin/system/sites.py 拆出）。"""
+from __future__ import annotations
+
 import os
 import re
 from datetime import datetime
@@ -6,6 +8,7 @@ from datetime import datetime
 from flask import (render_template, redirect, url_for, request, flash, session,
                    current_app, abort, jsonify, send_file)
 from flask_babel import gettext as _gettext
+from werkzeug.wrappers import Response
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from sqlalchemy import inspect, text
 from sqlalchemy.exc import SQLAlchemyError
@@ -30,12 +33,14 @@ from ....models.webhook import WebhookSubscription, WebhookEvent
 
 from .helpers import *
 
-def _webhook_sub_or_404(sid):
+def _webhook_sub_or_404(sid: int) -> WebhookSubscription:
     return WebhookSubscription.query.filter_by(
         id=sid, site_id=current_site_id()).first_or_404()
 
 
-def _webhook_validate_form():
+def _webhook_validate_form() -> tuple[
+    str | None, str | None, bool | None, str | None
+]:
     """校验订阅表单，返回 (url, events_csv, enabled, error)。"""
     from ....services.webhook import EVENT_TYPES, validate_target_url
     url = (request.form.get('url') or '').strip()
@@ -54,7 +59,7 @@ def _webhook_validate_form():
 
 @admin_bp.route('/sites/webhooks')
 @permission_required('site:manage')
-def site_webhooks():
+def site_webhooks() -> str:
     subs = WebhookSubscription.query.filter_by(
         site_id=current_site_id()).order_by(WebhookSubscription.id.desc()).all()
     last_events = {s.id: s.deliveries.order_by(
@@ -65,7 +70,7 @@ def site_webhooks():
 
 @admin_bp.route('/sites/webhooks/create', methods=['GET', 'POST'])
 @permission_required('site:manage')
-def site_webhook_create():
+def site_webhook_create() -> Response | str:
     from ....services.webhook import EVENT_TYPES
     if request.method == 'POST':
         url, events, enabled, error = _webhook_validate_form()
@@ -93,7 +98,7 @@ def site_webhook_create():
 
 @admin_bp.route('/sites/webhooks/<int:sid>/edit', methods=['GET', 'POST'])
 @permission_required('site:manage')
-def site_webhook_edit(sid):
+def site_webhook_edit(sid: int) -> Response | str:
     from ....services.webhook import EVENT_TYPES
     sub = _webhook_sub_or_404(sid)
     if request.method == 'POST':
@@ -122,7 +127,7 @@ def site_webhook_edit(sid):
 
 @admin_bp.route('/sites/webhooks/<int:sid>/rotate', methods=['POST'])
 @permission_required('site:manage')
-def site_webhook_rotate(sid):
+def site_webhook_rotate(sid: int) -> Response:
     sub = _webhook_sub_or_404(sid)
     secret = WebhookSubscription.generate_secret()
     sub.set_secret(secret)
@@ -137,7 +142,7 @@ def site_webhook_rotate(sid):
 
 @admin_bp.route('/sites/webhooks/<int:sid>/delete', methods=['POST'])
 @permission_required('site:manage')
-def site_webhook_delete(sid):
+def site_webhook_delete(sid: int) -> Response:
     sub = _webhook_sub_or_404(sid)
     url = sub.url
     db.session.delete(sub)
@@ -150,7 +155,7 @@ def site_webhook_delete(sid):
 
 @admin_bp.route('/sites/webhooks/<int:sid>/test', methods=['POST'])
 @permission_required('site:manage')
-def site_webhook_test(sid):
+def site_webhook_test(sid: int) -> Response:
     from ....services.webhook import create_test_event
     sub = _webhook_sub_or_404(sid)
     event = create_test_event(sub)
@@ -162,7 +167,7 @@ def site_webhook_test(sid):
 
 @admin_bp.route('/sites/webhooks/events')
 @permission_required('site:manage')
-def site_webhook_events():
+def site_webhook_events() -> str:
     from ....services.webhook import EVENT_TYPES
     query = WebhookEvent.query.filter_by(site_id=current_site_id())
     status = request.args.get('status') or ''
@@ -188,7 +193,7 @@ def site_webhook_events():
 
 @admin_bp.route('/sites/webhooks/events/<int:eid>/retry', methods=['POST'])
 @permission_required('site:manage')
-def site_webhook_event_retry(eid):
+def site_webhook_event_retry(eid: int) -> Response:
     from ....services.webhook import retry_event
     event = retry_event(eid, site_id=current_site_id())
     if event is None:

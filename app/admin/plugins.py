@@ -14,6 +14,8 @@
   7. slug 与 manifest.slug 一致：若压缩形态 B 导致目录名 ≠ manifest.slug，以 manifest.slug 为准重命名
   8. Python 导入前的结构检查：__init__.py 非空（避免 0 字节空文件立即 import 失败也不报错但管理页加载失败标红）
 """
+from __future__ import annotations
+
 import io
 import json
 import os
@@ -24,9 +26,11 @@ import tempfile
 import zipfile
 from datetime import datetime
 from functools import wraps
+from typing import Any, Callable, IO, cast
 
 from flask import (render_template, redirect, url_for, request, flash,
                    current_app, send_file, abort)
+from werkzeug.wrappers import Response
 from flask_babel import gettext as _gettext
 from flask_login import current_user
 from werkzeug.utils import secure_filename
@@ -49,10 +53,10 @@ _PLUGIN_SLUG_RE = re.compile(r'^[a-zA-Z0-9_-]{2,32}$')
 _PLUGIN_REQUIRED_FILES = ('manifest.json', '__init__.py')
 
 
-def _platform_only(view):
+def _platform_only(view: Callable[..., Any]) -> Callable[..., Any]:
     """v3.2.3：插件安装/启停/卸载属于平台级功能，站点管理员不可操作。"""
     @wraps(view)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
         if not (current_user.is_super
                 or current_user.has_permission('site:manage')):
             abort(403)
@@ -63,7 +67,7 @@ def _platform_only(view):
 @admin_bp.route('/plugins')
 @permission_required('system:settings')
 @_platform_only
-def plugin_index():
+def plugin_index() -> str:
     from ..models.setting import Setting
     return render_template('admin/plugin/index.html',
                            plugins=plugin_system.get_plugin_records(),
@@ -75,7 +79,7 @@ def plugin_index():
 @admin_bp.route('/plugins/upload-toggle', methods=['POST'])
 @permission_required('system:settings')
 @_platform_only
-def plugin_upload_toggle():
+def plugin_upload_toggle() -> Response:
     """v3.1.8（VULN-002）：直传插件包开关（默认关闭）。
 
     关闭时 /plugins/upload 一律拒绝；开启后才允许上传 zip/tar.gz，
@@ -97,7 +101,7 @@ def plugin_upload_toggle():
 @admin_bp.route('/plugins/<slug>/toggle', methods=['POST'])
 @permission_required('system:settings')
 @_platform_only
-def plugin_toggle(slug):
+def plugin_toggle(slug: str) -> Response:
     rec = plugin_system.get_record(slug)
     if rec is None:
         flash(_gettext('插件不存在'), 'danger')
@@ -128,7 +132,7 @@ def plugin_toggle(slug):
 @admin_bp.route('/plugins/<slug>/delete', methods=['POST'])
 @permission_required('system:settings')
 @_platform_only
-def plugin_delete(slug):
+def plugin_delete(slug: str) -> Response:
     """卸载插件：验证码确认后物理删除 plugins/<slug>/ 目录。
 
     防护：slug 格式校验（防路径穿越）→ 内置插件禁止 → 启用中禁止（先禁用）。
@@ -195,7 +199,7 @@ def plugin_delete(slug):
 @admin_bp.route('/plugins/<slug>/download')
 @permission_required('system:settings')
 @_platform_only
-def plugin_download(slug):
+def plugin_download(slug: str) -> Response:
     """打包下载插件目录为 zip（单目录形态，可在其他站点直接上传复用）。"""
     if not _PLUGIN_SLUG_RE.match(slug or ''):
         flash(_gettext('非法的插件标识'), 'danger')
@@ -226,7 +230,7 @@ def plugin_download(slug):
 @admin_bp.route('/plugins/upload', methods=['POST'])
 @permission_required('system:settings')
 @_platform_only
-def plugin_upload():
+def plugin_upload() -> Response:
     """插件压缩包上传入口。全程校验不通过时不写入 plugins/ 目录。"""
     # 0. v3.1.8（VULN-002）：直传开关（默认关闭），杜绝后台被攻破后直接 RCE
     from ..models.setting import Setting
@@ -317,7 +321,7 @@ def plugin_upload():
 # 工具：解压 + 包校验
 # ============================================================
 
-def _safe_join(base, member_path):
+def _safe_join(base: str, member_path: str) -> str:
     """在 base 目录内安全拼接路径；路径穿越（../ 或绝对路径）抛 ValueError。"""
     if os.path.isabs(member_path):
         raise ValueError(_gettext('文件包含绝对路径：{0}').format(member_path))
@@ -332,7 +336,7 @@ def _safe_join(base, member_path):
     return target
 
 
-def _extract_archive(stream, ext, unpacked):
+def _extract_archive(stream: IO[bytes], ext: str, unpacked: str) -> str | None:
     """解压 stream 到 unpacked；成功返回 None，失败返回错误字符串。"""
     try:
         if ext == 'zip':
@@ -357,7 +361,7 @@ def _extract_archive(stream, ext, unpacked):
             # tar.gz / tgz 流式处理（seekable 要求包装为 BytesIO）
             data = stream.read()
             mode = 'r:gz'
-            with tarfile.open(fileobj=io.BytesIO(data), mode=mode) as tf:
+            with tarfile.open(fileobj=io.BytesIO(data), mode=cast(Any, mode)) as tf:
                 bad = [m.name for m in tf.getmembers()
                        if _is_path_traversal(m.name)]
                 if bad:
@@ -385,7 +389,7 @@ def _extract_archive(stream, ext, unpacked):
         return f'写临时目录失败：{e}'
 
 
-def _is_path_traversal(name):
+def _is_path_traversal(name: str) -> bool:
     """快速判断压缩包成员名是否路径穿越（不含后续 _safe_join 的绝对路径检测）。"""
     if not name:
         return False
@@ -404,7 +408,7 @@ def _is_path_traversal(name):
     return False
 
 
-def _find_plugin_root(unpacked):
+def _find_plugin_root(unpacked: str) -> str | None:
     """识别插件根目录：
       - 若 unpacked 直接含 manifest.json → unpacked 自身（形态 B）。
       - 若 unpacked 只有一个子目录且其下含 manifest.json → 该子目录（形态 A）。
@@ -423,7 +427,9 @@ def _find_plugin_root(unpacked):
     return None
 
 
-def _validate_plugin_package(unpacked, archive_name, plugins_dir):
+def _validate_plugin_package(
+    unpacked: str, archive_name: str, plugins_dir: str
+) -> tuple[str, str, dict[str, Any], dict[str, Any]]:
     """识别插件根目录并做完整校验。
 
     返回 (root, slug, manifest_dict, meta_dict)；不合法抛 ValueError(str)。
@@ -446,7 +452,7 @@ def _validate_plugin_package(unpacked, archive_name, plugins_dir):
     mf = os.path.join(root, 'manifest.json')
     try:
         with open(mf, 'r', encoding='utf-8') as f:
-            manifest = json.load(f)
+            manifest: dict[str, Any] = json.load(f)
     except (ValueError, OSError) as e:
         raise ValueError(_gettext('manifest.json 解析失败：{0}').format(e))
     if not isinstance(manifest, dict):
@@ -508,7 +514,7 @@ def _validate_plugin_package(unpacked, archive_name, plugins_dir):
             except OSError:
                 pass
             file_count += 1
-    meta = {
+    meta: dict[str, Any] = {
         'file_count': file_count,
         'size_kb': round(total_bytes / 1024, 1),
         'required_files': list(_PLUGIN_REQUIRED_FILES),

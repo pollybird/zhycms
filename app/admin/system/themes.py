@@ -4,6 +4,8 @@
   - 必备文件：manifest.json 必需 + THEME_REQUIRED_FILES 中 7 个基础模板（index/list/article/page/base/404/500）
   - 若主题目录已存在但为内置主题（manifest.builtin=true），禁止覆盖；自定义主题覆盖同样要求先删除
 """
+from __future__ import annotations
+
 import io
 import json
 import os
@@ -11,12 +13,14 @@ import re
 import shutil
 import tarfile
 import tempfile
+from typing import Any
 import zipfile
 
 from flask import (render_template, redirect, url_for, request, flash,
                    send_file, current_app)
 
 from flask_babel import gettext as _gettext
+from werkzeug.wrappers import Response
 from ...extensions import db, cache
 from ...models.audit import (OP_UPDATE, OP_UPLOAD, OP_DELETE, OP_EXPORT,
                             MODULE_SETTING)
@@ -36,7 +40,7 @@ from ..confirm import verify_delete_captcha
 
 # ------- 校验工具（与 plugins.py 同构，校验规则不同） -------
 
-def _safe_join(base, member_path):
+def _safe_join(base: str, member_path: str) -> str:
     if os.path.isabs(member_path):
         raise ValueError(_gettext('文件包含绝对路径：{0}').format(member_path))
     normalized = member_path.replace('\\', '/').lstrip('/')
@@ -49,7 +53,7 @@ def _safe_join(base, member_path):
     return target
 
 
-def _is_path_traversal(name):
+def _is_path_traversal(name: str) -> bool:
     if not name:
         return False
     n = name.replace('\\', '/').strip()
@@ -67,7 +71,7 @@ def _is_path_traversal(name):
     return False
 
 
-def _extract_archive(stream, ext, unpacked):
+def _extract_archive(stream: Any, ext: str, unpacked: str) -> str | None:
     try:
         if ext == 'zip':
             data = stream.read()
@@ -118,7 +122,7 @@ BUILDER_FIXTURE_FILES = frozenset(('home.json', 'page.json', 'list.json',
                                    'article.json'))
 
 
-def _validate_builder_fixtures(root):
+def _validate_builder_fixtures(root: str) -> None:
     """校验主题包内可选的 builder/<scope>.json。
 
     - 无 builder/ 目录：直接通过（构建器回退核心默认布局）；
@@ -155,7 +159,7 @@ def _validate_builder_fixtures(root):
                 'builder/{0} 构建器默认布局校验失败：{1}').format(name, e))
 
 
-def _find_root(unpacked):
+def _find_root(unpacked: str) -> str | None:
     if os.path.isfile(os.path.join(unpacked, 'manifest.json')):
         return unpacked
     entries = [e for e in os.listdir(unpacked)
@@ -168,7 +172,9 @@ def _find_root(unpacked):
     return None
 
 
-def _validate_theme_package(unpacked, themes_dir):
+def _validate_theme_package(
+    unpacked: str, themes_dir: str
+) -> tuple[str, str, dict[str, Any], dict[str, Any]]:
     """返回 (root, slug, manifest, meta)。不合法抛 ValueError(str)。"""
     root = _find_root(unpacked)
     if root is None:
@@ -223,6 +229,7 @@ def _validate_theme_package(unpacked, themes_dir):
     # 4) 目录冲突禁止覆盖；内置主题一律禁止覆盖
     target = os.path.join(themes_dir, slug)
     if os.path.isdir(target):
+        existing_mf: dict[str, Any]
         try:
             with open(os.path.join(target, 'manifest.json'), 'r',
                       encoding='utf-8') as f:
@@ -250,7 +257,7 @@ def _validate_theme_package(unpacked, themes_dir):
             file_count += 1
             if name.endswith('.html'):
                 tpl_count += 1
-    meta = {
+    meta: dict[str, Any] = {
         'file_count': file_count,
         'size_kb': round(total_bytes / 1024, 1),
         'template_count': tpl_count,
@@ -263,7 +270,7 @@ def _validate_theme_package(unpacked, themes_dir):
 
 @admin_bp.route('/themes')
 @permission_required('system:settings')
-def theme_index():
+def theme_index() -> str:
     records = list_theme_records()
     active = get_active_theme()
     # 缺模板的主题仍可列出但会标红，启用按钮变灰
@@ -278,7 +285,7 @@ def theme_index():
 
 @admin_bp.route('/themes/<slug>/activate', methods=['POST'])
 @permission_required('system:settings')
-def theme_activate(slug):
+def theme_activate(slug: str) -> Response:
     """启用主题（Setting.site_theme = slug）→ 即时生效。
 
     启用前校验：目录必须存在且必备模板齐全；否则拒绝。
@@ -295,7 +302,7 @@ def theme_activate(slug):
 
     # 读取 manifest（若有）+ 检查必备模板
     mf_path = os.path.join(target_dir, 'manifest.json')
-    mf = {}
+    mf: dict[str, Any] = {}
     if os.path.isfile(mf_path):
         try:
             with open(mf_path, 'r', encoding='utf-8') as f:
@@ -358,7 +365,7 @@ def theme_activate(slug):
 
 @admin_bp.route('/themes/<slug>/delete', methods=['POST'])
 @permission_required('system:settings')
-def theme_delete(slug):
+def theme_delete(slug: str) -> Response:
     """删除主题：验证码确认后物理删除 themes/<slug>/ 目录。
 
     防护：slug 格式校验（防路径穿越）→ 内置主题禁止 → 当前启用中禁止（先切换）。
@@ -381,7 +388,7 @@ def theme_delete(slug):
 
     # manifest（可能缺失，缺失时按非内置处理）
     mf_path = os.path.join(target_dir, 'manifest.json')
-    mf = {}
+    mf: dict[str, Any] = {}
     if os.path.isfile(mf_path):
         try:
             with open(mf_path, 'r', encoding='utf-8') as f:
@@ -420,7 +427,7 @@ def theme_delete(slug):
 
 @admin_bp.route('/themes/<slug>/download')
 @permission_required('system:settings')
-def theme_download(slug):
+def theme_download(slug: str) -> Response:
     """打包下载主题目录为 zip（单目录形态，可在其他站点直接上传复用）。"""
     if not THEME_SLUG_RE.match(slug or ''):
         flash(_gettext('非法的主题标识'), 'danger')
@@ -433,7 +440,7 @@ def theme_download(slug):
 
     # manifest 可能有缺失（缺失时按目录名处理）
     mf_path = os.path.join(target_dir, 'manifest.json')
-    mf = {}
+    mf: dict[str, Any] = {}
     if os.path.isfile(mf_path):
         try:
             with open(mf_path, 'r', encoding='utf-8') as f:
@@ -457,7 +464,7 @@ def theme_download(slug):
 
 @admin_bp.route('/themes/upload', methods=['POST'])
 @permission_required('system:settings')
-def theme_upload():
+def theme_upload() -> Response:
     f = request.files.get('archive')
     if f is None or not f.filename:
         flash(_gettext('请选择主题压缩包'), 'danger')

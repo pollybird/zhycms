@@ -7,9 +7,15 @@
   4. 注册 CORS
   5. 注册统一异常处理（app/errors.py）
 """
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from flask import Flask
 
 
-def register_blueprints(app):
+def register_blueprints(app: Flask) -> None:
     """注册所有核心蓝图 + 加载插件 + 错误处理。
 
     在 create_app() 中调用，顺序固定：

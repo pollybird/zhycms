@@ -11,15 +11,20 @@
 避免把数据库密码/管理员密码写入客户端 Session Cookie。安装完成后写
 ``instance/.installed`` 标记，并跳转结果页。
 """
+from __future__ import annotations
+
 import importlib.util
 import json
 import os
 import sys
+from collections.abc import Callable
+from typing import Any, cast
 
 from flask import (
     Blueprint, abort, current_app, flash, jsonify, redirect,
     render_template, request, url_for,
 )
+from werkzeug.wrappers import Response
 from flask_babel import gettext as _gettext
 
 from ..config import BASE_DIR
@@ -64,7 +69,7 @@ class _InstallError(Exception):
 # 状态存储
 # ============================================================
 
-def _load_state():
+def _load_state() -> dict[str, Any]:
     try:
         with open(_STATE_PATH, 'r', encoding='utf-8') as f:
             data = json.load(f)
@@ -73,7 +78,7 @@ def _load_state():
         return {}
 
 
-def _save_state(state):
+def _save_state(state: dict[str, Any]) -> None:
     os.makedirs(_INSTANCE_DIR, exist_ok=True)
     tmp = f'{_STATE_PATH}.tmp'
     with open(tmp, 'w', encoding='utf-8') as f:
@@ -85,7 +90,7 @@ def _save_state(state):
         current_app.logger.warning('设置向导状态文件权限失败：%s', e)
 
 
-def _clear_state():
+def _clear_state() -> None:
     try:
         os.remove(_STATE_PATH)
     except OSError:
@@ -96,16 +101,16 @@ def _clear_state():
 # 环境信息
 # ============================================================
 
-def _is_initialized():
+def _is_initialized() -> bool:
     return User.query.filter_by(is_deleted=False).first() is not None
 
 
-def _db_managed_by_env():
+def _db_managed_by_env() -> bool:
     """数据库由环境变量托管（Docker Compose 通过 ZHYCMS_DB_URI 注入）。"""
     return bool(os.environ.get('ZHYCMS_DB_URI') or os.environ.get('ZHOCMS_DB_URI'))
 
 
-def _current_db_backend():
+def _current_db_backend() -> str:
     uri = current_app.config.get('SQLALCHEMY_DATABASE_URI', '') or ''
     if uri.startswith('opengauss'):
         return 'opengauss'
@@ -129,19 +134,19 @@ _DB_LABELS = {
 }
 
 
-def _current_db_label():
+def _current_db_label() -> str:
     """当前生效引擎的数据库类型显示名。"""
     return _DB_LABELS.get(_current_db_backend(), 'SQLite')
 
 
-def _dep_available(name):
+def _dep_available(name: str) -> bool:
     try:
         return importlib.util.find_spec(name) is not None
     except (ImportError, ValueError):
         return False
 
 
-def _env_report():
+def _env_report() -> dict[str, Any]:
     py = sys.version_info
     instance_ok = False
     try:
@@ -170,7 +175,7 @@ def _env_report():
     }
 
 
-def _cache_summary():
+def _cache_summary() -> str:
     if current_app.config.get('SESSION_TYPE') == 'redis':
         # 启动时已通过 INFO server 识别后端（openAMDC / Redis），此处直接按
         # 识别结果展示，避免把协议同构的 openAMDC 误标为 Redis。
@@ -185,7 +190,7 @@ def _cache_summary():
 # ============================================================
 
 @setup_bp.route('/setup')
-def index():
+def index() -> Response:
     if _is_initialized():
         flash(_gettext('系统已初始化，请直接登录'), 'info')
         return redirect(url_for('admin_auth.login'))
@@ -195,7 +200,7 @@ def index():
 
 
 @setup_bp.route('/setup/step/<int:step>')
-def step(step):
+def step(step: int) -> Response | str:
     if _is_initialized():
         flash(_gettext('系统已初始化，请直接登录'), 'info')
         return redirect(url_for('admin_auth.login'))
@@ -209,7 +214,7 @@ def step(step):
 
 
 @setup_bp.route('/setup/step/<int:step>', methods=['POST'])
-def save_step(step):
+def save_step(step: int) -> Response | str:
     if _is_initialized():
         return redirect(url_for('admin_auth.login'))
     if step not in (1, 2, 3):
@@ -249,7 +254,7 @@ def save_step(step):
 
 @setup_bp.route('/setup/test-connection', methods=['POST'])
 @limiter.limit('20 per minute')
-def test_connection_api():
+def test_connection_api() -> Any:
     if _is_initialized():
         return jsonify({'ok': False, 'message': _gettext('系统已初始化')}), 403
     db_type = (request.form.get('db_type') or 'sqlite').strip()
@@ -274,7 +279,7 @@ def test_connection_api():
 
 @setup_bp.route('/setup/install', methods=['POST'])
 @limiter.limit('10 per minute')
-def install():
+def install() -> Response | str:
     if os.path.exists(_INSTALLED_MARKER):
         return redirect(url_for('setup.done'))
 
@@ -290,9 +295,11 @@ def install():
     state['demo'] = demo
     state['plugins'] = demo['plugins']
     state['install_started'] = True
-    phases = []
+    phases: list[dict[str, Any]] = []
 
-    def run(name, func):
+    def run(
+        name: str, func: Callable[[dict[str, Any]], str | None]
+    ) -> None:
         try:
             detail = func(state) or ''
             phases.append({'name': name, 'ok': True, 'detail': detail})
@@ -330,7 +337,7 @@ def install():
 
 
 @setup_bp.route('/setup/done')
-def done():
+def done() -> Response | str:
     installed = os.path.exists(_INSTALLED_MARKER) or _is_initialized()
     if not installed:
         return redirect(url_for('setup.index'))
@@ -342,7 +349,7 @@ def done():
 
 
 @setup_bp.route('/setup/status')
-def status():
+def status() -> Response:
     state = _load_state()
     return jsonify({
         'initialized': os.path.exists(_INSTALLED_MARKER) or _is_initialized(),
@@ -353,7 +360,7 @@ def status():
 
 
 @setup_bp.route('/setup/progress')
-def progress():
+def progress() -> Response:
     state = _load_state()
     if state.get('installed'):
         status_text = 'done'
@@ -368,8 +375,13 @@ def progress():
 # 表单收集与校验
 # ============================================================
 
-def _step_context(step, state, db_override=None, security_override=None,
-                  install_error=None):
+def _step_context(
+    step: int,
+    state: dict[str, Any],
+    db_override: dict[str, Any] | None = None,
+    security_override: dict[str, Any] | None = None,
+    install_error: str | None = None,
+) -> dict[str, Any]:
     database = db_override or state.get('database') or {}
     security = security_override or state.get('security') or {}
     ctx = {
@@ -402,7 +414,7 @@ def _step_context(step, state, db_override=None, security_override=None,
     return ctx
 
 
-def _collect_database():
+def _collect_database() -> tuple[dict[str, Any], str | None]:
     """收集并校验数据库配置；返回 (data, error)。"""
     if _db_managed_by_env():
         return {
@@ -422,7 +434,7 @@ def _collect_database():
     user = (request.form.get('db_user') or '').strip()
     password = request.form.get('db_password') or ''
     port = (request.form.get('db_port') or '').strip() or str(DEFAULT_PORTS[db_type])
-    data = {
+    data: dict[str, Any] = {
         'managed': False, 'db_type': db_type, 'host': host, 'port': port,
         'database': name, 'user': user, 'password': password,
     }
@@ -438,9 +450,9 @@ def _collect_database():
     return data, None
 
 
-def _collect_security():
+def _collect_security() -> tuple[dict[str, Any], str | None]:
     """收集并校验安全与管理员信息；返回 (data, error)。"""
-    security = {
+    security: dict[str, Any] = {
         'username': (request.form.get('username') or '').strip(),
         'nickname': (request.form.get('nickname') or '').strip(),
         'crypto_profile': (request.form.get('crypto_profile') or PROFILE_INTL).strip(),
@@ -463,7 +475,7 @@ def _collect_security():
     return security, None
 
 
-def _collect_demo():
+def _collect_demo() -> dict[str, Any]:
     demo_type = (request.form.get('demo_type') or 'none').strip()
     if demo_type not in DEMO_TYPES:
         demo_type = 'none'
@@ -471,13 +483,13 @@ def _collect_demo():
     return {'demo_type': demo_type, 'plugins': plugins}
 
 
-def _summary(state):
+def _summary(state: dict[str, Any]) -> dict[str, Any]:
     database = state.get('database') or {}
     security = state.get('security') or {}
     demo = state.get('demo') or {}
     return {
         'database': _gettext('由部署环境托管') if database.get('managed')
-        else _DB_LABELS.get(database.get('db_type'), 'SQLite'),
+        else _DB_LABELS.get(cast(str, database.get('db_type')), 'SQLite'),
         'host': database.get('host') or '-',
         'database_name': database.get('database') or '-',
         'user': database.get('user') or '-',
@@ -492,14 +504,14 @@ def _summary(state):
 # 安装阶段
 # ============================================================
 
-def _phase_crypto(state):
+def _phase_crypto(state: dict[str, Any]) -> str:
     security = state.get('security') or {}
     profile = security.get('crypto_profile') or PROFILE_INTL
     set_profile(profile)
     return _gettext('加密算法：%(profile)s') % {'profile': profile}
 
 
-def _phase_database(state):
+def _phase_database(state: dict[str, Any]) -> str:
     database = state.get('database') or {}
     if database.get('managed'):
         return _gettext('使用部署环境托管的数据库')
@@ -529,12 +541,12 @@ def _phase_database(state):
         from ..startup.alembic import _alembic_bootstrap
         pre_exist = _sqla_inspect(db.engine).has_table('users')
         db.create_all()
-        _alembic_bootstrap(current_app._get_current_object(),
+        _alembic_bootstrap(cast(Any, current_app)._get_current_object(),
                            _pre_create_tables_exist=pre_exist)
     except Exception as e:
         clear_db_config()
         try:
-            switch_engine(current_app, db, old_uri)
+            switch_engine(current_app, db, cast(str, old_uri))
         except Exception as exc:
             current_app.logger.warning('数据库切换失败后回退原库也失败：%s', exc)
         raise _InstallError(_gettext('切换到 %(dbtype)s 失败，已回退到原数据库：%(error)s') % {
@@ -542,7 +554,7 @@ def _phase_database(state):
     return _DB_LABELS.get(db_type, db_type)
 
 
-def _phase_settings(state):
+def _phase_settings(state: dict[str, Any]) -> str:
     init_default_settings()
     security = state.get('security') or {}
     from ..models.setting import Setting
@@ -551,20 +563,20 @@ def _phase_settings(state):
     return _gettext('默认站点设置已写入')
 
 
-def _phase_admin(state):
+def _phase_admin(state: dict[str, Any]) -> str:
     security = state.get('security') or {}
-    admin = create_admin(security.get('username'), security.get('password'),
+    admin = create_admin(cast(str, security.get('username')), cast(str, security.get('password')),
                          nickname=security.get('nickname') or '超级管理员')
     if admin is None:
         return _gettext('已存在管理员账号，跳过')
-    return security.get('username')
+    return cast(str, security.get('username'))
 
 
-def _phase_demo(state):
+def _phase_demo(state: dict[str, Any]) -> str:
     demo = state.get('demo') or {}
     demo_type = demo.get('demo_type') or 'none'
     plugins = list(demo.get('plugins') or [])
-    warnings = []
+    warnings: list[str] = []
 
     if demo_type in ('manufacturing', 'service', 'manufacturing_en',
                      'default_en', 'education', 'catering'):
@@ -608,9 +620,9 @@ def _phase_demo(state):
     return _gettext('演示数据：%(demo)s') % {'demo': demo_type}
 
 
-def _demo_hook_warnings(demo_type):
+def _demo_hook_warnings(demo_type: str) -> list[str]:
     from ..plugin_system import run_demo_data_hooks
-    warnings = []
+    warnings: list[str] = []
     for slug, err in run_demo_data_hooks(demo_type):
         warnings.append(_gettext('插件 %(slug)s 演示数据生成失败：%(error)s') % {
             'slug': slug, 'error': err})

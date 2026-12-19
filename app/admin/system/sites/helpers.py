@@ -1,7 +1,10 @@
 """站点管理 · helpers（v3.3.6 自 app/admin/system/sites.py 拆出）。"""
+from __future__ import annotations
+
 import os
 import re
 from datetime import datetime
+from typing import TYPE_CHECKING, Any
 
 from flask import (render_template, redirect, url_for, request, flash, session,
                    current_app, abort, jsonify, send_file)
@@ -27,6 +30,10 @@ from ....services.site_domains import (
 from ....sites import SESSION_KEY, invalidate_site_cache, can_access_site, current_site_id
 from ... import admin_bp
 
+if TYPE_CHECKING:
+    from ....models.rbac import Role
+    from ....models.user import User
+
 
 SLUG_RE = re.compile(r'^[a-z0-9][a-z0-9_-]{1,49}$')
 SUBDOMAIN_RE = re.compile(r'^[a-z0-9][a-z0-9-]{0,62}$')
@@ -42,7 +49,7 @@ _PLUGIN_SITE_TABLES = (
 CLONE_ASYNC_TOTAL = 5000
 CLONE_ASYNC_COLUMNS = 500
 
-def _theme_slugs():
+def _theme_slugs() -> list[str]:
     try:
         return [r['slug'] for r in list_theme_records()]
     except (OSError, ValueError) as e:
@@ -50,13 +57,15 @@ def _theme_slugs():
         return []
 
 
-def _clean(value):
+def _clean(value: str | None) -> str:
     return (value or '').strip()
 
 
-def _validate(data, site=None):
+def _validate(
+    data: Any, site: Site | None = None
+) -> tuple[list[str], dict[str, Any]]:
     """校验站点表单，返回 (errors: list, cleaned: dict)。"""
-    errors = []
+    errors: list[str] = []
     name = _clean(data.get('name'))
     slug = _clean(data.get('slug')).lower()
     domain = Site.normalize_host(data.get('domain'))
@@ -109,7 +118,7 @@ def _validate(data, site=None):
         if scope_error:
             errors.append(scope_error)
 
-    cleaned = {
+    cleaned: dict[str, Any] = {
         'name': name,
         'slug': slug,
         'domain': domain or None,
@@ -125,7 +134,7 @@ def _validate(data, site=None):
     return errors, cleaned
 
 
-def _emit_site_status(site, old_status):
+def _emit_site_status(site: Site, old_status: str) -> None:
     """v3.2.12：站点启停状态变化后发射 Webhook 事件。"""
     try:
         from ....services.webhook import emit as webhook_emit
@@ -135,7 +144,7 @@ def _emit_site_status(site, old_status):
         current_app.logger.warning('Webhook 事件发射失败：%s', e)
 
 
-def _invalidate_all():
+def _invalidate_all() -> None:
     """站点变更后：失效请求级站点缓存 + 清前台整页缓存。"""
     invalidate_site_cache()
     invalidate_site_domain_cache()
@@ -146,12 +155,13 @@ def _invalidate_all():
         current_app.logger.warning('站点变更后清空前台缓存失败：%s', e)
 
 
-def _site_content_counts(site_id):
+def _site_content_counts(site_id: int) -> dict[str, int]:
     """统计站点下的内容量（核心内容 + 已安装插件的 site_id 表）。
 
     删除站点前用于拦截，避免软删除站点后留下无法访问的孤儿内容。
     """
-    counts = {}
+    counts: dict[str, int] = {}
+    n: Any
     try:
         for label, model in (('栏目', Column), ('文章', Article), ('碎片', Fragment)):
             n = db.session.query(model).filter(model.site_id == site_id).count()
@@ -176,7 +186,7 @@ def _site_content_counts(site_id):
     return counts
 
 
-def _recycle_count():
+def _recycle_count() -> int:
     from ....models.site_recycle import SiteRecycleBin
     try:
         return SiteRecycleBin.query.filter(
@@ -185,7 +195,7 @@ def _recycle_count():
         return 0
 
 
-def _assignable_roles():
+def _assignable_roles() -> list[Role]:
     from ....services.user_service import assignable_site_roles
     try:
         return assignable_site_roles()
@@ -193,7 +203,7 @@ def _assignable_roles():
         return []
 
 
-def _assignable_users():
+def _assignable_users() -> list[User]:
     from ....models.user import User
     try:
         return User.query.filter_by(is_deleted=False).order_by(
@@ -202,12 +212,12 @@ def _assignable_users():
         return []
 
 
-def _current_user_id():
+def _current_user_id() -> int | None:
     from flask_login import current_user
     return getattr(current_user, 'id', None)
 
 
-def _is_super_user():
+def _is_super_user() -> bool:
     from flask_login import current_user
     return bool(getattr(current_user, 'is_super', False))
 

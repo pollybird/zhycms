@@ -7,10 +7,15 @@
   - RBAC：栏目专属权限 / 全局权限双轨校验
   - 审计日志：每次关键动作写入 AuditLog
 """
+from __future__ import annotations
+
+from typing import Any
+
 from flask import (
     render_template, redirect, url_for, request,
     flash, abort, jsonify, current_app
 )
+from werkzeug.wrappers import Response
 from flask_babel import gettext as _gettext
 from flask_login import current_user
 
@@ -47,7 +52,7 @@ from .. import admin_bp
 # 工具
 # ============================================================
 
-def _col_or_404(cid):
+def _col_or_404(cid: int) -> Column:
     col = Column.query.filter_by(id=cid, site_id=current_site_id()).first_or_404()
     if col.type != 'list':
         flash(_gettext('该栏目不是列表栏目，无法管理文章'), 'warning')
@@ -55,8 +60,10 @@ def _col_or_404(cid):
     return col
 
 
-def _build_tree_with_depth(columns, parent_id=None, depth=0):
-    result = []
+def _build_tree_with_depth(
+    columns: list[Column], parent_id: int | None = None, depth: int = 0
+) -> list[Column]:
+    result: list[Column] = []
     for col in columns:
         if col.parent_id == parent_id:
             col._depth = depth
@@ -65,7 +72,7 @@ def _build_tree_with_depth(columns, parent_id=None, depth=0):
     return result
 
 
-def _get_article(cid, aid):
+def _get_article(cid: int, aid: int) -> Article:
     """取文章并校验归属栏目与删除状态（工作流动作共用）。"""
     col = Column.query.filter_by(id=cid, site_id=current_site_id()).first_or_404()
     article = Article.query.filter_by(id=aid, site_id=current_site_id()).first_or_404()
@@ -74,7 +81,7 @@ def _get_article(cid, aid):
     return article
 
 
-def _run_transition(cid, aid, action):
+def _run_transition(cid: int, aid: int, action: str) -> Response:
     """执行工作流动作并统一 flash 消息与重定向。"""
     article = _get_article(cid, aid)
     result = transition_article(
@@ -94,7 +101,7 @@ def _run_transition(cid, aid, action):
 
 @admin_bp.route('/columns/<int:cid>/articles')
 @permission_required('content:edit', column_id_arg='cid')
-def article_index(cid):
+def article_index(cid: int) -> Response | str:
     col = Column.query.filter_by(id=cid, site_id=current_site_id()).first_or_404()
     if col.type != 'list':
         flash(_gettext('该栏目不是列表栏目，无法管理文章'), 'warning')
@@ -143,7 +150,7 @@ def article_index(cid):
 
 @admin_bp.route('/columns/<int:cid>/articles/create', methods=['GET', 'POST'])
 @permission_required('content:create', column_id_arg='cid')
-def article_create(cid):
+def article_create(cid: int) -> Response | str:
     col = Column.query.filter_by(id=cid, site_id=current_site_id()).first_or_404()
     if col.type != 'list':
         flash(_gettext('该栏目不是列表栏目'), 'warning')
@@ -178,7 +185,7 @@ def article_create(cid):
 
 @admin_bp.route('/columns/<int:cid>/articles/<int:aid>/edit', methods=['GET', 'POST'])
 @permission_required('content:edit', column_id_arg='cid')
-def article_edit(cid, aid):
+def article_edit(cid: int, aid: int) -> Response | str:
     col = Column.query.filter_by(id=cid, site_id=current_site_id()).first_or_404()
     article = Article.query.filter_by(id=aid, site_id=current_site_id()).first_or_404()
     if article.column_id != col.id or article.is_deleted:
@@ -220,31 +227,31 @@ def article_edit(cid, aid):
 
 @admin_bp.route('/columns/<int:cid>/articles/<int:aid>/submit-review', methods=['POST'])
 @permission_required('content:submit_review', column_id_arg='cid')
-def article_submit_review(cid, aid):
+def article_submit_review(cid: int, aid: int) -> Response:
     return _run_transition(cid, aid, ACTION_SUBMIT_REVIEW)
 
 
 @admin_bp.route('/columns/<int:cid>/articles/<int:aid>/review-pass', methods=['POST'])
 @permission_required('content:review', column_id_arg='cid')
-def article_review_pass(cid, aid):
+def article_review_pass(cid: int, aid: int) -> Response:
     return _run_transition(cid, aid, ACTION_REVIEW_PASS)
 
 
 @admin_bp.route('/columns/<int:cid>/articles/<int:aid>/review-reject', methods=['POST'])
 @permission_required('content:review', column_id_arg='cid')
-def article_review_reject(cid, aid):
+def article_review_reject(cid: int, aid: int) -> Response:
     return _run_transition(cid, aid, ACTION_REVIEW_REJECT)
 
 
 @admin_bp.route('/columns/<int:cid>/articles/<int:aid>/publish', methods=['POST'])
 @permission_required('content:publish', column_id_arg='cid')
-def article_publish(cid, aid):
+def article_publish(cid: int, aid: int) -> Response:
     return _run_transition(cid, aid, ACTION_PUBLISH)
 
 
 @admin_bp.route('/columns/<int:cid>/articles/<int:aid>/archive', methods=['POST'])
 @permission_required('content:archive', column_id_arg='cid')
-def article_archive(cid, aid):
+def article_archive(cid: int, aid: int) -> Response:
     return _run_transition(cid, aid, ACTION_ARCHIVE)
 
 
@@ -254,7 +261,7 @@ def article_archive(cid, aid):
 
 @admin_bp.route('/columns/<int:cid>/articles/<int:aid>/versions')
 @permission_required('content:rollback', column_id_arg='cid')
-def article_versions(cid, aid):
+def article_versions(cid: int, aid: int) -> str:
     col = Column.query.filter_by(id=cid, site_id=current_site_id()).first_or_404()
     article = Article.query.filter_by(id=aid, site_id=current_site_id()).first_or_404()
     if article.column_id != col.id or article.is_deleted:
@@ -270,7 +277,7 @@ def article_versions(cid, aid):
 @admin_bp.route('/columns/<int:cid>/articles/<int:aid>/versions/<int:vid>/rollback',
                 methods=['POST'])
 @permission_required('content:rollback', column_id_arg='cid')
-def article_rollback(cid, aid, vid):
+def article_rollback(cid: int, aid: int, vid: int) -> Response:
     col = Column.query.filter_by(id=cid, site_id=current_site_id()).first_or_404()
     article = Article.query.filter_by(id=aid, site_id=current_site_id()).first_or_404()
     v = db.get_or_404(ArticleVersion, vid)
@@ -311,7 +318,7 @@ def article_rollback(cid, aid, vid):
 
 @admin_bp.route('/columns/<int:cid>/articles/<int:aid>/delete', methods=['POST'])
 @permission_required('content:delete', column_id_arg='cid')
-def article_delete(cid, aid):
+def article_delete(cid: int, aid: int) -> Response:
     article = Article.query.filter_by(id=aid, site_id=current_site_id()).first_or_404()
     article.is_deleted = True
     article.updated_by = getattr(current_user, 'id', None)
@@ -324,7 +331,7 @@ def article_delete(cid, aid):
 
 @admin_bp.route('/columns/<int:cid>/articles/<int:aid>/toggle', methods=['POST'])
 @permission_required('content:publish', column_id_arg='cid')
-def article_toggle(cid, aid):
+def article_toggle(cid: int, aid: int) -> Response:
     article = Article.query.filter_by(id=aid, site_id=current_site_id()).first_or_404()
     article.is_enabled = not article.is_enabled
     # 同步回 status：启用即视为已发布
@@ -342,7 +349,7 @@ def article_toggle(cid, aid):
 
 @admin_bp.route('/columns/<int:cid>/articles/batch', methods=['POST'])
 @permission_required('content:batch', column_id_arg='cid')
-def article_batch(cid):
+def article_batch(cid: int) -> Response:
     action = request.form.get('action')
     ids = [int(i) for i in request.form.getlist('ids[]') if i.isdigit()]
     if not ids:
@@ -404,7 +411,7 @@ def article_batch(cid):
         msg = f'已批量提交审核（仅草稿/归档状态有效）：{count} 篇'
         audit_op = OP_UPDATE
     elif action == 'move':
-        target_cid = request.form.get('target_column_id')
+        target_cid: Any = request.form.get('target_column_id')
         try:
             target_cid = int(target_cid)
         except (TypeError, ValueError):
@@ -453,7 +460,7 @@ def article_batch(cid):
 
 @admin_bp.route('/api/list-columns')
 @permission_required('column:manage')
-def api_list_columns():
+def api_list_columns() -> Response:
     """给批量移动、用户权限分配等场景返回可选列表栏目（含层级）。"""
     cols = Column.query.filter_by(type='list', is_deleted=False, site_id=current_site_id()).all()
     # 过滤当前用户可见的栏目
@@ -474,7 +481,7 @@ def api_list_columns():
 
 @admin_bp.route('/columns/<int:cid>/articles/import-word', methods=['POST'])
 @permission_required('content:create', column_id_arg='cid')
-def article_import_word(cid):
+def article_import_word(cid: int) -> Any:
     Column.query.filter_by(id=cid, site_id=current_site_id()).first_or_404()
     file_storage = request.files.get('docx')
     if not file_storage or not file_storage.filename:

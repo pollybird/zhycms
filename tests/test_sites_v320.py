@@ -10,6 +10,11 @@
   - 站点关闭后前台 503
   - 站点管理 CRUD（超管）
 """
+from __future__ import annotations
+
+from collections.abc import Iterator
+from typing import Any
+
 import pytest
 
 from app.extensions import db
@@ -18,8 +23,11 @@ from app.models.site import Site, DEFAULT_SITE_ID
 pytestmark = pytest.mark.sites
 
 
-def _mk_site(app, slug='site-b', name='站点B', domain=None, subdomain=None,
-             status='open', theme=None):
+def _mk_site(
+    app: Any, slug: str = 'site-b', name: str = '站点B',
+    domain: str | None = None, subdomain: str | None = None,
+    status: str = 'open', theme: str | None = None,
+) -> int:
     """创建测试站点，返回 id。"""
     with app.app_context():
         site = Site(name=name, slug=slug, domain=domain, subdomain=subdomain,
@@ -30,7 +38,7 @@ def _mk_site(app, slug='site-b', name='站点B', domain=None, subdomain=None,
 
 
 @pytest.fixture(autouse=True)
-def _clean_sites(app):
+def _clean_sites(app: Any) -> Iterator[None]:
     """用例结束后清理非默认站点及其站点内内容/配置，避免污染其他用例。"""
     yield
     with app.app_context():

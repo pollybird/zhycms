@@ -1,6 +1,8 @@
 """为演示站点发布默认构建布局。"""
 from __future__ import annotations
 
+from typing import cast
+
 from flask import current_app
 
 from ....extensions import db
@@ -22,7 +24,7 @@ def _seed_builder_demo_layouts() -> None:
             page, err = bsvc.init_default_layout(scope, column_id)
             if err:
                 return
-            bsvc.publish_page(page, note='演示数据默认布局')
+            bsvc.publish_page(cast(BuilderPage, page), note='演示数据默认布局')
         except Exception as e:
             db.session.rollback()
             current_app.logger.warning('发布演示默认布局失败（%s/%s）：%s', scope, column_id, e)

@@ -15,16 +15,21 @@
 模板：插件内置 templates/frontend/*.html，随插件分发，不写入主题目录。
 未启用插件时所有路由 404。
 """
-import re
-import secrets
+from __future__ import annotations
+
+from collections.abc import Callable
 from datetime import datetime
 from functools import wraps
+import re
+import secrets
+from typing import Any, cast
 
 from flask import (
     Blueprint, render_template, request, redirect, url_for,
     session, flash, jsonify, abort,
 )
 from flask_babel import gettext as _gettext
+from werkzeug.wrappers import Response
 
 from app.extensions import db, limiter
 from app.plugin_system import plugin_enabled
@@ -46,50 +51,50 @@ USERNAME_RE = re.compile(r'^[A-Za-z0-9_\-]{3,32}$')
 EMAIL_RE = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
 
 
-def _phone_ip_key():
+def _phone_ip_key() -> str:
     """短信相关端点按手机号与来源 IP 组合限流。"""
-    data = request.get_json(silent=True) or {}
+    data: dict[str, Any] = request.get_json(silent=True) or {}
     phone = request.form.get('phone') or data.get('phone') or ''
     return f"{request.remote_addr or 'unknown'}:{phone}"
 
 
-def _sms_request_limit():
+def _sms_request_limit() -> str:
     return f"{cfg.cfg('member_sms_rate_limit') or '10'} per minute"
 
 
-def _gate(view):
+def _gate(view: Callable[..., Any]) -> Callable[..., Any]:
     @wraps(view)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
         if not plugin_enabled('member'):
             abort(404)
         return view(*args, **kwargs)
     return wrapper
 
 
-def _build_nav():
+def _build_nav() -> Any:
     from app.frontend.views import _build_nav as _nav
     return _nav()
 
 
-def _seo(**kwargs):
+def _seo(**kwargs: Any) -> Any:
     from app.frontend.views import _seo as _s
     return _s(**kwargs)
 
 
-def _safe_next(target, default='/member'):
+def _safe_next(target: str | None, default: str = '/member') -> str:
     """仅允许站内相对路径，防开放重定向。"""
     if target and target.startswith('/') and not target.startswith('//'):
         return target
     return default
 
 
-def _member_scope_site():
+def _member_scope_site() -> int:
     """v3.2.0 站群：返回会员查询应使用的 site_id（v3.2.1 收口到 scope 模块）。"""
     from .scope import scope_site_id
     return scope_site_id()
 
 
-def _find_member(identifier):
+def _find_member(identifier: str) -> Member | None:
     """按用户名 / 手机号 / 邮箱查找会员（按会员归属模式限定站点）。"""
     return Member.query.filter(
         (Member.username == identifier)
@@ -100,7 +105,7 @@ def _find_member(identifier):
     ).first()
 
 
-def _render(name, **ctx):
+def _render(name: str, **ctx: Any) -> str:
     # 调用方传入的 name 已含 .html 后缀
     return render_template(f'frontend/{name}', nav=_build_nav(), seo=_seo(), **ctx)
 
@@ -111,7 +116,7 @@ def _render(name, **ctx):
 
 @member_frontend.route('/register', methods=['GET', 'POST'])
 @_gate
-def register():
+def register() -> Response | str:
     if current_member() is not None:
         return redirect(url_for('member_frontend.center'))
     if not cfg.is_on('member_register_enable'):
@@ -169,7 +174,7 @@ def register():
 @member_frontend.route('/login', methods=['GET', 'POST'])
 @_gate
 @limiter.limit(_sms_request_limit, key_func=_phone_ip_key, methods=['POST'])
-def login():
+def login() -> Response | str:
     if current_member() is not None:
         return redirect(url_for('member_frontend.center'))
 
@@ -188,7 +193,7 @@ def login():
             elif not sms_svc.verify_code(phone, code, purpose='login'):
                 flash(_gettext('验证码错误或已失效'), 'danger')
             else:
-                member = Member.query.filter_by(
+                member: Member | None = Member.query.filter_by(
                     phone=phone, is_deleted=False,
                     site_id=_member_scope_site()).first()
                 if member is None:
@@ -228,7 +233,7 @@ def login():
     return _render('login.html')
 
 
-def _do_login_checks(member):
+def _do_login_checks(member: Member) -> bool:
     """锁定/禁用状态检查，通过返回 True。"""
     if member.is_locked:
         flash(_gettext('账号已锁定，请稍后再试'), 'danger')
@@ -245,7 +250,7 @@ def _do_login_checks(member):
 
 @member_frontend.route('/logout')
 @_gate
-def logout():
+def logout() -> Response:
     logout_member()
     flash(_gettext('您已安全退出'), 'info')
     return redirect(_safe_next(request.referrer if request.referrer and request.referrer.startswith(request.host_url) else None, '/'))
@@ -258,9 +263,9 @@ def logout():
 @member_frontend.route('/sms/send', methods=['POST'])
 @_gate
 @limiter.limit(_sms_request_limit, key_func=_phone_ip_key)
-def sms_send():
+def sms_send() -> Any:
     if request.is_json:
-        phone = (request.json.get('phone') or '').strip()
+        phone = (cast(dict[str, Any], request.json).get('phone') or '').strip()
     else:
         phone = (request.form.get('phone') or '').strip()
     purpose = (request.form.get('purpose') or 'login').strip()
@@ -280,7 +285,7 @@ def sms_send():
 @member_frontend.route('/forgot-password', methods=['GET', 'POST'])
 @_gate
 @limiter.limit(_sms_request_limit, key_func=_phone_ip_key, methods=['POST'])
-def forgot_password():
+def forgot_password() -> Response | str:
     if current_member() is not None:
         return redirect(url_for('member_frontend.change_password'))
     if request.method == 'POST':
@@ -289,8 +294,8 @@ def forgot_password():
         password = request.form.get('password') or ''
         confirm = request.form.get('password_confirm') or ''
 
-        member = Member.query.filter_by(phone=phone, is_deleted=False,
-                                        site_id=_member_scope_site()).first()
+        member: Member | None = Member.query.filter_by(phone=phone, is_deleted=False,
+                                                       site_id=_member_scope_site()).first()
         if not sms_svc.valid_phone(phone):
             flash(_gettext('手机号格式不正确'), 'danger')
         elif member is None:
@@ -316,7 +321,7 @@ def forgot_password():
 
 @member_frontend.route('/oauth/<provider>')
 @_gate
-def oauth_start(provider):
+def oauth_start(provider: str) -> Response:
     if provider not in oauth_svc.PROVIDERS or not oauth_svc.is_enabled(provider):
         abort(404)
     state = secrets.token_urlsafe(24)
@@ -330,7 +335,7 @@ def oauth_start(provider):
 
 @member_frontend.route('/oauth/<provider>/callback')
 @_gate
-def oauth_callback(provider):
+def oauth_callback(provider: str) -> Response:
     if provider not in oauth_svc.PROVIDERS or not oauth_svc.is_enabled(provider):
         abort(404)
     state = request.args.get('state') or ''
@@ -351,12 +356,12 @@ def oauth_callback(provider):
         return redirect(url_for('member_frontend.login'))
 
     site_id = _member_scope_site()
-    binding = MemberOauth.query.filter_by(
+    binding: MemberOauth | None = MemberOauth.query.filter_by(
         provider=provider, openid=profile['openid'], site_id=site_id).first()
 
     # 已绑定 → 直接登录
     if binding is not None:
-        member = db.session.get(Member, binding.member_id)
+        member: Member | None = db.session.get(Member, binding.member_id)
         if (member is None or member.is_deleted or not member.is_enabled
                 or member.site_id != site_id):
             flash(_gettext('账号不可用，请联系管理员'), 'danger')
@@ -393,7 +398,7 @@ def oauth_callback(provider):
     return redirect(_safe_next(oauth_next, '/member'))
 
 
-def _bind_oauth(member, provider, profile):
+def _bind_oauth(member: Member, provider: str, profile: dict[str, str]) -> None:
     row = MemberOauth(
         member_id=member.id, provider=provider, openid=profile['openid'],
         site_id=getattr(member, 'site_id', 0) or 0,
@@ -405,7 +410,7 @@ def _bind_oauth(member, provider, profile):
     db.session.commit()
 
 
-def _unique_oauth_username(provider, openid):
+def _unique_oauth_username(provider: str, openid: str) -> str:
     base = f'{provider}_{(openid or "")[:12]}'
     base = re.sub(r'[^A-Za-z0-9_\-]', '_', base)[:32]
     name = base
@@ -425,17 +430,17 @@ def _unique_oauth_username(provider, openid):
 @member_frontend.route('/member')
 @_gate
 @member_required
-def center():
-    member = current_member()
-    bindings = {b.provider for b in member.oauths.all()}
+def center() -> Response | str:
+    member = cast(Member, current_member())
+    bindings = {b.provider for b in cast(list[Any], member.oauths.all())}
     return _render('center.html', member=member, bindings=bindings)
 
 
 @member_frontend.route('/member/profile', methods=['GET', 'POST'])
 @_gate
 @member_required
-def profile():
-    member = current_member()
+def profile() -> Response | str:
+    member = cast(Member, current_member())
     if request.method == 'POST':
         nickname = (request.form.get('nickname') or '').strip()
         email = (request.form.get('email') or '').strip()
@@ -479,15 +484,15 @@ def profile():
             flash(_gettext('资料已更新'), 'success')
             return redirect(url_for('member_frontend.profile'))
 
-    bindings = {b.provider for b in member.oauths.all()}
+    bindings = {b.provider for b in cast(list[Any], member.oauths.all())}
     return _render('profile.html', member=member, bindings=bindings)
 
 
 @member_frontend.route('/member/password', methods=['GET', 'POST'])
 @_gate
 @member_required
-def change_password():
-    member = current_member()
+def change_password() -> Response | str:
+    member = cast(Member, current_member())
     if request.method == 'POST':
         old = request.form.get('old_password') or ''
         new = request.form.get('new_password') or ''

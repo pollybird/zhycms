@@ -7,7 +7,10 @@
 - 被禁用账号登出跳转、超管绕过
 - can_access_column / column_flag 模型方法
 """
+from __future__ import annotations
+
 import uuid
+from typing import Any
 
 import pytest
 from werkzeug.exceptions import Forbidden
@@ -17,7 +20,7 @@ from tests.factories import make_user, make_column
 boundary = pytest.mark.boundary
 
 
-def _login(client, uid):
+def _login(client: Any, uid: int) -> Any:
     """把指定 user id 注入 session（绕验证码，同 conftest admin_client 手法）。"""
     with client.session_transaction() as sess:
         sess['_user_id'] = str(uid)
@@ -25,8 +28,10 @@ def _login(client, uid):
     return client
 
 
-def _editor(columns=None, perm_role='content_editor',
-            can_review=False, can_publish=False):
+def _editor(
+    columns: Any = None, perm_role: str = 'content_editor',
+    can_review: bool = False, can_publish: bool = False,
+) -> int:
     """在当前 app context 创建角色用户并可选授权栏目；返回 user.id。
 
     注意：columns 中的 UserColumnPermission 需要调用方持有栏目 id
@@ -185,11 +190,11 @@ class TestRouteBoundary:
 class TestDecoratorPaths:
     """permission_required 装饰器取值路径（kwargs 缺省时回退 query 参数）。"""
 
-    def _make_view(self):
+    def _make_view(self) -> Any:
         from app.utils.helpers import permission_required
 
         @permission_required('content:edit', column_id_arg='cid')
-        def view(cid=None):  # noqa: 恒空实现，仅验证装饰器门控行为
+        def view(cid: Any = None) -> str:  # noqa: 恒空实现，仅验证装饰器门控行为
             return 'ok'
         return view
 

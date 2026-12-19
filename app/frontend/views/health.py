@@ -1,9 +1,12 @@
 """前台视图 · health（v3.3.6 自 app/frontend/views.py 拆出）。"""
+from __future__ import annotations
+
 import hmac
 import os
 import re
 import time
 from datetime import datetime
+from typing import Any
 from functools import wraps
 from urllib.parse import urlencode
 
@@ -30,7 +33,7 @@ from .. import frontend_bp
 
 from .helpers import *
 
-def _health_detail_visible():
+def _health_detail_visible() -> bool:
     """v3.3.6 安全：``/healthz?detail=1`` 的全量详情只对可信调用方开放。
 
     历史版本对匿名请求直接回显 ``cms_version``、``db_dialect``、缓存/限流/
@@ -53,7 +56,7 @@ def _health_detail_visible():
 
 
 @frontend_bp.route('/healthz')
-def healthz():
+def healthz() -> Any:
     from sqlalchemy import text
 
     detail = str(request.args.get('detail') or '').lower() in ('1', 'true', 'yes')
@@ -72,7 +75,7 @@ def healthz():
 
     if not _health_detail_visible():
         # 只回状态：足够做探活与告警，不构成版本/栈指纹
-        payload = {
+        payload: dict[str, Any] = {
             'status': 'ok' if db_ok else 'error',
             'database': 'ok' if db_ok else 'error',
             'detail': 'restricted',

@@ -6,9 +6,15 @@ friend_links(limit=None) 注册为 Jinja 全局函数（核心自动包裹「插
 返回 FriendLink 对象列表，主题模板通过 t(l, 'name') 取多语言名称；
 l.url / l.logo / l.target 属性访问写法无需调整。
 """
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .models import FriendLink
 
 
-def friend_links(limit=None):
+def friend_links(limit: int | str | None = None) -> list[FriendLink]:
     """当前生效的友情链接（启用 + 未删除），按排序降序、创建时间降序。
 
     返回 FriendLink 对象列表（v2.5.0 起返回对象以支持 t() 多语言翻译）；

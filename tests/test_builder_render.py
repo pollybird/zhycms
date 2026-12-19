@@ -9,10 +9,14 @@
 - 插件组件禁用：生产静默、预览占位；未知类型静默
 - _tpl_base 注入（context_processor 变量在 partial 中可用）
 """
+from __future__ import annotations
+
 import json
 import os
 import uuid
+from collections.abc import Callable, Iterator
 from datetime import datetime
+from typing import Any
 
 import pytest
 
@@ -25,7 +29,9 @@ from tests.factories import make_column, make_article
 # 数据构造
 # ------------------------------------------------------------
 
-def _list_column(app, n_articles=6, page_size=10, prefix='ztl'):
+def _list_column(
+    app: Any, n_articles: int = 6, page_size: int = 10, prefix: str = 'ztl',
+) -> tuple[int, str]:
     """创建唯一 list 栏目 + N 篇已发布文章，返回 (col_id, slug)。"""
     slug = f'{prefix}_{uuid.uuid4().hex[:8]}'
     with app.app_context():
@@ -42,7 +48,7 @@ def _list_column(app, n_articles=6, page_size=10, prefix='ztl'):
         return col.id, slug
 
 
-def _page_column(app, prefix='ztp'):
+def _page_column(app: Any, prefix: str = 'ztp') -> tuple[int, str]:
     slug = f'{prefix}_{uuid.uuid4().hex[:8]}'
     with app.app_context():
         col = make_column(name='单页-' + slug, slug=slug, col_type='page')
@@ -51,7 +57,7 @@ def _page_column(app, prefix='ztp'):
         return col.id, slug
 
 
-def _fixture(scope_name):
+def _fixture(scope_name: str) -> dict[str, Any]:
     path = os.path.join(
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
         'app', 'builder', 'fixtures', f'{scope_name}.json')
@@ -59,7 +65,9 @@ def _fixture(scope_name):
         return json.load(f)
 
 
-def _publish(scope, column_id, layout):
+def _publish(
+    scope: str, column_id: int | None, layout: dict[str, Any],
+) -> Any:
     from app.builder import service
     page, _ = service.get_or_create_page(scope, column_id)
     rev, err = service.publish_page(page, layout)
@@ -67,7 +75,7 @@ def _publish(scope, column_id, layout):
     return page
 
 
-def _heading(text, nid=None):
+def _heading(text: Any, nid: str | None = None) -> dict[str, Any]:
     return {'id': nid or ('h_' + uuid.uuid4().hex[:8]),
             'type': 'heading', 'props': {'text': text, 'level': 2},
             'children': [], 'visibility': {}}
@@ -253,14 +261,14 @@ THEMES = ['default', 'blue', 'manufacturing', 'service', 'catering',
 
 
 @pytest.fixture
-def theme_switch(app):
+def theme_switch(app: Any) -> Iterator[Callable[[str], None]]:
     """切换主题并在用例后还原 + 清缓存。"""
     from app.models.setting import Setting
     from app.extensions import cache
     with app.app_context():
         old = Setting.get('site_theme') or 'default'
 
-    def switch(slug):
+    def switch(slug: str) -> None:
         with app.app_context():
             Setting.set('site_theme', slug)
         cache.clear()
@@ -322,7 +330,7 @@ def test_theme_home_fixture_renders(theme, app, client, theme_switch):
 # ------------------------------------------------------------
 
 class TestRendererUnit:
-    def _html(self, app, root, **page_ctx):
+    def _html(self, app: Any, root: Any, **page_ctx: Any) -> str:
         from app.builder.renderer import render_layout_html
         with app.test_request_context('/'):
             return str(render_layout_html({'root': root}, page_ctx))
@@ -502,7 +510,7 @@ class TestGlobalStylesRender:
         assert resp.get_json()['ok'] is False
 
 
-def _admin_client(app, client):
+def _admin_client(app: Any, client: Any) -> Any:
     """注入一个超级管理员会话（绕验证码）。"""
     from tests.factories import make_user
     with app.app_context():

@@ -1,6 +1,9 @@
 """v3.3.5：国际算法（intl）密文与签名兼容性测试。"""
+from __future__ import annotations
+
 import hashlib
 import hmac
+from typing import Any
 
 import pytest
 
@@ -15,7 +18,7 @@ LEGACY_TOKEN = (
 
 
 @pytest.fixture(autouse=True)
-def _intl_env(monkeypatch):
+def _intl_env(monkeypatch: Any) -> None:
     monkeypatch.delenv('ZHYCMS_CRYPTO_PROFILE', raising=False)
     monkeypatch.setattr(crypto, '_resolve_key', lambda: TEST_KEY)
     monkeypatch.setattr(crypto, 'get_profile', lambda: 'intl')

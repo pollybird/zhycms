@@ -1,4 +1,8 @@
 """工作流测试：草稿 → 待审核 → 发布/驳回 → 归档。"""
+from __future__ import annotations
+
+from typing import Any
+
 import pytest
 
 from tests.factories import make_column, make_article
@@ -59,16 +63,18 @@ class _UserStub:
     """
 
     @property
-    def id(self):
+    def id(self) -> int:
         from app.models.user import User
         admin = User.query.filter_by(username='admin').first()
         return admin.id if admin else 1
 
-    def __init__(self, can_review=True, can_publish=True):
+    def __init__(
+        self, can_review: bool = True, can_publish: bool = True,
+    ) -> None:
         self.can_review = can_review
         self.can_publish = can_publish
 
-    def column_flag(self, flag, column_id):
+    def column_flag(self, flag: str, column_id: Any) -> bool:
         return getattr(self, flag, True)
 
 
@@ -105,7 +111,9 @@ class TestWorkflowStateMachine:
 @pytest.mark.workflow
 class TestTransitionService:
 
-    def _make_article(self, app, status, slug):
+    def _make_article(
+        self, app: Any, status: str, slug: str,
+    ) -> tuple[Any, Any]:
         from app.extensions import db
         from tests.factories import make_column, make_article
 
@@ -335,7 +343,9 @@ class TestTransitionService:
 @pytest.mark.workflow
 class TestWorkflowAdminRoutes:
 
-    def _mk(self, app, status, slug):
+    def _mk(
+        self, app: Any, status: str, slug: str,
+    ) -> tuple[Any, Any, Any]:
         from app.extensions import db
         from tests.factories import make_column, make_article
 

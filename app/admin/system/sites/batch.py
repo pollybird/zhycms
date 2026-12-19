@@ -1,11 +1,15 @@
 """站点管理 · batch（v3.3.6 自 app/admin/system/sites.py 拆出）。"""
+from __future__ import annotations
+
 import os
 import re
 from datetime import datetime
+from typing import Any
 
 from flask import (render_template, redirect, url_for, request, flash, session,
                    current_app, abort, jsonify, send_file)
 from flask_babel import gettext as _gettext
+from werkzeug.wrappers import Response
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from sqlalchemy import inspect, text
 from sqlalchemy.exc import SQLAlchemyError
@@ -29,8 +33,8 @@ from ... import admin_bp
 
 from .helpers import *
 
-def _parse_site_ids():
-    ids = []
+def _parse_site_ids() -> list[int]:
+    ids: list[int] = []
     for raw in request.form.getlist('site_ids'):
         try:
             ids.append(int(raw))
@@ -41,7 +45,7 @@ def _parse_site_ids():
 
 @admin_bp.route('/sites/batch', methods=['POST'])
 @permission_required('site:manage')
-def site_batch():
+def site_batch() -> Response:
     from ....services.site_clone import move_site_to_recycle
 
     action = request.form.get('action') or ''
@@ -54,8 +58,8 @@ def site_batch():
         flash(_gettext('请先选择站点'), 'warning')
         return redirect(url_for('admin.site_index'))
 
-    done = []
-    skipped = []
+    done: list[int] = []
+    skipped: list[str] = []
     for site in Site.query.filter(Site.id.in_(site_ids)).all():
         if site.id == DEFAULT_SITE_ID or site.is_default:
             skipped.append(site.name)
@@ -92,12 +96,12 @@ def site_batch():
 
 @admin_bp.route('/sites/batch/assign-role', methods=['POST'])
 @permission_required('site:manage')
-def site_batch_assign_role():
+def site_batch_assign_role() -> Response:
     from ....models.rbac import Role, UserRole
     from ....models.user import User
     from ....services.user_service import assignable_site_roles
 
-    user_id = request.form.get('user_id')
+    user_id: Any = request.form.get('user_id')
     role_code = (request.form.get('role_code') or '').strip()
     site_ids = _parse_site_ids()
 
@@ -133,7 +137,7 @@ def site_batch_assign_role():
 
 @admin_bp.route('/sites/recycle')
 @permission_required('site:manage')
-def site_recycle():
+def site_recycle() -> str:
     from ....models.site_recycle import SiteRecycleBin
 
     records = SiteRecycleBin.query.filter(
@@ -146,7 +150,7 @@ def site_recycle():
 
 @admin_bp.route('/sites/recycle/<int:rid>/restore', methods=['POST'])
 @permission_required('site:manage')
-def site_recycle_restore(rid):
+def site_recycle_restore(rid: int) -> Response:
     from ....models.site_recycle import SiteRecycleBin
     from ....services.site_clone import restore_site
 
@@ -166,7 +170,7 @@ def site_recycle_restore(rid):
 
 @admin_bp.route('/sites/recycle/<int:rid>/purge', methods=['POST'])
 @permission_required('site:manage')
-def site_recycle_purge(rid):
+def site_recycle_purge(rid: int) -> Response:
     from ....models.site_recycle import SiteRecycleBin
     from ....services.site_backup import BackupError
     from ....services.site_clone import purge_site

@@ -12,9 +12,10 @@ analytics_head() / analytics_body() 注册为 Jinja 全局函数（核心自动�
   - 代码一律 |safe 渲染（统计代码本就是可执行 JS，无需转义）；
   - 双层开关：插件未启用 → 核心守卫返回 ''；启用但 analytics_enable!=1 → 函数返回 ''。
 """
+from __future__ import annotations
 
 
-def analytics_head():
+def analytics_head() -> str:
     """</head> 前注入：Google Analytics + 百度统计 + 站长工具 + 自定义 head 代码。
 
     插件未启用时由核心 _guarded_global 守卫返回 ''；启用但总开关关闭亦返回 ''。
@@ -31,7 +32,7 @@ def analytics_head():
     return ''.join(p for p in parts if p.strip())
 
 
-def analytics_body():
+def analytics_body() -> str:
     """</body> 前注入：自定义 body 代码。
 
     插件未启用时由核心 _guarded_global 守卫返回 ''；启用但总开关关闭亦返回 ''。

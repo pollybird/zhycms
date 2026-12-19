@@ -3,7 +3,10 @@
 迁移核心用 SQLite→SQLite 验证（目标 dialect 无序列重置，逻辑自动跳过）；
 MySQL/PostgreSQL 目标需真实服务器，不纳入单测。
 """
+from __future__ import annotations
+
 import os
+from typing import Any
 
 import pytest
 from sqlalchemy import (
@@ -15,14 +18,14 @@ from sqlalchemy import inspect as sa_inspect
 PLUGIN = 'db_migrator'
 
 
-def _enable(app):
+def _enable(app: Any) -> None:
     from app.plugin_system import enable_plugin
     with app.app_context():
         err = enable_plugin(PLUGIN)
         assert err is None, f'启用插件失败: {err}'
 
 
-def _target_uri(tmp_path):
+def _target_uri(tmp_path: Any) -> str:
     return 'sqlite:///' + str(tmp_path / 'target.db')
 
 
@@ -251,7 +254,7 @@ class TestCapMysqlIndexColumns:
     """_cap_mysql_index_columns：老版 MySQL 767 字节索引前缀限制（utf8mb4）。"""
 
     @staticmethod
-    def _fake_engine(dialect_name):
+    def _fake_engine(dialect_name: str) -> Any:
         class _Dialect:
             name = dialect_name
         class _Engine:

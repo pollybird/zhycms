@@ -9,11 +9,17 @@
   前台请求：`?site=<slug|id>`（仅登录后台用户可临时切换）→
             Host 精确匹配 `sites.domain` → 子域首标签匹配 `sites.subdomain` → 默认 0
 """
+from __future__ import annotations
+
 import logging
+from typing import TYPE_CHECKING, Any
 
 from flask import g, has_app_context, has_request_context, request, session
 
 from .models.site import DEFAULT_SITE_ID
+
+if TYPE_CHECKING:
+    from .models.site import Site
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +27,7 @@ logger = logging.getLogger(__name__)
 SESSION_KEY = 'admin_site_id'
 
 
-def _is_admin_request():
+def _is_admin_request() -> bool:
     try:
         bp = request.blueprint or ''
         return bp == 'admin' or bp == 'admin_auth' or bp.startswith('admin')
@@ -30,11 +36,11 @@ def _is_admin_request():
         return False
 
 
-def _site_rows():
+def _site_rows() -> list[Site]:
     """请求级缓存：返回未删除站点列表（每请求最多一次查询）。"""
     if not has_app_context():
         return []
-    rows = g.get('_sites_all')
+    rows: list[Site] | None = g.get('_sites_all')
     if rows is not None:
         return rows
     try:
@@ -48,7 +54,7 @@ def _site_rows():
     return rows
 
 
-def _match_site(rows, ident):
+def _match_site(rows: list[Site], ident: Any) -> Site | None:
     if ident is None:
         return None
     ident = str(ident).strip()
@@ -67,7 +73,7 @@ def _match_site(rows, ident):
     return None
 
 
-def _user_can_access(site_id):
+def _user_can_access(site_id: int) -> bool:
     """当前登录用户是否可访问指定站点（未登录访客放行，校验异常按拒绝处理）。"""
     try:
         from flask_login import current_user
@@ -80,14 +86,14 @@ def _user_can_access(site_id):
         return False
 
 
-def _first_accessible_site(rows):
+def _first_accessible_site(rows: list[Site]) -> Site | None:
     for s in rows:
         if _user_can_access(s.id):
             return s
     return None
 
 
-def _match_host_site(rows):
+def _match_host_site(rows: list[Site]) -> int | None:
     """按当前请求 Host 匹配站点 id。
 
     v3.3.4 解析优先级：
@@ -105,12 +111,12 @@ def _match_host_site(rows):
     if not host:
         return None
     try:
-        mapping = site_domain_map()
+        mapping: dict[Any, list[str | None]] = site_domain_map()
     except Exception as e:
         logger.debug('附加域名读取失败，按空处理：%s', e)
         mapping = {}
 
-    def _domains(site):
+    def _domains(site: Site) -> set[str]:
         values = [Site.normalize_host(site.domain)]
         values.extend(mapping.get(site.id, []))
         return {v for v in values if v}
@@ -146,7 +152,7 @@ def _match_host_site(rows):
     return None
 
 
-def _resolve_site_id():
+def _resolve_site_id() -> int:
     rows = _site_rows()
     if not rows:
         return DEFAULT_SITE_ID
@@ -211,7 +217,7 @@ def _resolve_site_id():
     return default_id
 
 
-def select_site():
+def select_site() -> None:
     """每请求首调：解析并缓存当前站点 id。注册于 app.before_request。
 
     注意：作为 before_request 必须返回 None（返回非 None 会被 Flask 当作响应）。
@@ -230,7 +236,7 @@ def select_site():
     return None
 
 
-def current_site_id():
+def current_site_id() -> int:
     """当前站点 id（无请求上下文/未解析时返回默认站点 0）。"""
     if has_app_context():
         sid = getattr(g, 'current_site_id', None)
@@ -239,7 +245,7 @@ def current_site_id():
     return DEFAULT_SITE_ID
 
 
-def set_current_site(site_id):
+def set_current_site(site_id: int) -> None:
     """显式设置当前站点（后台切换器/测试使用）。"""
     if has_app_context():
         g.current_site_id = int(site_id)
@@ -247,7 +253,7 @@ def set_current_site(site_id):
         session[SESSION_KEY] = int(site_id)
 
 
-def invalidate_site_cache():
+def invalidate_site_cache() -> None:
     """站点 CRUD 后失效请求级站点缓存。"""
     if has_app_context():
         g.pop('_sites_all', None)
@@ -256,7 +262,7 @@ def invalidate_site_cache():
             g.pop(k, None)
 
 
-def current_site():
+def current_site() -> Site | None:
     """返回当前站点 ORM 对象（不存在时 None）。"""
     sid = current_site_id()
     try:
@@ -271,7 +277,8 @@ def current_site():
         return None
 
 
-def site_url(site_id, endpoint='frontend.index', **values):
+def site_url(
+        site_id: int, endpoint: str = 'frontend.index', **values: Any) -> str:
     """生成跨站点绝对 URL（站群互链/站点导航用）。
 
     优先使用 `sites.domain`；仅有 `subdomain` 时基于 `Setting.site_url`
@@ -308,7 +315,7 @@ def site_url(site_id, endpoint='frontend.index', **values):
     return f'{scheme}://{host}{path}'
 
 
-def can_access_site(user, site_id):
+def can_access_site(user: Any, site_id: int) -> bool:
     """判断后台用户是否可访问指定站点。
 
     规则（v3.2.3 站点级角色）：
@@ -349,7 +356,7 @@ def can_access_site(user, site_id):
     return False
 
 
-def accessible_sites(user):
+def accessible_sites(user: Any) -> list[Site]:
     """返回用户可见站点列表（后台切换器数据源）。
 
     v3.2.1：站点列表与站点权限各查一次，内存过滤（消除 N+1）；
@@ -373,6 +380,7 @@ def accessible_sites(user):
         if cached is not None:
             return cached
 
+    result: list[Site]
     from .models.rbac import UserSitePermission, ROLE_READONLY_VIEWER
     scoped_sites = user.site_scoped_role_sites()
     has_global_role = any(r.site_id is None for r in (user.role_assignments or []))

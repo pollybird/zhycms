@@ -5,22 +5,28 @@ cache.clear()——Redis 下即 KEYS <prefix>* + 单条大 DEL，缓存键多时
 Redis 并占用大量内存，导致文章保存请求超过 gunicorn 超时（nginx 记录
 upstream prematurely closed connection）。本文件锁定新的 SCAN 批量实现。
 """
+from __future__ import annotations
+
 import fnmatch
+from collections.abc import Iterator
+from typing import Any
 
 from app.extensions import cache
 
 
 class _FakeRedisClient:
-    def __init__(self, keys):
+    def __init__(self, keys: Any) -> None:
         self.store = set(keys)
-        self.batches = []
+        self.batches: list[list[Any]] = []
 
-    def scan_iter(self, match=None, count=None):
+    def scan_iter(
+        self, match: str | None = None, count: int | None = None,
+    ) -> Iterator[Any]:
         for key in sorted(self.store):
             if match is None or fnmatch.fnmatch(str(key), match):
                 yield key
 
-    def delete(self, *keys):
+    def delete(self, *keys: Any) -> int:
         self.batches.append(list(keys))
         for key in keys:
             self.store.discard(key)
@@ -30,10 +36,10 @@ class _FakeRedisClient:
 class _FakeBackend:
     key_prefix = 'zhycms:cache:'
 
-    def __init__(self, keys):
+    def __init__(self, keys: Any) -> None:
         self._read_client = _FakeRedisClient(keys)
 
-    def keys(self, *args, **kwargs):  # pragma: no cover - 被调用即失败
+    def keys(self, *args: Any, **kwargs: Any) -> None:  # pragma: no cover - 被调用即失败
         raise AssertionError('不应使用阻塞的 KEYS 命令')
 
 

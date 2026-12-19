@@ -8,7 +8,11 @@
   - 0012 降级预检：跨站重复值可被识别
   - 边界项：域名/子域规范化、子域唯一、sort_order 校验、删站内容检查、site_url
 """
+from __future__ import annotations
+
 import importlib
+from collections.abc import Iterator
+from typing import Any
 
 import pytest
 
@@ -18,8 +22,11 @@ from app.models.site import Site, DEFAULT_SITE_ID
 pytestmark = pytest.mark.sites
 
 
-def _mk_site(app, slug='site-b', name='站点B', domain=None, subdomain=None,
-             status='open'):
+def _mk_site(
+    app: Any, slug: str = 'site-b', name: str = '站点B',
+    domain: str | None = None, subdomain: str | None = None,
+    status: str = 'open',
+) -> int:
     with app.app_context():
         site = Site(name=name, slug=slug, domain=domain, subdomain=subdomain,
                     status=status)
@@ -28,7 +35,7 @@ def _mk_site(app, slug='site-b', name='站点B', domain=None, subdomain=None,
         return site.id
 
 
-def _mk_user(app, username, site_ids=()):
+def _mk_user(app: Any, username: str, site_ids: Any = ()) -> int:
     """创建非超管用户；site_ids 非空时写入站点绑定（限制可见站点）。"""
     with app.app_context():
         from app.models.rbac import UserSitePermission
@@ -43,14 +50,14 @@ def _mk_user(app, username, site_ids=()):
         return user.id
 
 
-def _login(client, uid):
+def _login(client: Any, uid: int) -> None:
     with client.session_transaction() as sess:
         sess['_user_id'] = str(uid)
         sess['_fresh'] = True
 
 
 @pytest.fixture(autouse=True)
-def _clean_sites(app):
+def _clean_sites(app: Any) -> Iterator[None]:
     yield
     with app.app_context():
         from app.models.article import Article

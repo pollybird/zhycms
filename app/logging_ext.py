@@ -4,7 +4,13 @@
 请求内使用 `g.current_site_id`（由 select_site 写入）；无请求上下文
 （CLI、迁移、定时任务）统一输出 `-`。
 """
+from __future__ import annotations
+
 import logging
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from flask import Flask
 
 DEFAULT_LOG_FORMAT = (
     '%(asctime)s %(levelname)s [site=%(site_id)s] %(name)s: %(message)s'
@@ -19,7 +25,7 @@ logger = logging.getLogger(__name__)
 class SiteContextFilter(logging.Filter):
     """为 LogRecord 补充 site_id 属性；异常时降级为 `-`。"""
 
-    def filter(self, record):
+    def filter(self, record: Any) -> bool:
         try:
             from flask import g, has_app_context, has_request_context
             if has_app_context() and has_request_context():
@@ -33,7 +39,7 @@ class SiteContextFilter(logging.Filter):
         return True
 
 
-def install_logging(app):
+def install_logging(app: Flask) -> None:
     """把站点过滤器与格式挂到现有 handler；重复调用保持幂等。"""
     fmt = app.config.get('LOG_FORMAT') or DEFAULT_LOG_FORMAT
     formatter = logging.Formatter(fmt)

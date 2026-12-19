@@ -6,6 +6,8 @@
 - app.startup.*          迁移引导、调度器、运行时配置
 - app.utils.bootstrap    默认数据与演示内容
 """
+from __future__ import annotations
+
 from .core.admin_urls import admin_url_for
 from .core.csp import _build_csp
 from .core.flask_ext import _TemplateRequestProxy

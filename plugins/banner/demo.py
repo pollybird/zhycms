@@ -3,6 +3,8 @@
 仅生成「home-hero」演示分组与 3 张外链演示图（项目自带演示图路径）；
 generate 前先清理本插件的同名分组，保证重复生成幂等（防 slug 唯一约束冲突）。
 """
+from __future__ import annotations
+
 from datetime import datetime
 
 from app.extensions import db
@@ -12,7 +14,7 @@ from .models import BannerGroup, Banner
 _DEMO_IMG = '/static/uploads/demo'
 
 
-def generate(industry):
+def generate(industry: str) -> None:
     # 幂等：先清理本插件演示分组（items 级联删除）
     for g in BannerGroup.query.filter_by(slug='home-hero').all():
         db.session.delete(g)

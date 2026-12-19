@@ -10,9 +10,12 @@
   - 备份/恢复的 openGauss 分支与工具路径解析
   - healthz 方言字段与初始化向导 openGauss 选项
 """
+from __future__ import annotations
+
 import gzip
 import json
 import types
+from typing import Any
 
 import pytest
 from sqlalchemy.dialects import registry
@@ -196,7 +199,9 @@ def test_create_app_records_dialect(app):
 
 
 class TestBackupTargetParsing:
-    def _parse(self, app, monkeypatch, uri):
+    def _parse(
+        self, app: Any, monkeypatch: Any, uri: str,
+    ) -> tuple[Any, ...]:
         with app.app_context():
             monkeypatch.setitem(app.config, 'SQLALCHEMY_DATABASE_URI', uri)
             return backup_utils._db_type_and_path()

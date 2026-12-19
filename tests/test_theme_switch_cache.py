@@ -3,11 +3,16 @@
 复现：开启前台整页缓存后，切换主题若不清缓存且缓存键不含主题，
 旧主题渲染的整页 HTML 会在 TTL 内继续命中，导致不同页面主题不一致。
 """
+from __future__ import annotations
+
+from collections.abc import Iterator
+from typing import Any
+
 import pytest
 
 
 @pytest.fixture
-def cache_isolation(app, client):
+def cache_isolation(app: Any, client: Any) -> Iterator[Any]:
     """开启页面缓存，结束后恢复现场（主题 / 缓存开关 / 清空缓存）。"""
     from app.extensions import db, cache
     from app.models.setting import Setting
@@ -25,7 +30,7 @@ def cache_isolation(app, client):
         cache.clear()
 
 
-def _set_theme(app, slug):
+def _set_theme(app: Any, slug: str) -> None:
     from app.extensions import db
     from app.models.setting import Setting
     with app.app_context():

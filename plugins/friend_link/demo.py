@@ -3,6 +3,8 @@
 沿用核心演示数据的链接内容；generate 前先清理本插件全部数据，
 保证重复生成幂等（替代核心 _clean_demo_data 原有的 FriendLink 清理）。
 """
+from __future__ import annotations
+
 from datetime import datetime
 
 from app.extensions import db
@@ -28,7 +30,7 @@ _DEMO_LINKS = {
 }
 
 
-def generate(industry):
+def generate(industry: str) -> None:
     # 幂等：先清理本插件全部数据
     FriendLink.query.delete()
     db.session.flush()

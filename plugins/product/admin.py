@@ -8,10 +8,15 @@
   - content:create/edit/delete/batch + 栏目绑定管栏目内增删改（与文章一致）
     因产品路由不带 cid 路径参数，栏目校验在视图内手动执行 can_access_column。
 """
-import json
+from __future__ import annotations
+
+from collections.abc import Callable
 from functools import wraps
+import json
+from typing import Any, cast
 
 from flask import render_template, redirect, url_for, request, flash, abort
+from werkzeug.wrappers import Response
 
 from app.extensions import db
 from app.admin import admin_bp
@@ -38,19 +43,19 @@ _IMAGE_EXTS = list(_U.IMAGE_EXTS)
 # 守卫与小工具
 # ============================================================
 
-def _gate(view):
+def _gate(view: Callable[..., Any]) -> Callable[..., Any]:
     """插件启用守卫：未启用 → 404。"""
     @wraps(view)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
         if not plugin_enabled('product'):
             abort(404)
         return view(*args, **kwargs)
     return wrapper
 
 
-def _visible_list_columns():
+def _visible_list_columns() -> list[Column]:
     """当前用户可管理的列表栏目（树序由模板缩进处理，这里按 id 排）。"""
-    cols = Column.query.filter_by(
+    cols: list[Column] = Column.query.filter_by(
         type='list', is_deleted=False, site_id=current_site_id()
     ).order_by(Column.id).all()
     from flask_login import current_user
@@ -62,7 +67,7 @@ def _visible_list_columns():
     return [c for c in cols if c.id in allowed]
 
 
-def _check_column_access(col_id):
+def _check_column_access(col_id: int) -> None:
     """视图内栏目级权限校验（超管放行）。"""
     from flask_login import current_user
     if getattr(current_user, 'is_super', False):
@@ -71,19 +76,19 @@ def _check_column_access(col_id):
         abort(403)
 
 
-def _check_columns_access(col_ids):
+def _check_columns_access(col_ids: list[int]) -> None:
     for cid in set(col_ids):
         _check_column_access(cid)
 
 
-def _to_int(val, default=0):
+def _to_int(val: Any, default: int = 0) -> int:
     try:
         return int(val)
     except (TypeError, ValueError):
         return default
 
 
-def _parse_specs(raw):
+def _parse_specs(raw: str | None) -> list[dict[str, Any]] | None:
     """解析并规整规格参数 JSON；非法输入返回 None（由调用方 flash 提示）。"""
     raw = (raw or '').strip()
     if not raw:
@@ -94,11 +99,11 @@ def _parse_specs(raw):
         return None
     if not isinstance(data, list):
         return None
-    result = []
+    result: list[dict[str, Any]] = []
     for g in data:
         if not isinstance(g, dict):
             continue
-        items = []
+        items: list[dict[str, str]] = []
         for it in (g.get('items') or []):
             if not isinstance(it, dict):
                 continue
@@ -112,7 +117,7 @@ def _parse_specs(raw):
     return result
 
 
-def _serialize_specs(groups):
+def _serialize_specs(groups: list[dict[str, Any]]) -> str:
     return json.dumps(groups, ensure_ascii=False, separators=(',', ':'))
 
 
@@ -125,8 +130,8 @@ def _serialize_specs(groups):
 @permission_required('product:manage',
                      any_of=['content:edit', 'content:create',
                              'content:delete', 'content:batch'])
-def product_index():
-    col = None
+def product_index() -> str:
+    col: Column | None = None
     cid = request.args.get('cid', type=int)
     if cid:
         col = Column.query.filter_by(
@@ -173,7 +178,7 @@ def product_index():
 @permission_required('product:manage',
                      any_of=['content:edit', 'content:create',
                              'content:delete', 'content:batch'])
-def product_column_index(cid):
+def product_column_index(cid: int) -> Response:
     """栏目维度入口（同文章习惯）：转到全局列表页并锁定该栏目。"""
     Column.query.filter_by(
         id=cid, site_id=current_site_id()).first_or_404()
@@ -187,7 +192,7 @@ def product_column_index(cid):
 @admin_bp.route('/products/create', methods=['GET', 'POST'])
 @_gate
 @permission_required('content:create')
-def product_create():
+def product_create() -> Response | str:
     if request.method == 'POST':
         product = _save_product(None)
         if product is None:
@@ -195,7 +200,7 @@ def product_create():
                                     cid=request.values.get('cid', type=int)))
         return redirect(url_for('admin.product_edit', pid=product.id))
     cid = request.args.get('cid', type=int)
-    pre_col = None
+    pre_col: Column | None = None
     if cid:
         pre_col = Column.query.filter_by(
             id=cid, is_deleted=False, site_id=current_site_id()).first()
@@ -211,8 +216,8 @@ def product_create():
 @admin_bp.route('/products/<int:pid>/edit', methods=['GET', 'POST'])
 @_gate
 @permission_required('content:edit')
-def product_edit(pid):
-    product = Product.query.filter_by(
+def product_edit(pid: int) -> Response | str:
+    product: Product = Product.query.filter_by(
         id=pid, site_id=current_site_id()).first_or_404()
     if product.is_deleted:
         abort(404)
@@ -229,21 +234,23 @@ def product_edit(pid):
                            default_locale=get_default_locale())
 
 
-def _save_product(product):
+def _save_product(product: Product | None) -> Product | None:
     """表单保存（新增/编辑共用）。失败 flash 并返回 None。"""
     from flask_login import current_user
 
     is_new = product is None
     if is_new:
         product = Product()
+    product = cast(Product, product)
 
     title = (request.form.get('title') or '').strip()
     column_id = request.form.get('column_id', type=int)
     if not title:
         flash(_gettext('标题必填'), 'danger')
         return None
-    col = Column.query.filter_by(id=column_id or 0, is_deleted=False,
-                                 site_id=current_site_id()).first() if column_id else None
+    col: Column | None = Column.query.filter_by(
+        id=column_id or 0, is_deleted=False, site_id=current_site_id()
+    ).first() if column_id else None
     if col is None or col.type != 'list':
         flash(_gettext('请选择有效的列表栏目'), 'danger')
         return None
@@ -263,7 +270,7 @@ def _save_product(product):
         flash(_gettext('相册数据异常（包含非本产品图片），已拒绝保存'), 'danger')
         return None
 
-    new_urls = []
+    new_urls: list[str] = []
     for f in request.files.getlist('gallery_files'):
         if not f or not f.filename:
             continue
@@ -272,7 +279,7 @@ def _save_product(product):
         if err:
             flash(_gettext('相册图片上传失败：{0}').format(err), 'danger')
             return None
-        new_urls.append(url)
+        new_urls.append(cast(str, url))
     gallery_urls = kept + new_urls
 
     # ---- 封面 ----
@@ -335,7 +342,7 @@ def _save_product(product):
     return product
 
 
-def _save_product_translations(product):
+def _save_product_translations(product: Product) -> bool:
     """保存产品各语种翻译（v2.5.0；v2.5.2 增加规格参数）。
 
     表单字段命名：{field}_{locale}，如 title_en / content_en / specs_json_en。
@@ -348,7 +355,9 @@ def _save_product_translations(product):
     if not locales:
         return True
 
-    existing = {tr.locale: tr for tr in product.translations}
+    existing: dict[str, ProductTranslation] = {
+        tr.locale: tr for tr in cast(list[Any], product.translations)
+    }
 
     trans_fields = ('title', 'summary', 'content',
                     'seo_title', 'seo_keywords', 'seo_description')
@@ -384,8 +393,8 @@ def _save_product_translations(product):
 @admin_bp.route('/products/<int:pid>/delete', methods=['POST'])
 @_gate
 @permission_required('content:delete')
-def product_delete(pid):
-    product = Product.query.filter_by(
+def product_delete(pid: int) -> Response:
+    product: Product = Product.query.filter_by(
         id=pid, site_id=current_site_id()).first_or_404()
     if product.is_deleted:
         abort(404)
@@ -405,14 +414,14 @@ def product_delete(pid):
 @admin_bp.route('/products/batch', methods=['POST'])
 @_gate
 @permission_required('content:batch')
-def product_batch():
+def product_batch() -> Response:
     action = request.form.get('action')
     ids = [int(i) for i in request.form.getlist('ids[]') if i.isdigit()]
     if not ids:
         flash(_gettext('未选择产品'), 'warning')
         return redirect(url_for('admin.product_index'))
 
-    products = Product.query.filter(Product.id.in_(ids),
+    products: list[Product] = Product.query.filter(Product.id.in_(ids),
                                     Product.is_deleted == False,  # noqa: E712
                                     Product.site_id == current_site_id()).all()
     if not products:
@@ -420,7 +429,7 @@ def product_batch():
         return redirect(url_for('admin.product_index'))
     _check_columns_access([p.column_id for p in products])
 
-    col_ids = set()
+    col_ids: set[int] = set()
     if action == 'enable':
         for p in products:
             p.is_enabled = True
@@ -435,9 +444,9 @@ def product_batch():
             col_ids.add(p.column_id)
     elif action == 'move':
         target_id = request.form.get('target_column_id', type=int)
-        target = Column.query.filter_by(id=target_id or 0, type='list',
-                                        is_deleted=False,
-                                        site_id=current_site_id()).first()
+        target: Column | None = Column.query.filter_by(
+            id=target_id or 0, type='list', is_deleted=False,
+            site_id=current_site_id()).first()
         if target is None:
             flash(_gettext('目标栏目无效'), 'danger')
             return redirect(url_for('admin.product_index'))

@@ -9,6 +9,8 @@
   - 日志站点标签
   - 审计导出按站点过滤
 """
+from __future__ import annotations
+
 import html
 import importlib.util
 import io
@@ -16,8 +18,10 @@ import json
 import logging
 import re
 import uuid
+from collections.abc import Iterator
 from datetime import date
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -30,11 +34,14 @@ pytestmark = pytest.mark.sites
 # 辅助
 # ============================================================
 
-def _uniq(prefix):
+def _uniq(prefix: str) -> str:
     return f'{prefix}-{uuid.uuid4().hex[:8]}'
 
 
-def _mk_site(app, *, domain=None, subdomain=None, slug=None):
+def _mk_site(
+    app: Any, *, domain: str | None = None,
+    subdomain: str | None = None, slug: str | None = None,
+) -> int:
     from app.models.site import Site
     with app.app_context():
         site = Site(name=f'站点-{slug}', slug=slug,
@@ -44,7 +51,9 @@ def _mk_site(app, *, domain=None, subdomain=None, slug=None):
         return site.id
 
 
-def _mk_column(app, site_id, slug=None):
+def _mk_column(
+    app: Any, site_id: int, slug: str | None = None,
+) -> int:
     from app.models.column import Column
     with app.app_context():
         column = Column(site_id=site_id, name='测试栏目',
@@ -54,7 +63,9 @@ def _mk_column(app, site_id, slug=None):
         return column.id
 
 
-def _mk_article(app, site_id, column_id, viewed=0):
+def _mk_article(
+    app: Any, site_id: int, column_id: int, viewed: int = 0,
+) -> int:
     from app.models.article import Article
     with app.app_context():
         article = Article(site_id=site_id, column_id=column_id,
@@ -64,14 +75,14 @@ def _mk_article(app, site_id, column_id, viewed=0):
         return article.id
 
 
-def _role_id(code):
+def _role_id(code: str) -> int:
     from app.models.rbac import Role
     role = Role.query.filter_by(code=code, is_deleted=False).first()
     assert role is not None, f'预设角色缺失：{code}'
     return role.id
 
 
-def _mk_user(app, username, assignments):
+def _mk_user(app: Any, username: str, assignments: Any) -> int:
     from app.models.rbac import UserRole
     from app.models.user import User
     with app.app_context():
@@ -86,14 +97,14 @@ def _mk_user(app, username, assignments):
         return user.id
 
 
-def _login(client, uid):
+def _login(client: Any, uid: int) -> None:
     with client.session_transaction() as sess:
         sess['_user_id'] = str(uid)
         sess['_fresh'] = True
 
 
 @pytest.fixture(autouse=True)
-def _clean_v327(app):
+def _clean_v327(app: Any) -> Iterator[None]:
     """清理本文件创建的站点/用户及指标、审计数据。"""
     yield
     from app.models.article import Article
@@ -247,7 +258,7 @@ def test_deploy_page_matches_rendered_fragment(admin_client, app):
     assert html.unescape(match.group(1)).strip() == expected.strip()
 
 
-def _admin_id(app):
+def _admin_id(app: Any) -> int:
     from app.models.user import User
     with app.app_context():
         return User.query.filter_by(username='admin').first().id

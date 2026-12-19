@@ -5,12 +5,19 @@
   - 岗位保存/删除/上下架时由 admin.py 调用核心 reindex_object/unindex_object
   - 索引后端零命中/故障时，SQL 兜底检索同样覆盖岗位
 """
+from __future__ import annotations
+
+from collections.abc import Iterator
 import logging
+from typing import TYPE_CHECKING, Any
 
 from app.extensions import db
 from app.utils.search import SearchProvider, _search_locale
 from app.utils.db_utils import escape_like, LIKE_ESCAPE
 from app.utils.i18n_content import t_field, get_default_locale
+
+if TYPE_CHECKING:
+    from .models import RecruitJob
 
 logger = logging.getLogger(__name__)
 
@@ -20,18 +27,18 @@ RECRUIT_TYPE = 'recruit_job'
 _TYPE_LABELS = {'zh': '招聘岗位'}
 
 
-def _type_label(locale):
+def _type_label(locale: str) -> str:
     return _TYPE_LABELS.get(locale, 'Jobs')
 
 
-def _job_summary(job, locale):
+def _job_summary(job: RecruitJob, locale: str) -> str:
     """岗位摘要：结构化字段拼接（部门 · 地点 · 薪资）。"""
     parts = [t_field(job, 'department', locale) or job.department,
              job.location, job.salary]
     return ' · '.join(p for p in parts if p)
 
 
-def _job_doc(job, locale):
+def _job_doc(job: RecruitJob, locale: str) -> dict[str, Any] | None:
     """构造岗位在指定语言下的索引文档 dict（无标题返回 None）。"""
     title = t_field(job, 'title', locale) or job.title or ''
     if not title:
@@ -49,7 +56,7 @@ def _job_doc(job, locale):
     }
 
 
-def _job_item(job, loc):
+def _job_item(job: RecruitJob, loc: str) -> dict[str, Any]:
     """构造 SQL 兜底搜索结果项。"""
     return {
         'id': job.id,
@@ -73,20 +80,20 @@ class RecruitSearchProvider(SearchProvider):
 
     # ---- 索引 ----
 
-    def iter_docs(self, locale):
+    def iter_docs(self, locale: str) -> Iterator[dict[str, Any]]:
         """重建索引：产出全部启用且未删除岗位在指定语言下的文档。"""
         from .models import RecruitJob
-        jobs = RecruitJob.query.filter_by(
+        jobs: list[RecruitJob] = RecruitJob.query.filter_by(
             is_enabled=True, is_deleted=False).all()
         for j in jobs:
             doc = _job_doc(j, locale)
             if doc:
                 yield doc
 
-    def get_doc(self, obj_id, locale):
+    def get_doc(self, obj_id: int, locale: str) -> dict[str, Any] | None:
         """单条岗位文档（实时索引用）；不存在/下架/删除返回 None。"""
         from .models import RecruitJob
-        j = RecruitJob.query.filter_by(
+        j: RecruitJob | None = RecruitJob.query.filter_by(
             id=obj_id, is_enabled=True, is_deleted=False).first()
         if j is None:
             return None
@@ -94,7 +101,10 @@ class RecruitSearchProvider(SearchProvider):
 
     # ---- SQL 兜底 ----
 
-    def sql_search(self, keyword, locale, page=1, per_page=20, site_id=None):
+    def sql_search(
+        self, keyword: str, locale: str, page: int = 1, per_page: int = 20,
+        site_id: int | None = None,
+    ) -> tuple[list[dict[str, Any]], int]:
         """岗位 LIKE 检索（非默认语言同时匹配 recruit_job_translations）。"""
         from .models import RecruitJob, RecruitJobTranslation
         like = f'%{escape_like(keyword)}%'
@@ -134,7 +144,7 @@ class RecruitSearchProvider(SearchProvider):
 
     # ---- 结果 URL ----
 
-    def build_url(self, item):
+    def build_url(self, item: dict[str, Any]) -> str:
         """岗位详情 URL：伪静态开 → /job-{id}.html，否则动态路由。"""
         from flask import url_for
         from app.models.setting import Setting

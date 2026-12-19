@@ -4,10 +4,15 @@
 生效机制），路径 /oss-storage（实际 /<后台前缀>/oss-storage）；
 未启用插件时 404。
 """
-import importlib
+from __future__ import annotations
+
+from collections.abc import Callable
 from functools import wraps
+import importlib
+from typing import Any
 
 from flask import render_template, redirect, url_for, request, flash, abort
+from werkzeug.wrappers import Response
 
 from app.extensions import db
 from app.admin import admin_bp
@@ -47,17 +52,17 @@ _SDK_INFO = (
 )
 
 
-def _gate(view):
+def _gate(view: Callable[..., Any]) -> Callable[..., Any]:
     @wraps(view)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
         if not plugin_enabled('oss_storage'):
             abort(404)
         return view(*args, **kwargs)
     return wrapper
 
 
-def _sdk_status():
-    result = []
+def _sdk_status() -> list[dict[str, Any]]:
+    result: list[dict[str, Any]] = []
     for driver, label, module_name, pip_name in _SDK_INFO:
         try:
             importlib.import_module(module_name)
@@ -73,7 +78,7 @@ def _sdk_status():
 @admin_bp.route('/oss-storage', methods=['GET', 'POST'])
 @_gate
 @permission_required('oss_storage:manage')
-def oss_storage_index():
+def oss_storage_index() -> Response | str:
     migrate_plan = None
     if request.method == 'POST':
         action = request.form.get('action', 'save')
@@ -90,8 +95,8 @@ def oss_storage_index():
                            migrate_plan=migrate_plan)
 
 
-def _save_settings():
-    changed = []
+def _save_settings() -> Response:
+    changed: list[str] = []
     for key in _FIELDS:
         val = request.form.get(key) or ''
         if key in _SECRET_FIELDS and not val:
@@ -144,7 +149,7 @@ def _save_settings():
 @admin_bp.route('/oss-storage/test', methods=['POST'])
 @_gate
 @permission_required('oss_storage:manage')
-def oss_storage_test():
+def oss_storage_test() -> Response:
     driver_name = (request.form.get('driver') or '').strip()
     if driver_name not in ('aliyun', 'tencent', 'qiniu'):
         flash(_gettext('请选择要测试的云厂商'), 'warning')
@@ -158,7 +163,7 @@ def oss_storage_test():
     return redirect(url_for('admin.oss_storage_index'))
 
 
-def _migrate_preview():
+def _migrate_preview() -> str:
     plan = migrate_tool.dry_run()
     audit_log(OP_UPDATE, AUDIT_MODULE, None, '迁移预览',
               {'files_total': plan['files_total'], 'url_hits': plan['url_hits']})
@@ -169,7 +174,7 @@ def _migrate_preview():
                            migrate_plan=plan)
 
 
-def _migrate_run():
+def _migrate_run() -> Response:
     driver_name = Setting.get('storage_driver', 'local')
     if driver_name == 'local':
         flash(_gettext('当前为本地存储驱动，请先在上方选择并保存云端驱动后再迁移'), 'warning')

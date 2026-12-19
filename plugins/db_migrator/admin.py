@@ -11,13 +11,18 @@
   - switch_engine：运行时热切换 SQLAlchemy 引擎，勾选「立即切换」时免重启
     即时生效；切换失败自动回滚配置继续用旧库
 """
+from __future__ import annotations
+
+from collections.abc import Callable
 from functools import wraps
+from typing import Any
 
 from flask import (
     render_template, redirect, url_for, request, flash, abort, jsonify,
     current_app,
 )
 from flask_babel import gettext as _gettext
+from werkzeug.wrappers import Response
 
 from app.extensions import db
 from app.admin import admin_bp
@@ -39,17 +44,17 @@ DB_TYPES = [
 ]
 
 
-def _gate(view):
+def _gate(view: Callable[..., Any]) -> Callable[..., Any]:
     """插件启用守卫：未启用 → 404。"""
     @wraps(view)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
         if not plugin_enabled('db_migrator'):
             abort(404)
         return view(*args, **kwargs)
     return wrapper
 
 
-def _build_target_uri():
+def _build_target_uri() -> str:
     """从表单构造目标库 URI（复用 setup 向导的 build_uri，密码特殊字符已转义）。"""
     return build_uri(
         request.form.get('db_type') or '',
@@ -61,7 +66,7 @@ def _build_target_uri():
     )
 
 
-def _current_db_label():
+def _current_db_label() -> str:
     """当前数据库的展示信息（方言 + 主机/库名，不含凭据）。"""
     url = db.engine.url
     name = url.drivername
@@ -72,7 +77,7 @@ def _current_db_label():
 @admin_bp.route('/db-migrator', methods=['GET'])
 @_gate
 @permission_required('db_migrator:manage')
-def db_migrator_index():
+def db_migrator_index() -> str:
     """迁移页面：展示当前库信息 + 目标库连接表单。"""
     return render_template(
         'db_migrator/index.html',
@@ -84,7 +89,7 @@ def db_migrator_index():
 @admin_bp.route('/db-migrator/test', methods=['POST'])
 @_gate
 @permission_required('db_migrator:manage')
-def db_migrator_test():
+def db_migrator_test() -> Response:
     """测试目标库连接（页面 AJAX 调用，返回 JSON）。"""
     try:
         uri = _build_target_uri()
@@ -97,7 +102,7 @@ def db_migrator_test():
 @admin_bp.route('/db-migrator/migrate', methods=['POST'])
 @_gate
 @permission_required('db_migrator:manage')
-def db_migrator_migrate():
+def db_migrator_migrate() -> Response:
     """执行迁移（同步请求；CMS 规模数据量秒级完成）。"""
     try:
         uri = _build_target_uri()
@@ -151,7 +156,7 @@ def db_migrator_migrate():
         return redirect(url_for('admin.db_migrator_index'))
 
     # 勾选「立即切换」：热切换引擎免重启（切换失败自动回滚配置继续用旧库）
-    old_uri = current_app.config.get('SQLALCHEMY_DATABASE_URI')
+    old_uri: Any = current_app.config.get('SQLALCHEMY_DATABASE_URI')
     try:
         switch_engine(current_app, db, uri)
     except Exception:  # noqa: BLE001

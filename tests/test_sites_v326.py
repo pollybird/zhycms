@@ -7,6 +7,11 @@
   - Redis 缓存页仅超级管理员可见
   - 内容 API 的开关、静态令牌、JWT 密钥按站点生效
 """
+from __future__ import annotations
+
+from collections.abc import Iterator
+from typing import Any
+
 import pytest
 
 from app.extensions import db
@@ -21,7 +26,9 @@ PWD = 'Abcdef123456!'
 # 辅助
 # ============================================================
 
-def _mk_site(app, slug, domain=None):
+def _mk_site(
+    app: Any, slug: str, domain: str | None = None,
+) -> int:
     from app.models.site import Site
     with app.app_context():
         site = Site(name=f'站点-{slug}', slug=slug, domain=domain)
@@ -30,14 +37,14 @@ def _mk_site(app, slug, domain=None):
         return site.id
 
 
-def _role_id(code):
+def _role_id(code: str) -> int:
     from app.models.rbac import Role
     role = Role.query.filter_by(code=code, is_deleted=False).first()
     assert role is not None, f'预设角色缺失：{code}'
     return role.id
 
 
-def _mk_user(app, username, assignments):
+def _mk_user(app: Any, username: str, assignments: Any) -> int:
     """创建账号并绑定 [(role_code, site_id_or_None), ...]。"""
     from app.models.rbac import UserRole
     from app.models.user import User
@@ -53,18 +60,18 @@ def _mk_user(app, username, assignments):
         return user.id
 
 
-def _login(client, uid):
+def _login(client: Any, uid: int) -> None:
     with client.session_transaction() as sess:
         sess['_user_id'] = str(uid)
         sess['_fresh'] = True
 
 
-def _set_site(client, sid):
+def _set_site(client: Any, sid: int) -> None:
     with client.session_transaction() as sess:
         sess['admin_site_id'] = sid
 
 
-def _mk_audit(app, site_id, marker):
+def _mk_audit(app: Any, site_id: int, marker: str) -> None:
     from app.models.audit import MODULE_ARTICLE, OP_UPDATE, AuditLog
     with app.app_context():
         db.session.add(AuditLog(
@@ -75,7 +82,7 @@ def _mk_audit(app, site_id, marker):
         db.session.commit()
 
 
-def _mk_login_log(app, site_id, marker):
+def _mk_login_log(app: Any, site_id: int, marker: str) -> None:
     from app.models.user import LoginLog
     with app.app_context():
         db.session.add(LoginLog(
@@ -86,7 +93,7 @@ def _mk_login_log(app, site_id, marker):
 
 
 @pytest.fixture(autouse=True)
-def _clean_v326(app):
+def _clean_v326(app: Any) -> Iterator[None]:
     """清理本文件创建的站点、账号、日志与站点级设置。"""
     yield
     from app.models.audit import AuditLog
@@ -264,7 +271,7 @@ def test_redis_page_super_admin_only(app, client):
 class TestSiteLevelAPI:
 
     @pytest.fixture(autouse=True)
-    def _reset_limiter(self, app):
+    def _reset_limiter(self, app: Any) -> Iterator[None]:
         with app.app_context():
             from app.extensions import limiter
             try:
@@ -279,7 +286,7 @@ class TestSiteLevelAPI:
             except Exception:
                 pass
 
-    def _prepare(self, app):
+    def _prepare(self, app: Any) -> tuple[int, int]:
         from app.models.setting import Setting
         from app.models.user import User
         sid_a = _mk_site(app, f'{SITE_TAG}api-a', domain='a.example.com')

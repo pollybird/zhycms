@@ -24,10 +24,14 @@
     自动加 owner 前缀重写，保证不覆盖、不串节点；
   - 单个片段合并失败只跳过该片段并记录日志，不阻断默认布局初始化。
 """
+from __future__ import annotations
+
 import copy
 import json
 import logging
 import os
+from collections.abc import Iterable
+from typing import Any
 
 from ..constants import Builder as _B
 from .schema import validate_layout, LayoutError
@@ -44,16 +48,16 @@ SCOPE_FILES = {
 _POSITIONS = ('prepend', 'append')
 
 # owner(slug) -> {scope: [fragment, ...]}
-_owner_layouts = {}
+_owner_layouts: dict[str, dict[str, list[dict[str, Any]]]] = {}
 # 加载期发现/解析失败的错误（启用时据此拦截）
-_owner_errors = {}
+_owner_errors: dict[str, str] = {}
 
 
 # ============================================================
 # 发现与注册
 # ============================================================
 
-def discover_package_layouts(package_dir):
+def discover_package_layouts(package_dir: str) -> dict[str, list[dict[str, Any]]]:
     """扫描插件包内 builder/*.json，返回 {scope: [fragment]}。
 
     解析失败（坏 JSON / 非法文件名 / 结构错误）抛 ValueError，
@@ -62,7 +66,7 @@ def discover_package_layouts(package_dir):
     builder_dir = os.path.join(package_dir, 'builder')
     if not os.path.isdir(builder_dir):
         return {}
-    result = {}
+    result: dict[str, list[dict[str, Any]]] = {}
     for name in sorted(os.listdir(builder_dir)):
         fp = os.path.join(builder_dir, name)
         if not os.path.isfile(fp) or not name.endswith('.json'):
@@ -83,7 +87,7 @@ def discover_package_layouts(package_dir):
     return result
 
 
-def _normalize_fragment(data, name):
+def _normalize_fragment(data: Any, name: str) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise ValueError(f'builder/{name} 片段必须是 JSON 对象')
     root = data.get('root')
@@ -104,18 +108,19 @@ def _normalize_fragment(data, name):
     }
 
 
-def register_owner_layouts(owner, layouts):
+def register_owner_layouts(owner: str,
+                           layouts: dict[str, Any] | None) -> None:
     """登记某插件的全部片段（同 owner 后注册覆盖，便于同进程重载）。
 
     入参片段既可以是 discover_package_layouts 的产物（已归一化），
     也可以是 get_builder_layouts 直接返回的原始 dict，这里统一过一遍
     归一化，结构非法时登记为 owner 错误（启用时拦截），不抛出。
     """
-    clean = {}
+    clean: dict[str, list[dict[str, Any]]] = {}
     for scope, fragments in (layouts or {}).items():
         if scope not in SCOPE_FILES:
             continue
-        norm = []
+        norm: list[dict[str, Any]] = []
         for raw in (fragments or []):
             try:
                 if isinstance(raw, dict) and raw.get('source') \
@@ -131,18 +136,18 @@ def register_owner_layouts(owner, layouts):
     _owner_errors.pop(owner, None)
 
 
-def register_owner_error(owner, message):
+def register_owner_error(owner: str, message: str) -> None:
     """登记发现/解析失败（启用校验时返回该错误）。"""
     _owner_errors[owner] = str(message)
 
 
-def unregister_owner(owner):
+def unregister_owner(owner: str) -> None:
     """卸载插件时清理其片段登记。"""
     _owner_layouts.pop(owner, None)
     _owner_errors.pop(owner, None)
 
 
-def owner_scopes(owner):
+def owner_scopes(owner: str) -> list[str]:
     return sorted(_owner_layouts.get(owner, {}).keys())
 
 
@@ -150,7 +155,7 @@ def owner_scopes(owner):
 # 启用校验
 # ============================================================
 
-def validation_error(owner):
+def validation_error(owner: str) -> str | None:
     """返回该插件片段的校验错误字符串；全部合法返回 None。
 
     与主题 builder fixture 同一套 validate_layout：组件类型必须已注册
@@ -172,7 +177,7 @@ def validation_error(owner):
 # 快照合并
 # ============================================================
 
-def _enabled_owners():
+def _enabled_owners() -> set[str]:
     try:
         from ..plugin_system import enabled_slugs
         return set(enabled_slugs())
@@ -182,8 +187,8 @@ def _enabled_owners():
         return set()
 
 
-def _collect_ids(nodes):
-    ids = set()
+def _collect_ids(nodes: list[Any] | None) -> set[str]:
+    ids: set[str] = set()
     stack = list(nodes or [])
     while stack:
         n = stack.pop()
@@ -195,12 +200,13 @@ def _collect_ids(nodes):
     return ids
 
 
-def _rewrite_ids(nodes, taken, owner):
+def _rewrite_ids(nodes: list[Any], taken: set[str],
+                 owner: str) -> tuple[list[Any], bool]:
     """撞 id 时给片段节点加 owner 前缀；返回（新节点列表, 是否有改写）。"""
     cloned = copy.deepcopy(nodes)
     changed = False
 
-    def walk(node):
+    def walk(node: Any) -> None:
         nonlocal changed
         if not isinstance(node, dict):
             return
@@ -216,7 +222,8 @@ def _rewrite_ids(nodes, taken, owner):
     return cloned, changed
 
 
-def compose_layout(base_layout, scope, enabled=None):
+def compose_layout(base_layout: Any, scope: str,
+                   enabled: Iterable[str] | None = None) -> dict[str, Any]:
     """把已启用插件的片段合并进基础布局，返回新的布局 dict（不改入参）。
 
     合并顺序：prepend 片段（按 slug 倒序插入，保证 slug 升序展示）
@@ -225,9 +232,9 @@ def compose_layout(base_layout, scope, enabled=None):
     任何片段异常都被隔离跳过，基础布局一定可用。
     """
     try:
-        base = copy.deepcopy(base_layout) if isinstance(
+        base: dict[str, Any] = copy.deepcopy(base_layout) if isinstance(
             base_layout, dict) else {'version': _B.SCHEMA_VERSION, 'root': []}
-        root = list(base.get('root') or [])
+        root: list[Any] = list(base.get('root') or [])
         if scope not in SCOPE_FILES:
             return base
 
@@ -240,7 +247,7 @@ def compose_layout(base_layout, scope, enabled=None):
         if not owners:
             return base
 
-        fragments = []  # (owner, fragment)
+        fragments: list[tuple[str, dict[str, Any]]] = []  # (owner, fragment)
         for owner in owners:
             for frag in _owner_layouts[owner][scope]:
                 fragments.append((owner, frag))
@@ -253,7 +260,8 @@ def compose_layout(base_layout, scope, enabled=None):
 
         taken = _collect_ids(root)
 
-        def materialize(owner, frag):
+        def materialize(owner: str,
+                        frag: dict[str, Any]) -> list[Any] | None:
             """深拷贝 + 撞 id 重写 + 单片段校验；失败返回 None。"""
             nodes, _changed = _rewrite_ids(frag['root'], taken, owner)
             try:
@@ -297,5 +305,5 @@ def compose_layout(base_layout, scope, enabled=None):
         return copy.deepcopy(base_layout)
 
 
-def _log_warning(owner, frag, message):
+def _log_warning(owner: str, frag: dict[str, Any], message: str) -> None:
     logger.warning('插件 %s 的 builder/%s %s', owner, frag.get('source'), message)

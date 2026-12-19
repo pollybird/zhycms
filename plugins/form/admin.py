@@ -8,10 +8,14 @@
 审计模块代码沿用核心版（'form' / 'form_submission'），历史审计日志在
 插件启用后自动正常翻译显示。
 """
-import io
-import json
+from __future__ import annotations
+
+from collections.abc import Callable
 from datetime import datetime
 from functools import wraps
+import io
+import json
+from typing import Any, cast
 
 from flask import (
     render_template, redirect, url_for, request,
@@ -19,6 +23,7 @@ from flask import (
 )
 from flask_babel import gettext as _gettext
 from openpyxl import Workbook
+from werkzeug.wrappers import Response
 
 from app.extensions import db
 from app.admin import admin_bp
@@ -49,10 +54,10 @@ FIELD_TYPES = [
 ]
 
 
-def _gate(view):
+def _gate(view: Callable[..., Any]) -> Callable[..., Any]:
     """插件启用守卫：未启用 → 404。"""
     @wraps(view)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
         if not plugin_enabled('form'):
             abort(404)
         return view(*args, **kwargs)
@@ -64,7 +69,7 @@ def _gate(view):
 @admin_bp.route('/forms')
 @_gate
 @permission_required('form:view')
-def form_index():
+def form_index() -> str:
     forms = Form.query.filter_by(
         is_deleted=False, site_id=current_site_id()
     ).order_by(Form.created_at.desc()).all()
@@ -74,7 +79,7 @@ def form_index():
 @admin_bp.route('/forms/create', methods=['GET', 'POST'])
 @_gate
 @permission_required('form:manage')
-def form_create():
+def form_create() -> Response | str:
     if request.method == 'POST':
         form = _save_form(None)
         if form is None:
@@ -89,7 +94,7 @@ def form_create():
 @admin_bp.route('/forms/<int:fid>/edit', methods=['GET', 'POST'])
 @_gate
 @permission_required('form:manage')
-def form_edit(fid):
+def form_edit(fid: int) -> Response | str:
     form = Form.query.filter_by(id=fid, site_id=current_site_id()).first_or_404()
     if form.is_deleted:
         abort(404)
@@ -105,14 +110,14 @@ def form_edit(fid):
                            default_locale=get_default_locale())
 
 
-def _save_form(form):
+def _save_form(form: Form | None) -> Form | None:
     name = (request.form.get('name') or '').strip()
     slug = (request.form.get('slug') or '').strip().lower()
     if not name or not slug:
         flash(_gettext('名称和标识必填'), 'danger')
         return None
 
-    existing = Form.query.filter_by(
+    existing: Form | None = Form.query.filter_by(
         slug=slug, is_deleted=False, site_id=current_site_id()).first()
     if existing and (form is None or existing.id != form.id):
         flash(_gettext('表单标识已存在'), 'danger')
@@ -122,6 +127,7 @@ def _save_form(form):
     if is_new:
         form = Form(slug=slug, site_id=current_site_id())
         db.session.add(form)
+    form = cast(Form, form)
 
     form.name = name
     form.description = (request.form.get('description') or '').strip()
@@ -147,7 +153,7 @@ def _save_form(form):
     return form
 
 
-def _save_form_translations(form):
+def _save_form_translations(form: Form) -> None:
     """保存表单各语种文案（v2.5.0）。
 
     表单字段命名：{field}_{locale}，如 name_en / description_en。
@@ -158,7 +164,9 @@ def _save_form_translations(form):
     if not locales:
         return
 
-    existing = {tr.locale: tr for tr in form.translations}
+    existing: dict[str, FormTranslation] = {
+        tr.locale: tr for tr in cast(list[Any], form.translations)
+    }
 
     for loc in locales:
         tr_name = (request.form.get(f'name_{loc}') or '').strip()
@@ -176,7 +184,7 @@ def _save_form_translations(form):
         tr.success_message = (request.form.get(f'success_message_{loc}') or '').strip()
 
 
-def _save_form_fields(form):
+def _save_form_fields(form: Form) -> None:
     keys = request.form.getlist('field_key[]')
     labels = request.form.getlist('field_label[]')
     types = request.form.getlist('field_type[]')
@@ -189,9 +197,9 @@ def _save_form_fields(form):
     ids = request.form.getlist('field_id[]')
     sorts = request.form.getlist('field_sort[]')
 
-    keep_ids = set()
-    seen_keys = set()
-    keep_fields = []
+    keep_ids: set[int] = set()
+    seen_keys: set[str] = set()
+    keep_fields: list[FormField] = []
     for i, key in enumerate(keys):
         key = (key or '').strip()
         label = (labels[i] if i < len(labels) else '').strip()
@@ -250,7 +258,7 @@ def _save_form_fields(form):
             keep_ids.add(f.id)
 
     # 软删除未保留的字段（只处理本次未涉及的旧字段）
-    for f in form.fields.all():
+    for f in cast(list[Any], form.fields.all()):
         if f.id and f.id not in keep_ids and not f.is_deleted:
             f.is_deleted = True
 
@@ -258,7 +266,7 @@ def _save_form_fields(form):
 @admin_bp.route('/forms/<int:fid>/delete', methods=['POST'])
 @_gate
 @permission_required('form:manage')
-def form_delete(fid):
+def form_delete(fid: int) -> Response:
     form = Form.query.filter_by(id=fid, site_id=current_site_id()).first_or_404()
     form.is_deleted = True
     db.session.commit()
@@ -272,7 +280,7 @@ def form_delete(fid):
 @admin_bp.route('/forms/<int:fid>/submissions')
 @_gate
 @permission_required('form:view')
-def form_submissions(fid):
+def form_submissions(fid: int) -> str:
     form = Form.query.filter_by(id=fid, site_id=current_site_id()).first_or_404()
     page = max(int(request.args.get('page', 1)), 1)
     is_read = request.args.get('is_read', '')
@@ -297,7 +305,7 @@ def form_submissions(fid):
 @admin_bp.route('/forms/<int:fid>/submissions/<int:sid>')
 @_gate
 @permission_required('form:view')
-def form_submission_detail(fid, sid):
+def form_submission_detail(fid: int, sid: int) -> str:
     sub = db.get_or_404(FormSubmission, sid)
     if sub.form_id != fid or sub.is_deleted:
         abort(404)
@@ -313,7 +321,7 @@ def form_submission_detail(fid, sid):
 @admin_bp.route('/forms/<int:fid>/submissions/<int:sid>/toggle-read', methods=['POST'])
 @_gate
 @permission_required('form:view')
-def form_submission_toggle_read(fid, sid):
+def form_submission_toggle_read(fid: int, sid: int) -> Response:
     sub = db.get_or_404(FormSubmission, sid)
     if sub.form_id != fid:
         abort(404)
@@ -327,7 +335,7 @@ def form_submission_toggle_read(fid, sid):
 @admin_bp.route('/forms/<int:fid>/submissions/<int:sid>/delete', methods=['POST'])
 @_gate
 @permission_required('form:manage')
-def form_submission_delete(fid, sid):
+def form_submission_delete(fid: int, sid: int) -> Response:
     sub = db.get_or_404(FormSubmission, sid)
     if sub.form is None or sub.form.site_id != current_site_id():
         abort(404)
@@ -340,7 +348,7 @@ def form_submission_delete(fid, sid):
 @admin_bp.route('/forms/<int:fid>/submissions/batch', methods=['POST'])
 @_gate
 @permission_required('form:manage')
-def form_submission_batch(fid):
+def form_submission_batch(fid: int) -> Response:
     action = request.form.get('action')
     ids = [int(i) for i in request.form.getlist('ids[]') if i.isdigit()]
     if not ids:
@@ -365,7 +373,7 @@ def form_submission_batch(fid):
 @admin_bp.route('/forms/<int:fid>/export')
 @_gate
 @permission_required('form:view')
-def form_export(fid):
+def form_export(fid: int) -> Response:
     """导出表单数据为 Excel。"""
     form = Form.query.filter_by(id=fid, site_id=current_site_id()).first_or_404()
     fields = form.fields.filter_by(is_deleted=False).order_by(FormField.sort_order.asc()).all()
@@ -377,7 +385,7 @@ def form_export(fid):
     ws = wb.active
     ws.title = '表单数据'
 
-    def _sanitize_excel(v):
+    def _sanitize_excel(v: Any) -> Any:
         """安全修复（v2.4.1）：CSV/Formula Injection（CWE-1236）。
         对以 = + - @ 或制表符/回车开头的字符串前置单引号，使 Excel 当文本处理。
         """
@@ -385,13 +393,13 @@ def form_export(fid):
             return "'" + v
         return v
 
-    headers = ['ID', '提交时间', 'IP', '已读']
+    headers: list[Any] = ['ID', '提交时间', 'IP', '已读']
     for f in fields:
         headers.append(_sanitize_excel(f.label))
     ws.append(headers)
 
     for sub in subs:
-        row = [sub.id, sub.created_at.strftime('%Y-%m-%d %H:%M:%S'), sub.ip, '是' if sub.is_read else '否']
+        row: list[Any] = [sub.id, sub.created_at.strftime('%Y-%m-%d %H:%M:%S'), sub.ip, '是' if sub.is_read else '否']
         for f in fields:
             val = sub.get_value(f.id)
             if f.field_type == 'file' and val:

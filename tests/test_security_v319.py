@@ -11,6 +11,10 @@
   - VULN-020：验证码使用 secrets
   - VULN-021：fragment 删除/启停审计日志
 """
+from __future__ import annotations
+
+from typing import Any
+
 import pytest
 
 from app.extensions import db
@@ -58,25 +62,25 @@ class TestVuln022PluginAliasBypass:
 # ============================================================
 
 class _FakeRedis:
-    def __init__(self):
-        self.store = {}
+    def __init__(self) -> None:
+        self.store: dict[Any, Any] = {}
 
-    def setex(self, key, ttl, value):
+    def setex(self, key: Any, ttl: int, value: Any) -> None:
         self.store[key] = value
 
-    def exists(self, key):
+    def exists(self, key: Any) -> int:
         return 1 if key in self.store else 0
 
 
 class _BrokenRedis:
-    def setex(self, *args, **kwargs):
+    def setex(self, *args: Any, **kwargs: Any) -> None:
         raise RuntimeError('redis down')
 
-    def exists(self, *args, **kwargs):
+    def exists(self, *args: Any, **kwargs: Any) -> None:
         raise RuntimeError('redis down')
 
 
-def _api_login(client):
+def _api_login(client: Any) -> str:
     resp = client.post('/api/v1/auth/login',
                        json={'username': 'admin', 'password': 'admin123'})
     assert resp.status_code == 200, resp.get_data(as_text=True)

@@ -5,6 +5,8 @@
   member_oauths    第三方账号绑定（微信/QQ，独立绑定表，不污染会员主表）
   member_sms_codes 短信验证码（哈希存储，含用途/频控/有效期）
 """
+from __future__ import annotations
+
 import hashlib
 import hmac
 from datetime import datetime, timedelta
@@ -51,10 +53,10 @@ class Member(db.Model):
         db.UniqueConstraint('site_id', 'username', name='uq_member_site_username'),
     )
 
-    def set_password(self, raw):
+    def set_password(self, raw: str) -> None:
         self.password_hash = hash_password(raw)
 
-    def check_password(self, raw):
+    def check_password(self, raw: str) -> bool:
         if not self.password_hash:
             return False
         if not verify_password(self.password_hash, raw):
@@ -65,11 +67,11 @@ class Member(db.Model):
         return True
 
     @property
-    def display_name(self):
+    def display_name(self) -> str:
         return self.nickname or self.username
 
     @property
-    def is_locked(self):
+    def is_locked(self) -> bool:
         if self.locked_until and self.locked_until > datetime.now():
             return True
         if self.locked_until and self.locked_until <= datetime.now():
@@ -77,12 +79,12 @@ class Member(db.Model):
             self.login_fail_count = 0
         return False
 
-    def record_login_fail(self, max_fail=5, lock_minutes=10):
+    def record_login_fail(self, max_fail: int = 5, lock_minutes: int = 10) -> None:
         self.login_fail_count = (self.login_fail_count or 0) + 1
         if self.login_fail_count >= max_fail:
             self.locked_until = datetime.now() + timedelta(minutes=lock_minutes)
 
-    def reset_login_fail(self):
+    def reset_login_fail(self) -> None:
         self.login_fail_count = 0
         self.locked_until = None
 
@@ -126,14 +128,14 @@ class MemberSmsCode(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.now, nullable=False, index=True)
 
     @staticmethod
-    def hash_code(phone, code):
+    def hash_code(phone: str, code: str) -> str:
         """使用服务端密钥计算 HMAC，避免数据库泄露后离线爆破验证码。"""
         secret = (current_app.config.get('ZHYCMS_ENC_KEY')
                   or current_app.config.get('SECRET_KEY') or '')
         return hmac_hex(secret, f'{phone}:{code}')
 
     @staticmethod
-    def legacy_hash_code(phone, code):
+    def legacy_hash_code(phone: str, code: str) -> str:
         """v3.3.4 及以前的 HMAC-SHA256 验证码哈希（兼容旧记录）。"""
         secret = (current_app.config.get('ZHYCMS_ENC_KEY')
                   or current_app.config.get('SECRET_KEY') or '')
@@ -141,5 +143,5 @@ class MemberSmsCode(db.Model):
                         f'{phone}:{code}'.encode('utf-8'), hashlib.sha256).hexdigest()
 
     @property
-    def is_expired(self):
+    def is_expired(self) -> bool:
         return datetime.now() > self.expires_at

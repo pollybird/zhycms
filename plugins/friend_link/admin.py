@@ -4,10 +4,15 @@
 即时生效机制），路径与核心版一致（/friend-links），老站书签/审计记录不受影响；
 未启用插件时所有路由 404（不暴露存在性），菜单本就隐藏。
 """
-import logging
+from __future__ import annotations
+
+from collections.abc import Callable
 from functools import wraps
+import logging
+from typing import Any, cast
 
 from flask import render_template, redirect, url_for, request, flash, abort
+from werkzeug.wrappers import Response
 
 from app.extensions import db
 from app.admin import admin_bp
@@ -26,10 +31,10 @@ AUDIT_MODULE = 'friend_link'
 logger = logging.getLogger(__name__)
 
 
-def _gate(view):
+def _gate(view: Callable[..., Any]) -> Callable[..., Any]:
     """插件启用守卫：未启用 → 404。"""
     @wraps(view)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
         if not plugin_enabled('friend_link'):
             abort(404)
         return view(*args, **kwargs)
@@ -39,7 +44,7 @@ def _gate(view):
 @admin_bp.route('/friend-links')
 @_gate
 @permission_required('friend_link:manage')
-def friend_link_index():
+def friend_link_index() -> str:
     links = FriendLink.query.filter_by(
         is_deleted=False, site_id=current_site_id()
     ).order_by(
@@ -51,7 +56,7 @@ def friend_link_index():
 @admin_bp.route('/friend-links/create', methods=['GET', 'POST'])
 @_gate
 @permission_required('friend_link:manage')
-def friend_link_create():
+def friend_link_create() -> Response | str:
     if request.method == 'POST':
         link = _save_link(None)
         if link is None:
@@ -65,7 +70,7 @@ def friend_link_create():
 @admin_bp.route('/friend-links/<int:lid>/edit', methods=['GET', 'POST'])
 @_gate
 @permission_required('friend_link:manage')
-def friend_link_edit(lid):
+def friend_link_edit(lid: int) -> Response | str:
     link = FriendLink.query.filter_by(
         id=lid, site_id=current_site_id()).first_or_404()
     if request.method == 'POST':
@@ -78,7 +83,7 @@ def friend_link_edit(lid):
                            default_locale=get_default_locale())
 
 
-def _trans_locales():
+def _trans_locales() -> list[str]:
     """非默认语言的语种列表（无 i18n 配置时为空列表）。"""
     try:
         default_locale = get_default_locale()
@@ -89,7 +94,7 @@ def _trans_locales():
         return []
 
 
-def _save_link(link):
+def _save_link(link: FriendLink | None) -> FriendLink | None:
     name = (request.form.get('name') or '').strip()
     url = (request.form.get('url') or '').strip()
     if not name or not url:
@@ -99,6 +104,7 @@ def _save_link(link):
     is_new = link is None
     if is_new:
         link = FriendLink(site_id=current_site_id())
+    link = cast(FriendLink, link)
 
     link.name = name
     link.url = url
@@ -128,7 +134,7 @@ def _save_link(link):
     return link
 
 
-def _save_link_translations(link):
+def _save_link_translations(link: FriendLink) -> None:
     """保存链接名称各语种翻译（v2.5.0）。仅名称；URL/LOGO 不随语言变化。
 
     表单字段命名：name_{locale}。非默认语言且名称非空 → upsert；
@@ -137,7 +143,9 @@ def _save_link_translations(link):
     locales = _trans_locales()
     if not locales:
         return
-    existing = {tr.locale: tr for tr in link.translations}
+    existing: dict[str, FriendLinkTranslation] = {
+        tr.locale: tr for tr in cast(list[Any], link.translations)
+    }
     for loc in locales:
         tr_name = (request.form.get(f'name_{loc}') or '').strip()
         if not tr_name:
@@ -155,7 +163,7 @@ def _save_link_translations(link):
 @admin_bp.route('/friend-links/<int:lid>/delete', methods=['POST'])
 @_gate
 @permission_required('friend_link:manage')
-def friend_link_delete(lid):
+def friend_link_delete(lid: int) -> Response:
     link = FriendLink.query.filter_by(
         id=lid, site_id=current_site_id()).first_or_404()
     link.is_deleted = True
@@ -168,7 +176,7 @@ def friend_link_delete(lid):
 @admin_bp.route('/friend-links/<int:lid>/toggle', methods=['POST'])
 @_gate
 @permission_required('friend_link:manage')
-def friend_link_toggle(lid):
+def friend_link_toggle(lid: int) -> Response:
     link = FriendLink.query.filter_by(
         id=lid, site_id=current_site_id()).first_or_404()
     link.is_enabled = not link.is_enabled
@@ -181,7 +189,7 @@ def friend_link_toggle(lid):
 @admin_bp.route('/friend-links/batch', methods=['POST'])
 @_gate
 @permission_required('friend_link:manage')
-def friend_link_batch():
+def friend_link_batch() -> Response:
     action = request.form.get('action')
     ids = [int(i) for i in request.form.getlist('ids[]') if i.isdigit()]
     if not ids:

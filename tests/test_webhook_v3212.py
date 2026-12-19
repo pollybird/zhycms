@@ -4,9 +4,13 @@
 投递成功/重试/终态失败、签名、禁跟随重定向、SSRF、限速、并发抢占、
 错误截断、幂等标识稳定、后台权限。
 """
+from __future__ import annotations
+
 import json
+from collections.abc import Iterator
 from datetime import datetime, timedelta
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 from sqlalchemy import text
@@ -23,7 +27,7 @@ from app.services.webhook import (
 
 
 @pytest.fixture(autouse=True)
-def _clean_webhook(app):
+def _clean_webhook(app: Any) -> Iterator[None]:
     from app.extensions import cache
     with app.app_context():
         WebhookEvent.query.delete()
@@ -39,8 +43,10 @@ def _clean_webhook(app):
         db.session.rollback()
 
 
-def _sub(url='https://example.com/hook', events='webhook.test', site_id=0,
-         secret='s3cr3t'):
+def _sub(
+    url: str = 'https://example.com/hook', events: str = 'webhook.test',
+    site_id: int = 0, secret: str = 's3cr3t',
+) -> WebhookSubscription:
     sub = WebhookSubscription(site_id=site_id, url=url, events=events)
     sub.set_secret(secret)
     db.session.add(sub)
@@ -48,15 +54,17 @@ def _sub(url='https://example.com/hook', events='webhook.test', site_id=0,
     return sub
 
 
-def _event(sub=None):
+def _event(sub: WebhookSubscription | None = None) -> Any:
     return create_test_event(sub or _sub())
 
 
-def _mock_post(monkeypatch, responder):
-    calls = []
+def _mock_post(monkeypatch: Any, responder: Any) -> list[dict[str, Any]]:
+    calls: list[dict[str, Any]] = []
 
-    def fake_post(url, data=None, headers=None, timeout=None,
-                  allow_redirects=None, **kwargs):
+    def fake_post(
+        url: str, data: Any = None, headers: Any = None, timeout: Any = None,
+        allow_redirects: bool | None = None, **kwargs: Any,
+    ) -> Any:
         calls.append({'url': url, 'data': data, 'headers': headers,
                       'timeout': timeout, 'allow_redirects': allow_redirects})
         return responder(url, data, headers)
@@ -65,7 +73,7 @@ def _mock_post(monkeypatch, responder):
     return calls
 
 
-def _force_due(event):
+def _force_due(event: Any) -> None:
     event.next_retry_at = datetime.now() - timedelta(seconds=1)
     db.session.commit()
 
@@ -100,7 +108,7 @@ def test_webhook_secret_encrypted_at_rest(app):
 # 事件发射
 # ============================================================
 
-def _make_article(status='draft'):
+def _make_article(status: str = 'draft') -> Any:
     import uuid
     from app.models.column import Column
     from app.models.article import Article

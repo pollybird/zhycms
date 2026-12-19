@@ -1,11 +1,15 @@
 """站点管理 · crud（v3.3.6 自 app/admin/system/sites.py 拆出）。"""
+from __future__ import annotations
+
 import os
 import re
 from datetime import datetime
+from typing import Any
 
 from flask import (render_template, redirect, url_for, request, flash, session,
                    current_app, abort, jsonify, send_file)
 from flask_babel import gettext as _gettext
+from werkzeug.wrappers import Response
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from sqlalchemy import inspect, text
 from sqlalchemy.exc import SQLAlchemyError
@@ -31,11 +35,11 @@ from .helpers import *
 
 @admin_bp.route('/sites')
 @permission_required('site:manage')
-def site_index():
+def site_index() -> str:
     sites = Site.query.filter_by(is_deleted=False).order_by(
         Site.sort_order.desc(), Site.id.asc()).all()
     # 各站点内容量（用于删除前提示）
-    counts = {}
+    counts: dict[Any, int] = {}
     try:
         for sid, cnt in db.session.query(
                 Column.site_id, db.func.count(Column.id)).filter(
@@ -53,7 +57,7 @@ def site_index():
 
 @admin_bp.route('/sites/<int:sid>/deploy')
 @permission_required('site:manage')
-def site_deploy(sid):
+def site_deploy(sid: int) -> str:
     """只读展示站点部署所需的 nginx 片段与证书状态，不修改服务器配置。"""
     from ....models.setting import Setting
     from ....services.site_deploy import render_site_block, site_hostnames
@@ -86,7 +90,7 @@ def site_deploy(sid):
 
 @admin_bp.route('/sites/metrics')
 @permission_required('system:settings', any_of=['site:manage'])
-def site_metrics():
+def site_metrics() -> str:
     """展示各站点资源占用，并按阈值标记告警行。"""
     from flask_login import current_user
     from ....models.setting import Setting
@@ -96,7 +100,7 @@ def site_metrics():
 
     refresh = request.args.get('refresh') == '1'
 
-    def _threshold(key, default=0):
+    def _threshold(key: str, default: int = 0) -> int:
         try:
             return int(Setting.get(key, default) or 0)
         except (TypeError, ValueError):
@@ -107,17 +111,17 @@ def site_metrics():
     disk_warn = _threshold('site_metric_disk_warn_mb', 2048) * 1024 * 1024
     disk_limit = _threshold('site_metric_disk_limit_mb', 0) * 1024 * 1024
 
-    raw = []
+    raw: list[tuple[Site, dict[str, Any]]] = []
     for site in accessible_sites(current_user):
         raw.append((site, collect_site_metrics(site.id, refresh=refresh)))
 
     total_articles = sum(m['article_count'] for _, m in raw)
     total_disk = sum(m['disk_bytes'] for _, m in raw)
 
-    rows = []
+    rows: list[dict[str, Any]] = []
     warn_sites = 0
     for site, metrics in raw:
-        reasons = []
+        reasons: list[str] = []
         if article_warn and metrics['article_count'] > article_warn:
             reasons.append(_gettext('文章数超过 %(n)s', n=article_warn))
         if (cache_warn and metrics['cache_entries'] is not None
@@ -167,7 +171,7 @@ def site_metrics():
 
 @admin_bp.route('/sites/create', methods=['GET', 'POST'])
 @permission_required('site:manage')
-def site_create():
+def site_create() -> Response | str:
     if request.method == 'POST':
         errors, data = _validate(request.form)
         if errors:
@@ -202,7 +206,7 @@ def site_create():
 
 @admin_bp.route('/sites/<int:sid>/edit', methods=['GET', 'POST'])
 @permission_required('site:manage')
-def site_edit(sid):
+def site_edit(sid: int) -> Response | str:
     site = Site.query.filter_by(id=sid, is_deleted=False).first_or_404()
     if request.method == 'POST':
         old_status = site.status
@@ -239,7 +243,7 @@ def site_edit(sid):
 
 @admin_bp.route('/sites/<int:sid>/delete', methods=['POST'])
 @permission_required('site:manage')
-def site_delete(sid):
+def site_delete(sid: int) -> Response:
     from ....services.site_clone import move_site_to_recycle
 
     site = Site.query.filter_by(id=sid, is_deleted=False).first_or_404()
@@ -261,10 +265,10 @@ def site_delete(sid):
 
 
 @admin_bp.route('/sites/switch', methods=['POST'])
-def site_switch():
+def site_switch() -> Response:
     """后台切换当前站点：写 session['admin_site_id'] 后回到来源页。"""
     from flask_login import current_user
-    raw = request.form.get('site_id') or request.args.get('site_id')
+    raw: Any = request.form.get('site_id') or request.args.get('site_id')
     try:
         sid = int(raw)
     except (TypeError, ValueError):
@@ -285,7 +289,7 @@ def site_switch():
 
 @admin_bp.route('/sites/ssl')
 @permission_required('system:settings', any_of=['site:manage'])
-def site_ssl_status():
+def site_ssl_status() -> str:
     from flask_login import current_user
     from ....sites import accessible_sites
     from ....services.site_ssl import check_expiring_certificates

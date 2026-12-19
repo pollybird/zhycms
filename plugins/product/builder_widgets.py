@@ -3,6 +3,10 @@
 product-list：按栏目（可选，含子栏目）取最新产品卡片，数据与
 list_product.html、product_latest() 同源（Product 模型，非文章）。
 """
+from __future__ import annotations
+
+from typing import Any, ClassVar
+
 from app.builder.registry import Widget
 from app.constants import Builder as _B
 
@@ -13,15 +17,16 @@ class ProductList(Widget):
     label = '产品列表（插件）'
     icon = 'fa-box-open'
     description = '产品插件数据：按栏目取最新产品卡片，独立于文章体系'
-    scopes = (_B.SCOPE_HOME, _B.SCOPE_PAGE, _B.SCOPE_LIST)
-    allowed_children = ()
+    scopes: ClassVar[tuple[str, ...]] = (
+        _B.SCOPE_HOME, _B.SCOPE_PAGE, _B.SCOPE_LIST)
+    allowed_children: ClassVar[tuple[str, ...]] = ()
 
-    default_props = {
+    default_props: ClassVar[dict[str, Any]] = {
         'bind': 'all', 'column_id': None, 'include_children': True,
         'limit': 8, 'card_cols': 4,
         'show_summary': False, 'show_more': True,
     }
-    prop_schema = [
+    prop_schema: ClassVar[list[dict[str, Any]]] = [
         {'key': 'bind', 'label': '数据来源', 'type': 'select', 'options': [
             ['all', '全站最新产品'], ['select', '指定产品栏目'],
         ]},
@@ -35,7 +40,9 @@ class ProductList(Widget):
          'type': 'toggle'},
     ]
 
-    def context(self, node, page_ctx):
+    def context(
+        self, node: dict[str, Any], page_ctx: dict[str, Any],
+    ) -> dict[str, Any]:
         from app.models.column import Column
         from app.sites import current_site_id
         from .models import Product
@@ -43,7 +50,7 @@ class ProductList(Widget):
 
         props = node.get('props') or {}
         limit = max(int(props.get('limit') or 8), 1)
-        column = None
+        column: Column | None = None
         if props.get('bind') == 'select':
             cid = props.get('column_id')
             try:
@@ -63,7 +70,7 @@ class ProductList(Widget):
                     c.id for c in column.children.filter_by(
                         is_deleted=False, is_enabled=True).all())
             q = q.filter(Product.column_id.in_(col_ids))
-        products = q.order_by(
+        products: list[Product] = q.order_by(
             Product.sort_order.desc(), Product.id.desc()).limit(limit).all()
         return {
             'product_items': [product_brief(p, column) for p in products],

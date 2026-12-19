@@ -6,7 +6,10 @@
 断言按 username='tester' 过滤：清理动作本身会再写一条审计记录（操作人
 admin），且 SQLite 删尾后 rowid 会复用，不能按裸 id 判断存在性。
 """
+from __future__ import annotations
+
 from datetime import datetime, timedelta
+from typing import Any
 
 import pytest
 
@@ -16,14 +19,14 @@ from app.models.audit import AuditLog
 MARK = 'tester'
 
 
-def _purge(app):
+def _purge(app: Any) -> None:
     """用例起始清空审计表，隔离用例间干扰。"""
     with app.app_context():
         db.session.query(AuditLog).delete(synchronize_session=False)
         db.session.commit()
 
 
-def _seed(app, days_ago):
+def _seed(app: Any, days_ago: int) -> int:
     with app.app_context():
         log = AuditLog(op_type='batch', module='audit', username=MARK,
                        created_at=datetime.now() - timedelta(days=days_ago))
@@ -32,7 +35,7 @@ def _seed(app, days_ago):
         return log.id
 
 
-def _mark_ids(app):
+def _mark_ids(app: Any) -> set[int]:
     """当前 username=MARK 的行 id 集合（排除清理动作自身的审计行）。"""
     with app.app_context():
         return {r.id for r in

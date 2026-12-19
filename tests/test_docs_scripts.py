@@ -1,4 +1,6 @@
 """架构文档与代码同步性校验（v3.3.5）。"""
+from __future__ import annotations
+
 import subprocess
 import sys
 from pathlib import Path
@@ -6,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def _run(script):
+def _run(script: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, str(ROOT / 'scripts' / script), '--check'],
         cwd=str(ROOT), capture_output=True, text=True, timeout=180,

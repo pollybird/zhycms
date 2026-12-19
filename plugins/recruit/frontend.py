@@ -4,15 +4,21 @@
 - recruit_job_url(job)            岗位详情 URL（伪静态开 → /job-{id}.html，
                                   关 → 动态 URL /jobs/<id>）
 """
+from __future__ import annotations
+
 from datetime import datetime
+from typing import TYPE_CHECKING, Any
 
 from flask import url_for
 from flask import current_app
 
 from app.models.setting import Setting
 
+if TYPE_CHECKING:
+    from .models import RecruitJob
 
-def recruit_job_url(job):
+
+def recruit_job_url(job: RecruitJob) -> str:
     """岗位详情 URL：伪静态开启用 /job-{id}.html，否则动态 URL。"""
     if Setting.get('seo_rewrite_enable') == 'on':
         return f'/job-{job.id}.html'
@@ -24,7 +30,9 @@ def recruit_job_url(job):
         return f'/jobs/{job.id}'
 
 
-def recruit_jobs(limit=10, only_open=False):
+def recruit_jobs(
+    limit: int | str | None = 10, only_open: bool = False,
+) -> list[dict[str, Any]]:
     """岗位卡片数据（按 sort_order、发布时间倒序）。
 
     返回 [{id,title,department,location,headcount,salary,url,
@@ -39,7 +47,7 @@ def recruit_jobs(limit=10, only_open=False):
     if only_open:
         q = q.filter((RecruitJob.deadline.is_(None))
                      | (RecruitJob.deadline > datetime.now()))
-    jobs = q.order_by(RecruitJob.sort_order.desc(),
+    jobs: list[RecruitJob] = q.order_by(RecruitJob.sort_order.desc(),
                       RecruitJob.id.desc()) \
         .limit(max(int(limit or 10), 1)).all()
     from app.utils.i18n_content import t_field

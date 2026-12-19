@@ -10,6 +10,10 @@
 
 render.html 继承当前主题 base.html，navbar/footer/SEO 与手工模板完全一致。
 """
+from __future__ import annotations
+
+from typing import Any
+
 from flask import current_app, render_template
 from jinja2 import TemplateNotFound, TemplateSyntaxError
 from markupsafe import Markup, escape
@@ -21,7 +25,7 @@ from .schema import normalize_layout
 from .styles import build_global_css
 
 
-def _current_locale():
+def _current_locale() -> str:
     try:
         from ..i18n import select_locale
         return select_locale()
@@ -30,7 +34,7 @@ def _current_locale():
         return 'zh'
 
 
-def _is_member():
+def _is_member() -> bool:
     try:
         from ..plugin_system import frontend_guard
         guard = frontend_guard()
@@ -41,7 +45,7 @@ def _is_member():
         return False
 
 
-def _node_visible(node, page_ctx):
+def _node_visible(node: dict[str, Any], page_ctx: dict[str, Any]) -> bool:
     vis = node.get('visibility') or {}
     # 语言白名单：空=全部语言
     locs = vis.get('locales') or []
@@ -53,7 +57,7 @@ def _node_visible(node, page_ctx):
     return True
 
 
-def _template_base_ctx():
+def _template_base_ctx() -> dict[str, Any]:
     """获取 Flask 模板上下文（context processor 注入的 site_settings/
     site_fragments/nav_columns/current_theme/theme_base 等）。
 
@@ -62,7 +66,7 @@ def _template_base_ctx():
     render_template() 环境一致。
     """
     try:
-        base = {}
+        base: dict[str, Any] = {}
         current_app.update_template_context(base)
         return base
     except Exception as e:
@@ -70,9 +74,9 @@ def _template_base_ctx():
         return {}
 
 
-def _theme_template_exists(template_path):
+def _theme_template_exists(template_path: str) -> bool:
     try:
-        loader = current_app.jinja_env.loader
+        loader: Any = current_app.jinja_env.loader
         loader.get_source(current_app.jinja_env, template_path)
         return True
     except TemplateNotFound:
@@ -84,7 +88,7 @@ def _theme_template_exists(template_path):
         return False
 
 
-def _resolve_template(widget_type):
+def _resolve_template(widget_type: str) -> str:
     """主题覆写优先，否则核心/插件通用目录。"""
     theme = get_active_theme()
     override = f'themes/{theme}/builder/widgets/{widget_type}.html'
@@ -93,7 +97,8 @@ def _resolve_template(widget_type):
     return f'builder/widgets/{widget_type}.html'
 
 
-def render_node(node, page_ctx, depth=0):
+def render_node(node: Any, page_ctx: dict[str, Any],
+                depth: int = 0) -> Markup:
     """渲染单个节点为 HTML 字符串（Markup）。"""
     if not isinstance(node, dict):
         return Markup('')
@@ -114,17 +119,17 @@ def render_node(node, page_ctx, depth=0):
             )
         return Markup('')
 
-    def render_children(children=None):
+    def render_children(children: list[Any] | None = None) -> Markup:
         kids = node.get('children') if children is None else children
         parts = [render_node(c, page_ctx, depth + 1) for c in (kids or [])]
         return Markup(''.join(parts))
 
     locale = page_ctx.get('locale') or _current_locale()
 
-    def localized(key, default=''):
+    def localized(key: str, default: Any = '') -> Any:
         return widget.localized(node, key, locale, default)
 
-    def node_attrs(*extra_classes):
+    def node_attrs(*extra_classes: str) -> Markup:
         """预览态挂在组件根元素上的属性（生产态输出空串）。"""
         if not preview:
             return Markup('')
@@ -135,7 +140,7 @@ def render_node(node, page_ctx, depth=0):
             + (f' class="{escape(cls)}"' if cls else '')
         )
 
-    def children_attrs():
+    def children_attrs() -> Markup:
         """预览态挂在子组件容器上的属性，画布桥据此做拖放排序。"""
         if not preview:
             return Markup('')
@@ -148,7 +153,7 @@ def render_node(node, page_ctx, depth=0):
     # context_processor 注入的全站变量（site_fragments/theme_base/
     # site_settings 等）。partial 直渲不经过 render_template，需要手动补全；
     # 组件自身上下文优先级更高，因此放在最前面。
-    ctx = dict(page_ctx.get('_tpl_base') or {})
+    ctx: dict[str, Any] = dict(page_ctx.get('_tpl_base') or {})
     ctx.update({
         'node': node,
         'props': node.get('props') or {},
@@ -194,7 +199,7 @@ def render_node(node, page_ctx, depth=0):
         return Markup('')
 
 
-def _get_sandbox_env():
+def _get_sandbox_env() -> Any:
     """获取全站统一的 Jinja 沙箱环境（即 ``app.jinja_env``）。
 
     v3.1.8（VULN-001）二次加固：全站模板环境已统一为
@@ -205,11 +210,13 @@ def _get_sandbox_env():
     return current_app.jinja_env
 
 
-def render_template_string_safe(template_name, ctx):
+def render_template_string_safe(template_name: str,
+                                ctx: dict[str, Any]) -> str:
     return _get_sandbox_env().get_template(template_name).render(**ctx)
 
 
-def render_layout_html(layout, page_ctx=None):
+def render_layout_html(
+        layout: Any, page_ctx: dict[str, Any] | None = None) -> Markup:
     """渲染整棵组件树。"""
     page_ctx = dict(page_ctx or {})
     page_ctx.setdefault('locale', _current_locale())
@@ -221,7 +228,9 @@ def render_layout_html(layout, page_ctx=None):
     return Markup(''.join(parts))
 
 
-def render_builder_page(layout, page_ctx=None, template='builder/render.html'):
+def render_builder_page(
+        layout: Any, page_ctx: dict[str, Any] | None = None,
+        template: str = 'builder/render.html') -> str:
     """渲染完整前台页面（继承当前主题 base.html）。
 
     page_ctx 至少包含：scope / nav / seo；按作用域可选 column / article /

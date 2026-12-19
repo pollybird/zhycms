@@ -9,10 +9,15 @@
 
 未启用插件时所有路由 404。
 """
+from __future__ import annotations
+
+from collections.abc import Callable
 from functools import wraps
+from typing import Any
 
 from flask import render_template, redirect, url_for, request, flash, abort
 from flask_babel import gettext as _gettext
+from werkzeug.wrappers import Response
 
 from app.extensions import db
 from app.admin import admin_bp
@@ -30,9 +35,9 @@ from . import settings as cfg
 MODULE_MEMBER = 'member'
 
 
-def _gate(view):
+def _gate(view: Callable[..., Any]) -> Callable[..., Any]:
     @wraps(view)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
         if not plugin_enabled('member'):
             abort(404)
         return view(*args, **kwargs)
@@ -42,7 +47,7 @@ def _gate(view):
 # ============ 会员列表 / 编辑 / 删除 ============
 
 
-def _member_site_scope():
+def _member_site_scope() -> int:
     """v3.2.0 站群：会员管理列表/唯一性校验的站点范围。"""
     if Setting.get('member_scope') == 'isolated':
         return current_site_id()
@@ -52,7 +57,7 @@ def _member_site_scope():
 @admin_bp.route('/members')
 @_gate
 @permission_required('member:manage')
-def member_index():
+def member_index() -> Response | str:
     page = max(int(request.args.get('page', 1)), 1)
     keyword = (request.args.get('keyword') or '').strip()
     status = (request.args.get('status') or '').strip()
@@ -84,8 +89,8 @@ def member_index():
 @admin_bp.route('/members/<int:mid>/edit', methods=['GET', 'POST'])
 @_gate
 @permission_required('member:manage')
-def member_edit(mid):
-    member = db.session.get(Member, mid)
+def member_edit(mid: int) -> Response | str:
+    member: Member | None = db.session.get(Member, mid)
     if member is None or member.is_deleted or member.site_id != _member_site_scope():
         abort(404)
 
@@ -130,8 +135,8 @@ def member_edit(mid):
 @admin_bp.route('/members/<int:mid>/delete', methods=['POST'])
 @_gate
 @permission_required('member:manage')
-def member_delete(mid):
-    member = db.session.get(Member, mid)
+def member_delete(mid: int) -> Response:
+    member: Member | None = db.session.get(Member, mid)
     # v3.2.2：与编辑一致做站点校验，禁止跨站删除会员
     if member is None or member.is_deleted or member.site_id != _member_site_scope():
         abort(404)
@@ -148,7 +153,7 @@ def member_delete(mid):
 @admin_bp.route('/member/settings', methods=['GET', 'POST'])
 @_gate
 @permission_required('member:manage')
-def member_settings():
+def member_settings() -> Response | str:
     if request.method == 'POST':
         group = request.form.get('group') or 'basic'
     else:
@@ -181,9 +186,9 @@ def member_settings():
 @admin_bp.route('/member/columns', methods=['GET', 'POST'])
 @_gate
 @permission_required('member:manage')
-def member_columns():
+def member_columns() -> Response | str:
     if request.method == 'POST':
-        visible_ids = set()
+        visible_ids: set[int] = set()
         for raw in request.form.getlist('member_only'):
             try:
                 visible_ids.add(int(raw))

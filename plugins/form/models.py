@@ -5,8 +5,11 @@ Form / FormField / FormSubmission / FormSubmissionValue
 form_submission_values），旧站点升级后数据无缝保留；启用插件时由
 db.create_all() 兜底建表（表已存在则跳过）。
 """
-import json
+from __future__ import annotations
+
 from datetime import datetime
+import json
+from typing import Any, cast
 
 from app.extensions import db
 
@@ -79,7 +82,7 @@ class FormField(db.Model):
 
     __table_args__ = (db.UniqueConstraint('form_id', 'field_key', name='uq_form_field_key'),)
 
-    def get_options(self):
+    def get_options(self) -> list[str]:
         if not self.options:
             return []
         try:
@@ -105,8 +108,8 @@ class FormSubmission(db.Model):
         cascade='all, delete-orphan', lazy='joined'
     )
 
-    def get_value(self, field_id):
-        for v in self.values:
+    def get_value(self, field_id: int) -> str:
+        for v in cast(list[Any], self.values):
             if v.field_id == field_id:
                 return v.value
         return ''

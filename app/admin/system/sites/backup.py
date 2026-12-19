@@ -1,11 +1,15 @@
 """站点管理 · backup（v3.3.6 自 app/admin/system/sites.py 拆出）。"""
+from __future__ import annotations
+
 import os
 import re
 from datetime import datetime
+from typing import Any, cast
 
 from flask import (render_template, redirect, url_for, request, flash, session,
                    current_app, abort, jsonify, send_file)
 from flask_babel import gettext as _gettext
+from werkzeug.wrappers import Response
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from sqlalchemy import inspect, text
 from sqlalchemy.exc import SQLAlchemyError
@@ -29,13 +33,15 @@ from ... import admin_bp
 
 from .helpers import *
 
-def _backup_token(site_id, filename):
+def _backup_token(site_id: int, filename: str) -> str:
     serializer = URLSafeTimedSerializer(
-        current_app.secret_key, salt='site-backup')
+        cast(str | bytes, current_app.secret_key), salt='site-backup')
     return serializer.dumps({'site_id': site_id, 'filename': filename})
 
 
-def _render_backups(site, pending=None):
+def _render_backups(
+    site: Site, pending: dict[str, Any] | None = None
+) -> str:
     from ....services.site_backup import list_site_backups
 
     items = list_site_backups(site.id)
@@ -48,14 +54,14 @@ def _render_backups(site, pending=None):
 
 @admin_bp.route('/sites/<int:sid>/backups')
 @permission_required('site:manage')
-def site_backups(sid):
+def site_backups(sid: int) -> str:
     site = Site.query.filter_by(id=sid, is_deleted=False).first_or_404()
     return _render_backups(site)
 
 
 @admin_bp.route('/sites/<int:sid>/backups/export', methods=['POST'])
 @permission_required('site:manage')
-def site_backup_export(sid):
+def site_backup_export(sid: int) -> Response:
     from ....services.site_backup import BackupError, export_site
 
     site = Site.query.filter_by(id=sid, is_deleted=False).first_or_404()
@@ -71,7 +77,7 @@ def site_backup_export(sid):
 
 @admin_bp.route('/sites/<int:sid>/backups/import', methods=['POST'])
 @permission_required('site:manage')
-def site_backup_import(sid):
+def site_backup_import(sid: int) -> Response | str:
     from ....services.site_backup import (
         BackupError, discard_incoming, import_site_backup, incoming_path,
         inspect_backup, save_incoming,
@@ -126,7 +132,7 @@ def site_backup_import(sid):
 
 @admin_bp.route('/sites/<int:sid>/backups/delete', methods=['POST'])
 @permission_required('site:manage')
-def site_backup_delete(sid):
+def site_backup_delete(sid: int) -> Response:
     from ....services.site_backup import BackupError, delete_site_backup
 
     site = Site.query.filter_by(id=sid, is_deleted=False).first_or_404()
@@ -142,12 +148,12 @@ def site_backup_delete(sid):
 
 @admin_bp.route('/sites/backups/download')
 @permission_required('site:manage')
-def site_backup_download():
+def site_backup_download() -> Response:
     from ....services.site_backup import DOWNLOAD_MAX_AGE, backup_path
 
     token = request.args.get('token') or ''
     serializer = URLSafeTimedSerializer(
-        current_app.secret_key, salt='site-backup')
+        cast(str | bytes, current_app.secret_key), salt='site-backup')
     try:
         payload = serializer.loads(token, max_age=DOWNLOAD_MAX_AGE)
     except (BadSignature, SignatureExpired):

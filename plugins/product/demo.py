@@ -6,17 +6,23 @@ automation）内各生成 3 个产品（3 张相册、两组规格参数），�
 
 generate 前先清理本插件旧产品，保证重复生成幂等（防 slug 类冲突）。
 """
-import json
+from __future__ import annotations
+
 from datetime import datetime
+import json
+from typing import TYPE_CHECKING
 
 from app.extensions import db
 
 from .models import Product
 
+if TYPE_CHECKING:
+    from app.models.column import Column
+
 _DEMO_IMG = '/static/uploads/demo'
 
 
-def _demo_specs(model, power, material):
+def _demo_specs(model: str, power: str, material: str) -> str:
     return json.dumps([
         {'group': '基本参数', 'items': [
             {'name': '型号', 'value': model},
@@ -29,7 +35,7 @@ def _demo_specs(model, power, material):
     ], ensure_ascii=False)
 
 
-def _demo_specs_en(model, power, material):
+def _demo_specs_en(model: str, power: str, material: str) -> str:
     return json.dumps([
         {'group': 'Basic Parameters', 'items': [
             {'name': 'Model', 'value': model},
@@ -42,8 +48,10 @@ def _demo_specs_en(model, power, material):
     ], ensure_ascii=False)
 
 
-def _generate(column, title, summary, content, gallery, specs,
-              sort_order, now):
+def _generate(
+    column: Column, title: str, summary: str, content: str,
+    gallery: list[str], specs: str, sort_order: int, now: datetime,
+) -> None:
     db.session.add(Product(
         column_id=column.id, title=title, summary=summary,
         content=content, gallery=json.dumps(gallery, ensure_ascii=False),
@@ -52,7 +60,7 @@ def _generate(column, title, summary, content, gallery, specs,
     ))
 
 
-def generate(industry):
+def generate(industry: str) -> None:
     from app.models.column import Column
 
     now = datetime.now()
@@ -64,12 +72,14 @@ def generate(industry):
     if industry == 'service':
         # 服务业：无产品数据；同时还原子栏目模板为默认列表
         for slug in ('precision-parts', 'automation'):
-            col = Column.query.filter_by(slug=slug).first()
+            col: Column | None = Column.query.filter_by(slug=slug).first()
             if col is not None and col.list_template == 'list_product':
                 col.list_template = None
         db.session.commit()
         return
 
+    parts: Column | None
+    automation: Column | None
     if industry == 'manufacturing_en':
         parts = Column.query.filter_by(slug='precision-parts',
                                        is_deleted=False).first()

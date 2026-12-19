@@ -7,11 +7,15 @@ Python ``None``，Jinja 原样输出。这里从两个层面钉住行为：
 - 输出层：``jinja_env.finalize`` 把任意表达式的 ``None`` 归一为空串，
   自定义主题写 ``{{ seo.keywords or None }}`` 也不会再漏出 "None"。
 """
+from __future__ import annotations
+
+from typing import Any
+
 from app.extensions import db
 from app.models.setting import Setting
 
 
-def _force_null_settings(app, *keys):
+def _force_null_settings(app: Any, *keys: str) -> None:
     """把指定 setting 行的 value 置为 NULL，模拟旧数据/异常数据。"""
     with app.app_context():
         for key in keys:

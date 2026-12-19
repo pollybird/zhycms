@@ -7,10 +7,14 @@
   - 站点回收站、批量操作与批量站点角色
   - 后台页面权限与关键路由
 """
+from __future__ import annotations
+
 import os
 import uuid
 import zipfile
+from collections.abc import Iterator
 from datetime import datetime, timedelta, timezone
+from typing import Any
 
 import pytest
 
@@ -23,11 +27,14 @@ pytestmark = pytest.mark.sites
 # 辅助
 # ============================================================
 
-def _uniq(prefix):
+def _uniq(prefix: str) -> str:
     return f'{prefix}-{uuid.uuid4().hex[:8]}'
 
 
-def _mk_site(app, *, slug=None, domain=None, is_default=False, status='open'):
+def _mk_site(
+    app: Any, *, slug: str | None = None, domain: str | None = None,
+    is_default: bool = False, status: str = 'open',
+) -> int:
     from app.models.site import Site
     with app.app_context():
         site = Site(name=f'站点-{slug}', slug=slug, domain=domain,
@@ -37,7 +44,7 @@ def _mk_site(app, *, slug=None, domain=None, is_default=False, status='open'):
         return site.id
 
 
-def _mk_super(app, username=None):
+def _mk_super(app: Any, username: str | None = None) -> int:
     from app.models.user import User
     with app.app_context():
         user = User(username=username or _uniq('v328-super'),
@@ -48,7 +55,7 @@ def _mk_super(app, username=None):
         return user.id
 
 
-def _mk_user(app, username=None):
+def _mk_user(app: Any, username: str | None = None) -> int:
     from app.models.user import User
     with app.app_context():
         user = User(username=username or _uniq('v328-user'),
@@ -59,13 +66,13 @@ def _mk_user(app, username=None):
         return user.id
 
 
-def _login(client, uid):
+def _login(client: Any, uid: int) -> None:
     with client.session_transaction() as sess:
         sess['_user_id'] = str(uid)
         sess['_fresh'] = True
 
 
-def _seed_source(app):
+def _seed_source(app: Any) -> dict[str, Any]:
     """创建含栏目树、文章、字段、碎片、构建器与插件内容的源站点。"""
     from app.models.article import Article, ArticleFieldValue, ArticleTranslation
     from app.models.builder import BuilderPage, BuilderRevision
@@ -103,7 +110,7 @@ def _seed_source(app):
         ])
         db.session.flush()
 
-        articles = []
+        articles: list[int] = []
         for i in range(10):
             article = Article(site_id=site_id, column_id=child.id,
                               title=f'文章 {i}', summary='摘要')
@@ -165,7 +172,7 @@ def _seed_source(app):
         }
 
 
-def _write_cert(root, host, days):
+def _write_cert(root: Any, host: str, days: int) -> None:
     """生成自签名证书，days 为相对当前时间的天数（负数为过期）。"""
     from cryptography import x509
     from cryptography.hazmat.primitives import hashes, serialization
@@ -189,7 +196,7 @@ def _write_cert(root, host, days):
 
 
 @pytest.fixture
-def dirs(app, tmp_path):
+def dirs(app: Any, tmp_path: Any) -> Iterator[dict[str, Any]]:
     """隔离上传、备份与证书目录。"""
     keys = ('UPLOAD_FOLDER', 'BACKUP_FOLDER', 'SSL_CERT_ROOT')
     old = {k: app.config.get(k) for k in keys}
@@ -212,7 +219,7 @@ def dirs(app, tmp_path):
 
 
 @pytest.fixture(autouse=True)
-def _clean_v328(app):
+def _clean_v328(app: Any) -> Iterator[None]:
     yield
     from app.models.article import Article, ArticleFieldValue, ArticleTranslation
     from app.models.audit import AuditLog
@@ -616,7 +623,9 @@ def test_cleanup_old_jobs(app):
 # 三、站点备份
 # ============================================================
 
-def _seed_upload(dirs, site_id, name='pic.jpg'):
+def _seed_upload(
+    dirs: dict[str, Any], site_id: int, name: str = 'pic.jpg',
+) -> str:
     directory = os.path.join(str(dirs['uploads']), f'site{site_id}')
     os.makedirs(directory, exist_ok=True)
     path = os.path.join(directory, name)

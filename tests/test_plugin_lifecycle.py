@@ -9,7 +9,10 @@
 
 禁用不删表不丢数据是硬约束（MEMORY：插件启停机制）。
 """
+from __future__ import annotations
+
 import uuid
+from typing import Any
 
 import pytest
 from sqlalchemy import inspect as sa_inspect
@@ -19,27 +22,27 @@ lifecycle = pytest.mark.lifecycle
 PLUGIN = 'banner'
 
 
-def _enable(app, slug=PLUGIN):
+def _enable(app: Any, slug: str = PLUGIN) -> None:
     from app.plugin_system import enable_plugin
     with app.app_context():
         err = enable_plugin(slug)
         assert err is None, f'启用插件失败: {err}'
 
 
-def _disable(app, slug=PLUGIN):
+def _disable(app: Any, slug: str = PLUGIN) -> None:
     from app.plugin_system import disable_plugin
     with app.app_context():
         disable_plugin(slug)
 
 
-def _clear_cache(app):
+def _clear_cache(app: Any) -> None:
     """清空应用缓存，避免 API/模板函数缓存串生命周期阶段。"""
     with app.app_context():
         from app.extensions import cache
         cache.clear()
 
 
-def _make_group(app, name='生命周期分组'):
+def _make_group(app: Any, name: str = '生命周期分组') -> str:
     """创建轮播分组 + 一张外链图轮播项，返回 slug。"""
     from app.extensions import db
     from plugins.banner.models import BannerGroup, Banner
@@ -55,14 +58,14 @@ def _make_group(app, name='生命周期分组'):
     return slug
 
 
-def _login(client, uid):
+def _login(client: Any, uid: int) -> Any:
     with client.session_transaction() as sess:
         sess['_user_id'] = str(uid)
         sess['_fresh'] = True
     return client
 
 
-def _editor_uid(app):
+def _editor_uid(app: Any) -> int:
     """创建 content_editor 角色用户（启用插件后预设授权含 banner:manage）。"""
     from app.extensions import db
     from app.models.rbac import Role

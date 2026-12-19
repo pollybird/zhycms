@@ -1,4 +1,8 @@
 """v3.3.5：国密 Provider（SM4 / SM3 / PBKDF2）测试。"""
+from __future__ import annotations
+
+from typing import Any
+
 import pytest
 
 from app.utils import crypto
@@ -8,7 +12,7 @@ TEST_KEY = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
 
 
 @pytest.fixture(autouse=True)
-def _gm_env(monkeypatch):
+def _gm_env(monkeypatch: Any) -> None:
     monkeypatch.setattr(crypto, '_resolve_key', lambda: TEST_KEY)
     monkeypatch.setattr(crypto, 'get_profile', lambda: 'gm')
     monkeypatch.setattr(crypto, '_warned_unavailable', False)

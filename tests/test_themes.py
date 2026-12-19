@@ -3,8 +3,11 @@
 v3.0.0 追加：第三方主题包内可选 builder/<scope>.json 必须随包通过
 构建器布局校验；不携带 builder/ 目录的主题回退核心默认布局。
 """
+from __future__ import annotations
+
 import json
 import os
+from typing import Any
 
 import pytest
 
@@ -13,7 +16,7 @@ import pytest
 class TestIndustryThemes:
 
     @pytest.fixture
-    def theme_records(self, app):
+    def theme_records(self, app: Any) -> list[dict[str, Any]]:
         from app.utils.themes import list_theme_records
         with app.app_context():
             return list_theme_records()
@@ -86,7 +89,9 @@ class TestDeleteConfirmCaptcha:
 # v3.0.0 第三方主题包：builder 默认布局 fixture 随包校验
 # ------------------------------------------------------------
 
-def _make_theme_package(tmp_path, slug, builder_files=None):
+def _make_theme_package(
+    tmp_path: Any, slug: str, builder_files: dict[str, str] | None = None,
+) -> Any:
     """构造形态 B（单层子目录含 manifest）的主题包根目录。"""
     pkg = tmp_path / 'unpacked' / slug
     pkg.mkdir(parents=True)
@@ -104,7 +109,10 @@ def _make_theme_package(tmp_path, slug, builder_files=None):
 
 
 class TestThemePackageBuilderFixtures:
-    def _validate(self, tmp_path, slug='ztm_pkg', builder_files=None):
+    def _validate(
+        self, tmp_path: Any, slug: str = 'ztm_pkg',
+        builder_files: dict[str, str] | None = None,
+    ) -> tuple[Any, ...]:
         from app.admin.system.themes import _validate_theme_package
         unpacked = _make_theme_package(tmp_path, slug,
                                        builder_files=builder_files)
@@ -158,7 +166,9 @@ class TestThemePackageBuilderFixtures:
 class TestActivateRejectsDirtyFixtures:
     """启用路由复检 builder fixture：上传校验上线前的脏目录也不能启用。"""
 
-    def _plant(self, themes_root, slug='zt_dirty'):
+    def _plant(
+        self, themes_root: Any, slug: str = 'zt_dirty',
+    ) -> Any:
         d = themes_root / slug
         d.mkdir()
         (d / 'manifest.json').write_text(json.dumps({

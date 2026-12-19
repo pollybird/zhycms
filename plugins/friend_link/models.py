@@ -4,6 +4,8 @@ FriendLink  友情链接（名称/URL/LOGO/排序/启停/软删除）
 表结构沿用核心迁移前定义（friend_links），旧站点升级后数据无缝保留。
 FriendLinkTranslation  链接名称多语言翻译（v2.5.0，仅名称；URL/LOGO 不随语言变化）
 """
+from __future__ import annotations
+
 from datetime import datetime
 
 from app.extensions import db

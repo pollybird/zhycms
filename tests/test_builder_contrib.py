@@ -8,8 +8,12 @@
 - init_default_layout 快照集成：4 个内容型插件启用后首页草稿增补、
   禁用后重新初始化不再增补；发布后前台真实渲染
 """
+from __future__ import annotations
+
 import json
 import uuid
+from collections.abc import Callable, Iterator
+from typing import Any
 
 import pytest
 
@@ -28,7 +32,9 @@ WIDGET_TYPES = {
 # 辅助
 # ------------------------------------------------------------
 
-def _write_frag(directory, name='home.json', payload=None):
+def _write_frag(
+    directory: Any, name: str = 'home.json', payload: Any = None,
+) -> Any:
     builder_dir = directory / 'builder'
     builder_dir.mkdir(parents=True, exist_ok=True)
     fp = builder_dir / name
@@ -44,8 +50,10 @@ def _write_frag(directory, name='home.json', payload=None):
     return fp
 
 
-def _frag(node_type='heading', nid='n_f_h', props=None, position='append',
-          after=None):
+def _frag(
+    node_type: str = 'heading', nid: str = 'n_f_h', props: Any = None,
+    position: str = 'append', after: str | None = None,
+) -> dict[str, Any]:
     frag = {'version': 1, 'position': position,
             'root': [{'id': nid, 'type': node_type,
                       'props': props if props is not None
@@ -56,7 +64,7 @@ def _frag(node_type='heading', nid='n_f_h', props=None, position='append',
     return frag
 
 
-def _base():
+def _base() -> dict[str, Any]:
     return {'version': 1, 'root': [
         {'id': 'b1', 'type': 'heading', 'props': {'text': 'B1'},
          'children': [], 'visibility': {}},
@@ -65,7 +73,7 @@ def _base():
     ]}
 
 
-def _types(nodes):
+def _types(nodes: list[dict[str, Any]]) -> list[Any]:
     return [n.get('type') for n in nodes]
 
 
@@ -119,10 +127,10 @@ class TestDiscover:
 
 class TestCompose:
     @pytest.fixture
-    def owners(self):
-        created = []
+    def owners(self) -> Iterator[Callable[..., None]]:
+        created: list[str] = []
 
-        def reg(owner, scope, fragments):
+        def reg(owner: str, scope: str, fragments: Any) -> None:
             contrib.register_owner_layouts(
                 owner, {scope: fragments if isinstance(fragments, list)
                         else [fragments]})
@@ -227,7 +235,7 @@ class TestEnableValidation:
 
 class TestDefaultLayoutSnapshot:
     @staticmethod
-    def _set_enabled(app, slugs):
+    def _set_enabled(app: Any, slugs: Any) -> None:
         from app.plugin_system import (enable_plugin, disable_plugin,
                                        enabled_slugs)
         with app.app_context():

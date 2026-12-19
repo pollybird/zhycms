@@ -12,10 +12,15 @@
 
 未启用插件时所有路由 404。
 """
+from __future__ import annotations
+
+from collections.abc import Callable
 from functools import wraps
+from typing import Any, cast
 
 from flask import render_template, redirect, url_for, request, flash, abort
 from flask_babel import gettext as _gettext
+from werkzeug.wrappers import Response
 
 from app.extensions import db
 from app.admin import admin_bp
@@ -38,9 +43,9 @@ DIFFICULTY_CHOICES = [
 ]
 
 
-def _gate(view):
+def _gate(view: Callable[..., Any]) -> Callable[..., Any]:
     @wraps(view)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
         if not plugin_enabled('tutorial'):
             abort(404)
         return view(*args, **kwargs)
@@ -52,7 +57,7 @@ def _gate(view):
 @admin_bp.route('/tutorials')
 @_gate
 @permission_required('tutorial:view')
-def tutorial_index():
+def tutorial_index() -> Response | str:
     page = max(int(request.args.get('page', 1)), 1)
     category_id = request.args.get('category', '')
     keyword = (request.args.get('keyword') or '').strip()
@@ -68,7 +73,7 @@ def tutorial_index():
         Tutorial.sort_order.desc(), Tutorial.created_at.desc()
     ).paginate(page=page, per_page=15, error_out=False)
 
-    categories = TutorialCategory.query.filter_by(
+    categories: list[TutorialCategory] = TutorialCategory.query.filter_by(
         is_deleted=False, site_id=current_site_id()).order_by(
         TutorialCategory.sort_order.desc()).all()
 
@@ -82,13 +87,13 @@ def tutorial_index():
 @admin_bp.route('/tutorials/create', methods=['GET', 'POST'])
 @_gate
 @permission_required('tutorial:manage')
-def tutorial_create():
+def tutorial_create() -> Response | str:
     if request.method == 'POST':
         tutorial = _save_tutorial(None)
         if tutorial is None:
             return redirect(url_for('admin.tutorial_create'))
         return redirect(url_for('admin.tutorial_edit', tid=tutorial.id))
-    categories = TutorialCategory.query.filter_by(
+    categories: list[TutorialCategory] = TutorialCategory.query.filter_by(
         is_deleted=False, site_id=current_site_id()).order_by(
         TutorialCategory.sort_order.desc()).all()
     return render_template(
@@ -100,15 +105,15 @@ def tutorial_create():
 @admin_bp.route('/tutorials/<int:tid>/edit', methods=['GET', 'POST'])
 @_gate
 @permission_required('tutorial:manage')
-def tutorial_edit(tid):
-    tutorial = Tutorial.query.filter_by(
+def tutorial_edit(tid: int) -> Response | str:
+    tutorial: Tutorial = Tutorial.query.filter_by(
         id=tid, site_id=current_site_id()).first_or_404()
     if tutorial.is_deleted:
         abort(404)
     if request.method == 'POST':
         _save_tutorial(tutorial)
         return redirect(url_for('admin.tutorial_edit', tid=tid))
-    categories = TutorialCategory.query.filter_by(
+    categories: list[TutorialCategory] = TutorialCategory.query.filter_by(
         is_deleted=False, site_id=current_site_id()).order_by(
         TutorialCategory.sort_order.desc()).all()
     return render_template(
@@ -117,7 +122,7 @@ def tutorial_edit(tid):
     )
 
 
-def _save_tutorial(tutorial):
+def _save_tutorial(tutorial: Tutorial | None) -> Tutorial | None:
     title = (request.form.get('title') or '').strip()
     slug = (request.form.get('slug') or '').strip().lower()
     category_id = request.form.get('category_id', type=int)
@@ -130,7 +135,7 @@ def _save_tutorial(tutorial):
         return None
 
     sid = current_site_id()
-    existing = Tutorial.query.filter_by(
+    existing: Tutorial | None = Tutorial.query.filter_by(
         slug=slug, is_deleted=False, site_id=sid).first()
     if existing and (tutorial is None or existing.id != tutorial.id):
         flash(_gettext('教程标识已存在'), 'danger')
@@ -141,6 +146,7 @@ def _save_tutorial(tutorial):
         tutorial = Tutorial(slug=slug, site_id=sid)
         db.session.add(tutorial)
 
+    tutorial = cast(Tutorial, tutorial)
     tutorial.title = title
     tutorial.slug = slug
     tutorial.category_id = category_id
@@ -180,8 +186,8 @@ def _save_tutorial(tutorial):
 @admin_bp.route('/tutorials/<int:tid>/delete', methods=['POST'])
 @_gate
 @permission_required('tutorial:manage')
-def tutorial_delete(tid):
-    tutorial = Tutorial.query.filter_by(
+def tutorial_delete(tid: int) -> Response:
+    tutorial: Tutorial = Tutorial.query.filter_by(
         id=tid, site_id=current_site_id()).first_or_404()
     tutorial.is_deleted = True
     db.session.commit()
@@ -195,8 +201,8 @@ def tutorial_delete(tid):
 @admin_bp.route('/tutorials/categories')
 @_gate
 @permission_required('tutorial:view')
-def tutorial_categories():
-    categories = TutorialCategory.query.filter_by(
+def tutorial_categories() -> Response | str:
+    categories: list[TutorialCategory] = TutorialCategory.query.filter_by(
         is_deleted=False, site_id=current_site_id()).order_by(
         TutorialCategory.sort_order.desc()).all()
     return render_template('admin/tutorial/categories.html', categories=categories)
@@ -205,7 +211,7 @@ def tutorial_categories():
 @admin_bp.route('/tutorials/categories/create', methods=['GET', 'POST'])
 @_gate
 @permission_required('tutorial:manage')
-def tutorial_category_create():
+def tutorial_category_create() -> Response | str:
     if request.method == 'POST':
         cat = _save_category(None)
         if cat is None:
@@ -217,8 +223,8 @@ def tutorial_category_create():
 @admin_bp.route('/tutorials/categories/<int:cid>/edit', methods=['GET', 'POST'])
 @_gate
 @permission_required('tutorial:manage')
-def tutorial_category_edit(cid):
-    category = TutorialCategory.query.filter_by(
+def tutorial_category_edit(cid: int) -> Response | str:
+    category: TutorialCategory = TutorialCategory.query.filter_by(
         id=cid, site_id=current_site_id()).first_or_404()
     if category.is_deleted:
         abort(404)
@@ -228,7 +234,7 @@ def tutorial_category_edit(cid):
     return render_template('admin/tutorial/category_form.html', category=category)
 
 
-def _save_category(category):
+def _save_category(category: TutorialCategory | None) -> TutorialCategory | None:
     name = (request.form.get('name') or '').strip()
     slug = (request.form.get('slug') or '').strip().lower()
     if not name or not slug:
@@ -236,7 +242,7 @@ def _save_category(category):
         return None
 
     sid = current_site_id()
-    existing = TutorialCategory.query.filter_by(
+    existing: TutorialCategory | None = TutorialCategory.query.filter_by(
         slug=slug, is_deleted=False, site_id=sid).first()
     if existing and (category is None or existing.id != category.id):
         flash(_gettext('分类标识已存在'), 'danger')
@@ -247,6 +253,7 @@ def _save_category(category):
         category = TutorialCategory(slug=slug, site_id=sid)
         db.session.add(category)
 
+    category = cast(TutorialCategory, category)
     category.name = name
     category.slug = slug
     category.description = (request.form.get('description') or '').strip()
@@ -266,8 +273,8 @@ def _save_category(category):
 @admin_bp.route('/tutorials/categories/<int:cid>/delete', methods=['POST'])
 @_gate
 @permission_required('tutorial:manage')
-def tutorial_category_delete(cid):
-    category = TutorialCategory.query.filter_by(
+def tutorial_category_delete(cid: int) -> Response:
+    category: TutorialCategory = TutorialCategory.query.filter_by(
         id=cid, site_id=current_site_id()).first_or_404()
     # 若分类下有未删除的教程，禁止删除
     has_tutorials = Tutorial.query.filter_by(

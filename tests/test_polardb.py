@@ -15,10 +15,13 @@
     ZHYCMS_TEST_POLARDB_URL=polardb_pg+psycopg2://zhycms:pwd@127.0.0.1:5432/zhycms \
     pytest tests/test_polardb.py -q
 """
+from __future__ import annotations
+
 import gzip
 import json
 import os
 import types
+from typing import Any
 
 import pytest
 from sqlalchemy import Column, Integer, MetaData, String, Table
@@ -68,19 +71,21 @@ class TestDialectRegistration:
 # 版本解析
 # ============================================================
 class _FakeResult:
-    def __init__(self, value):
+    def __init__(self, value: Any) -> None:
         self._value = value
 
-    def scalar(self):
+    def scalar(self) -> Any:
         return self._value
 
 
 class _FakeConn:
-    def __init__(self, version_value, show_value='15.20'):
+    def __init__(
+        self, version_value: Any, show_value: Any = '15.20',
+    ) -> None:
         self._version_value = version_value
         self._show_value = show_value
 
-    def exec_driver_sql(self, sql):
+    def exec_driver_sql(self, sql: str) -> _FakeResult:
         if 'version()' in sql:
             return _FakeResult(self._version_value)
         return _FakeResult(self._show_value)
@@ -278,7 +283,9 @@ class TestBinTool:
 class _FakeProc:
     returncode = 0
 
-    def communicate(self, timeout=None):
+    def communicate(
+        self, timeout: float | None = None,
+    ) -> tuple[bytes, bytes]:
         return b'', b''
 
 

@@ -11,9 +11,13 @@
   - 搜索：插件 sql_search 站点参数
   - 平台级后台入口豁免与备份权限收敛
 """
+from __future__ import annotations
+
 import importlib.util
+from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -29,7 +33,10 @@ DEFAULT_SITE_ID = 0
 # 辅助
 # ============================================================
 
-def _mk_site(app, slug='site-b', name='站点B', domain=None, subdomain=None):
+def _mk_site(
+    app: Any, slug: str = 'site-b', name: str = '站点B',
+    domain: str | None = None, subdomain: str | None = None,
+) -> int:
     from app.models.site import Site
     with app.app_context():
         site = Site(name=name, slug=slug, domain=domain, subdomain=subdomain)
@@ -38,7 +45,9 @@ def _mk_site(app, slug='site-b', name='站点B', domain=None, subdomain=None):
         return site.id
 
 
-def _mk_column(app, slug, site_id=DEFAULT_SITE_ID):
+def _mk_column(
+    app: Any, slug: str, site_id: int = DEFAULT_SITE_ID,
+) -> int:
     from app.models.column import Column
     with app.app_context():
         col = Column(name=slug, slug=slug, type='list', site_id=site_id,
@@ -48,7 +57,10 @@ def _mk_column(app, slug, site_id=DEFAULT_SITE_ID):
         return col.id
 
 
-def _mk_article(app, title, column_id, site_id=DEFAULT_SITE_ID, viewed=0):
+def _mk_article(
+    app: Any, title: str, column_id: int, site_id: int = DEFAULT_SITE_ID,
+    viewed: int = 0,
+) -> int:
     from app.models.article import Article
     with app.app_context():
         a = Article(title=title, column_id=column_id,
@@ -59,12 +71,12 @@ def _mk_article(app, title, column_id, site_id=DEFAULT_SITE_ID, viewed=0):
         return a.id
 
 
-def _set_admin_site(client, sid):
+def _set_admin_site(client: Any, sid: int) -> None:
     with client.session_transaction() as sess:
         sess['admin_site_id'] = sid
 
 
-def _mk_role_user(app, username, codes):
+def _mk_role_user(app: Any, username: str, codes: Any) -> int:
     """创建仅拥有指定权限的非超管用户。"""
     from app.models.rbac import (
         Role, RolePermission, Permission, UserRole, UserSitePermission,
@@ -87,14 +99,14 @@ def _mk_role_user(app, username, codes):
         return user.id
 
 
-def _login(client, uid):
+def _login(client: Any, uid: int) -> None:
     with client.session_transaction() as sess:
         sess['_user_id'] = str(uid)
         sess['_fresh'] = True
 
 
 @pytest.fixture(autouse=True)
-def _clean_v322(app):
+def _clean_v322(app: Any) -> Iterator[None]:
     yield
     from app.models.setting import Setting
     from app.models.site import Site
@@ -487,7 +499,10 @@ def test_backup_requires_platform_ops(client, app):
 # 后台域名解析（v3.2.2 实测缺陷）
 # ============================================================
 
-def _resolve_admin_host(app, monkeypatch, host, session_site=None, user_id=None):
+def _resolve_admin_host(
+    app: Any, monkeypatch: Any, host: str,
+    session_site: int | None = None, user_id: int | None = None,
+) -> int:
     """在模拟后台请求（指定 Host）下解析站点 id。"""
     from app import sites as sites_mod
     from flask import session

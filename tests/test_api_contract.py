@@ -9,7 +9,10 @@
 - 曝光规则：仅发布+未删除+启用栏目内容可见（草稿/删除/停用一律 404）
 - 分页 meta 结构与 per_page 钳制（1..50）
 """
+from __future__ import annotations
+
 import uuid
+from typing import Any
 
 import pytest
 
@@ -22,7 +25,9 @@ contract = pytest.mark.contract
 # 数据助手（uuid 命名避开接口缓存串扰）
 # ============================================================
 
-def _col(app, col_type='list', enabled=True):
+def _col(
+    app: Any, col_type: str = 'list', enabled: bool = True,
+) -> tuple[str, int]:
     from app.extensions import db
     from app.models.column import Column
     slug = 'ct-' + uuid.uuid4().hex[:8]
@@ -35,7 +40,10 @@ def _col(app, col_type='list', enabled=True):
     return slug, cid
 
 
-def _article(app, cid, status=STATUS_PUBLISHED, deleted=False, title=None):
+def _article(
+    app: Any, cid: int, status: str = STATUS_PUBLISHED,
+    deleted: bool = False, title: str | None = None,
+) -> int:
     from app.extensions import db
     from app.models.article import Article
     with app.app_context():
@@ -48,7 +56,7 @@ def _article(app, cid, status=STATUS_PUBLISHED, deleted=False, title=None):
         return a.id
 
 
-def _set_setting(app, key, value):
+def _set_setting(app: Any, key: str, value: Any) -> None:
     from app.models.setting import Setting
     from app.extensions import db
     with app.app_context():
@@ -56,25 +64,25 @@ def _set_setting(app, key, value):
         db.session.commit()
 
 
-def _clear_cache(app):
+def _clear_cache(app: Any) -> None:
     with app.app_context():
         from app.extensions import cache
         cache.clear()
 
 
-def _assert_envelope(data):
+def _assert_envelope(data: dict[str, Any]) -> None:
     """统一响应包结构契约。"""
     assert set(data.keys()) == {'code', 'message', 'data', 'meta'}
     assert isinstance(data['code'], int)
     assert isinstance(data['message'], str)
 
 
-def _assert_column_brief(item):
+def _assert_column_brief(item: dict[str, Any]) -> None:
     assert {'id', 'name', 'slug', 'type', 'summary',
             'sort_order', 'url'} <= set(item.keys())
 
 
-def _assert_article_summary(item):
+def _assert_article_summary(item: dict[str, Any]) -> None:
     assert {'id', 'title', 'summary', 'cover', 'author', 'source',
             'published_at', 'viewed', 'url',
             'column'} <= set(item.keys())

@@ -1,10 +1,15 @@
 """栏目管理：树形、三种类型、自定义字段。
 升级：权限（@permission_required('column:manage')）+ 审计日志 + 栏目专属权限。
 """
+from __future__ import annotations
+
+from typing import Any
+
 from flask import (
     render_template, redirect, url_for, request,
     flash, jsonify, abort
 )
+from werkzeug.wrappers import Response
 
 from flask_babel import gettext as _gettext
 from ...extensions import db
@@ -30,9 +35,11 @@ FIELD_TYPES = [
 ]
 
 
-def _build_tree_with_depth(columns, parent_id=None, depth=0):
+def _build_tree_with_depth(
+    columns: list[Column], parent_id: int | None = None, depth: int = 0
+) -> list[Column]:
     """构建带层级的列表，给每条加 depth。"""
-    result = []
+    result: list[Column] = []
     for col in columns:
         if col.parent_id == parent_id:
             col._depth = depth
@@ -48,7 +55,7 @@ def _build_tree_with_depth(columns, parent_id=None, depth=0):
     'content:review', 'content:publish', 'content:archive', 'content:batch',
     'content:rollback',
 ])
-def column_index():
+def column_index() -> str:
     columns = Column.get_tree(include_deleted=False)
     # 非超级管理员 & 无全局栏目权限：只看被分配栏目专属权限的栏目树
     from flask_login import current_user
@@ -73,7 +80,7 @@ def column_index():
     return render_template('admin/column/index.html', columns=tree, field_types=FIELD_TYPES)
 
 
-def _template_options():
+def _template_options() -> dict[str, list[tuple[str, str]]]:
     """获取各类型可选模板列表，供表单下拉使用。"""
     return {
         'list': list_theme_templates(category='list'),
@@ -84,7 +91,7 @@ def _template_options():
 
 @admin_bp.route('/columns/create', methods=['GET', 'POST'])
 @permission_required('column:manage')
-def column_create():
+def column_create() -> Response | str:
     if request.method == 'POST':
         col, messages = save_column(
             None, form_data=request.form, files_data=request.files,
@@ -107,7 +114,7 @@ def column_create():
 
 @admin_bp.route('/columns/<int:cid>/edit', methods=['GET', 'POST'])
 @permission_required('column:manage')
-def column_edit(cid):
+def column_edit(cid: int) -> Response | str:
     col = Column.query.filter_by(id=cid, site_id=current_site_id()).first_or_404()
     if col.is_deleted:
         abort(404)
@@ -137,7 +144,7 @@ def column_edit(cid):
 
 @admin_bp.route('/columns/<int:cid>/delete', methods=['POST'])
 @permission_required('column:manage')
-def column_delete(cid):
+def column_delete(cid: int) -> Response:
     col = Column.query.filter_by(id=cid, site_id=current_site_id()).first_or_404()
     if col.is_parent:
         flash(_gettext('该栏目存在子栏目，请先删除子栏目后再操作'), 'danger')
@@ -153,7 +160,7 @@ def column_delete(cid):
 
 @admin_bp.route('/columns/<int:cid>/toggle', methods=['POST'])
 @permission_required('column:manage')
-def column_toggle(cid):
+def column_toggle(cid: int) -> Response:
     col = Column.query.filter_by(id=cid, site_id=current_site_id()).first_or_404()
     col.is_enabled = not col.is_enabled
     db.session.commit()
@@ -166,9 +173,9 @@ def column_toggle(cid):
 
 @admin_bp.route('/columns/batch', methods=['POST'])
 @permission_required('column:manage')
-def column_batch():
+def column_batch() -> Response:
     action = request.form.get('action')
-    ids = request.form.getlist('ids[]')
+    ids: Any = request.form.getlist('ids[]')
     ids = [int(i) for i in ids if i.isdigit()]
     if not ids:
         flash(_gettext('未选择任何栏目'), 'warning')
@@ -198,7 +205,7 @@ def column_batch():
 
 @admin_bp.route('/columns/<int:cid>/fields')
 @permission_required('content:edit', column_id_arg='cid')
-def column_fields(cid):
+def column_fields(cid: int) -> Response:
     """只读返回栏目的自定义字段列表（用于前台编辑文章时动态加载）。"""
     col = Column.query.filter_by(id=cid, site_id=current_site_id()).first_or_404()
     fields = [

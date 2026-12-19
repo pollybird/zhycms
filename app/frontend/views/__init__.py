@@ -5,6 +5,8 @@
 按职责拆分：helpers（缓存/SEO/导航）、status（站点状态钩子）、home、content、
 misc（验证码/主题资源/搜索/站点地图）、health（健康检查）。
 """
+from __future__ import annotations
+
 from . import helpers as _helpers  # noqa: F401
 from . import status as _status  # noqa: F401
 from . import home as _home  # noqa: F401

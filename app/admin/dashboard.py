@@ -4,6 +4,10 @@
   - 工作流待审核文章计数卡片
   - 系统监控基础数据（磁盘/数据库/运行时长）
 """
+from __future__ import annotations
+
+from typing import Any
+
 from flask import render_template, request, session, flash, current_app
 from flask_login import current_user
 
@@ -20,7 +24,7 @@ from . import admin_bp
 
 
 from flask_babel import gettext as _gettext
-def _pending_form_submissions():
+def _pending_form_submissions() -> int:
     """待处理表单提交数（表单插件禁用时返回 0）。
 
     自定义表单 v2.3.0 起转为内置插件 plugins/form，表单模型不再属于核心，
@@ -41,7 +45,7 @@ def _pending_form_submissions():
 
 @admin_bp.route('/')
 @admin_required
-def dashboard():
+def dashboard() -> str:
     # 异常登录提醒横幅（session 中一次性读取）
     abnormal = session.pop('login_abnormal_alert', None)
     if abnormal:
@@ -52,7 +56,7 @@ def dashboard():
 
     from ..sites import current_site_id as _sid
     from ..services.user_service import log_visible_site_ids
-    stats = {
+    stats: dict[str, Any] = {
         'users': User.query.filter_by(is_deleted=False).count(),
         'columns': Column.query.filter_by(is_deleted=False, site_id=_sid()).count(),
         'articles': Article.query.filter_by(is_deleted=False, site_id=_sid()).count(),

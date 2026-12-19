@@ -1,4 +1,6 @@
 """v3.1.5 Markdown 渲染与双写契约单元测试。"""
+from __future__ import annotations
+
 from types import SimpleNamespace
 
 from app.constants import Editor
@@ -37,7 +39,7 @@ class TestRender:
 class TestApplyEditorForm:
     """保存链路双写契约（apply_editor_form 是唯一写入口）。"""
 
-    def _obj(self):
+    def _obj(self) -> SimpleNamespace:
         return SimpleNamespace(content=None, content_md=None,
                                content_format=Editor.FORMAT_HTML)
 

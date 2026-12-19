@@ -20,18 +20,24 @@
   - 源代码字符串本身为中文，zh 无 .mo 时 gettext 返回 msgid（即中文），
     故 zh 无需翻译文件亦正常；en 需提供翻译。
 """
+from __future__ import annotations
+
 import logging
 import os
 import threading
+from typing import TYPE_CHECKING, Any, cast
 
 from flask import has_request_context, request, session
+
+if TYPE_CHECKING:
+    from babel.support import Translations
 
 logger = logging.getLogger(__name__)
 
 # 语种显示名（扩展如 ja/ko 仅需在此追加映射）
 # 用 N_ 标记以便 pybabel 抽取，运行时 _translate_label 再用 gettext 翻译实际值
 from flask_babel import lazy_gettext as N_
-_LOCALE_LABELS = {
+_LOCALE_LABELS: dict[str, Any] = {
     'zh': N_('中文'),
     'en': N_('English'),
     'ja': N_('日本語'),
@@ -39,7 +45,7 @@ _LOCALE_LABELS = {
 }
 # 保留原文字符串，运行时用这个真实原文 key（N_ 返回 lazy 字符串，会翻译，
 # 因此我们把它转为 plain str 当作 msgid key 存储）
-_LOCALE_LABEL_PLAIN = {
+_LOCALE_LABEL_PLAIN: dict[str, str] = {
     'zh': '中文',
     'en': 'English',
     'ja': '日本語',
@@ -58,16 +64,17 @@ def _translate_label(raw_label: str, code: str) -> str:
     return raw_label
 
 # ---- 插件翻译域注册表：{slug: (translations_dir, domain)} ----
-_PLUGIN_I18N = {}
+_PLUGIN_I18N: dict[str, tuple[str, str]] = {}
 _PLUGIN_I18N_LOCK = threading.Lock()
 
 # 请求级（per-locale）翻译实例缓存：{(locale, slug): Translations}
 # 使用元组键避免不同 locale 串台；Translations 对象本身线程安全。
-_t_cache = {}
+_t_cache: dict[tuple[str, str], Translations | object] = {}
 _t_cache_lock = threading.Lock()
 
 
-def register_plugin_i18n(slug, translations_dir, domain='messages'):
+def register_plugin_i18n(
+        slug: str, translations_dir: str, domain: str = 'messages') -> None:
     """插件系统加载后调用：登记插件使用的翻译目录与 domain。"""
     if not slug or not translations_dir or not os.path.isdir(translations_dir):
         return
@@ -75,7 +82,7 @@ def register_plugin_i18n(slug, translations_dir, domain='messages'):
         _PLUGIN_I18N[slug] = (os.path.abspath(translations_dir), domain)
 
 
-def _plugin_i18n_meta(slug):
+def _plugin_i18n_meta(slug: str) -> tuple[str, str] | None:
     with _PLUGIN_I18N_LOCK:
         return _PLUGIN_I18N.get(slug)
 
@@ -83,7 +90,7 @@ def _plugin_i18n_meta(slug):
 _SENTINEL = object()
 
 
-def _load_plugin_translations(slug, locale_str):
+def _load_plugin_translations(slug: str, locale_str: str) -> Translations | None:
     """为 (slug, locale) 加载一个 Translations 实例，找不到返回 None。"""
     from babel.support import Translations
     meta = _plugin_i18n_meta(slug)
@@ -93,7 +100,7 @@ def _load_plugin_translations(slug, locale_str):
     if not os.path.isdir(i18n_dir):
         return None
     # 兼容 locale 中可能带的区域代码：en_US 先查 en_US 再退 en，反之亦然
-    candidates = []
+    candidates: list[str] = []
     if locale_str not in candidates:
         candidates.append(locale_str)
     if '_' in locale_str:
@@ -154,22 +161,22 @@ def _load_plugin_translations(slug, locale_str):
     return None
 
 
-def _get_plugin_t(slug, locale_str):
+def _get_plugin_t(slug: str, locale_str: str) -> Translations | None:
     """带缓存的插件 Translations 加载；返回可调用对象或 None（调用方回退原文）。"""
     key = (locale_str, slug)
     cached = _t_cache.get(key)
     if cached is not None:
-        return None if cached is _SENTINEL else cached
+        return None if cached is _SENTINEL else cast('Translations', cached)
     with _t_cache_lock:
         cached = _t_cache.get(key)
         if cached is not None:
-            return None if cached is _SENTINEL else cached
+            return None if cached is _SENTINEL else cast('Translations', cached)
         t = _load_plugin_translations(slug, locale_str)
         _t_cache[key] = t if t is not None else _SENTINEL
         return t
 
 
-def plugin_gettext(slug, message):
+def plugin_gettext(slug: str, message: str) -> str:
     """按插件 slug 翻译单数字符串，未命中返回 message 原文。"""
     if not message:
         return message
@@ -189,7 +196,8 @@ def plugin_gettext(slug, message):
     return got if got is not None else message
 
 
-def plugin_ngettext(slug, singular, plural, n):
+def plugin_ngettext(
+        slug: str, singular: str, plural: str, n: int) -> str:
     """插件域的复数翻译。"""
     locale_str = str(current_locale()) or 'zh'
     if locale_str.startswith('zh'):
@@ -201,12 +209,12 @@ def plugin_ngettext(slug, singular, plural, n):
     return got if got is not None else (singular if n == 1 else plural)
 
 
-def _p(slug, message):
+def _p(slug: str, message: str) -> str:
     """Jinja 全局函数：插件独立翻译域翻译（显式 slug 版）。"""
     return plugin_gettext(slug, message)
 
 
-def select_locale():
+def select_locale() -> str:
     """Babel locale 选择器（每请求首调一次，结果缓存于 g）。"""
     from .models.setting import Setting
     # 关闭态：全站按默认语种渲染，不读 .mo，行为同 v2.2.0
@@ -245,7 +253,7 @@ def select_locale():
     return Setting.get('i18n_default_locale') or 'zh'
 
 
-def available_locales():
+def available_locales() -> list[dict[str, Any]]:
     """返回 [{code, label, active}] 供切换器渲染；i18n 关闭时返回 []。"""
     from .models.setting import Setting
     if Setting.get('i18n_enable') != '1':
@@ -260,7 +268,7 @@ def available_locales():
             for c in codes]
 
 
-def current_locale():
+def current_locale() -> str:
     """当前 locale 代码（如 'zh' / 'en'）。"""
     from flask_babel import get_locale
     try:
@@ -271,7 +279,7 @@ def current_locale():
         return 'zh'
 
 
-def ensure_translations_compiled():
+def ensure_translations_compiled() -> None:
     """启动时兜底编译核心翻译：.mo 缺失或落后于 .po 时自动生成。
 
     背景：`*.mo` 在 .gitignore 中不入库，正式部署用 `pybabel compile -d

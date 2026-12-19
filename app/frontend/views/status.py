@@ -1,9 +1,12 @@
 """前台视图 · status（v3.3.6 自 app/frontend/views.py 拆出）。"""
+from __future__ import annotations
+
 import hmac
 import os
 import re
 import time
 from datetime import datetime
+from typing import Any
 from functools import wraps
 from urllib.parse import urlencode
 
@@ -30,7 +33,7 @@ from .. import frontend_bp
 
 from .helpers import *
 
-def check_site_status():
+def check_site_status() -> Any:
     """站点维护模式拦截（v3.2.1：提升为 app 级 before_request）。
 
     覆盖前台页面、内容 API 与插件前台蓝本；站点根文件、静态资源、

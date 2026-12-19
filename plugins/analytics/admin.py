@@ -7,9 +7,14 @@
 保存即写 Setting 并记审计，前台下一次请求即读到新值（Setting 无服务级
 缓存，符合「保存即生效」语义）。
 """
+from __future__ import annotations
+
+from collections.abc import Callable
 from functools import wraps
+from typing import Any
 
 from flask import render_template, redirect, url_for, request, flash, abort
+from werkzeug.wrappers import Response
 
 from app.extensions import db
 from app.admin import admin_bp
@@ -32,10 +37,10 @@ _FIELDS = (
 _MAX_LEN = 20000  # 单字段长度上限（防滥用）
 
 
-def _gate(view):
+def _gate(view: Callable[..., Any]) -> Callable[..., Any]:
     """插件启用守卫：未启用 → 404。"""
     @wraps(view)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
         if not plugin_enabled('analytics'):
             abort(404)
         return view(*args, **kwargs)
@@ -45,9 +50,9 @@ def _gate(view):
 @admin_bp.route('/analytics', methods=['GET', 'POST'])
 @_gate
 @permission_required('analytics:manage')
-def analytics_index():
+def analytics_index() -> Response | str:
     if request.method == 'POST':
-        changed = {}
+        changed: dict[str, str] = {}
         # 总开关（on → '1'，否则 '0'）
         enable = '1' if request.form.get('analytics_enable') == 'on' else '0'
         if Setting.get('analytics_enable') != enable:

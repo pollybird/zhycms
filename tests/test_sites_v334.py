@@ -6,7 +6,11 @@
   - 附加域名保存、解析、nginx server_name 输出与冲突校验
   - 0013/0021：子域唯一索引改为普通索引、site_domains 表建删
 """
+from __future__ import annotations
+
 import os
+from collections.abc import Iterator
+from typing import Any
 
 import pytest
 from alembic import command
@@ -22,7 +26,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MIGRATIONS_DIR = os.path.join(ROOT, 'migrations')
 
 
-def _mk_site(app, slug, domain=None, subdomain=None, extras=()):
+def _mk_site(
+    app: Any, slug: str, domain: str | None = None,
+    subdomain: str | None = None, extras: Any = (),
+) -> int:
     with app.app_context():
         site = Site(name=slug, slug=slug, domain=domain,
                     subdomain=subdomain, status='open')
@@ -34,7 +41,7 @@ def _mk_site(app, slug, domain=None, subdomain=None, extras=()):
         return site.id
 
 
-def _resolve(app, host):
+def _resolve(app: Any, host: str) -> int:
     with app.test_request_context('/', headers={'Host': host}):
         from app.sites import current_site_id, select_site
         select_site()
@@ -42,7 +49,7 @@ def _resolve(app, host):
 
 
 @pytest.fixture(autouse=True)
-def _cleanup_sites(app):
+def _cleanup_sites(app: Any) -> Iterator[None]:
     yield
     with app.app_context():
         sites = Site.query.filter(Site.slug.like('v334-%')).all()
@@ -164,14 +171,14 @@ def test_extra_domain_cannot_equal_primary(app, admin_client):
 # D 迁移 0021
 # ============================================================
 
-def _cfg(db_path):
+def _cfg(db_path: Any) -> Config:
     cfg = Config()
     cfg.set_main_option('script_location', MIGRATIONS_DIR)
     cfg.set_main_option('sqlalchemy.url', f'sqlite:///{db_path}')
     return cfg
 
 
-def _subdomain_indexes(db_path):
+def _subdomain_indexes(db_path: Any) -> list[dict[str, Any]]:
     insp = inspect(create_engine(f'sqlite:///{db_path}'))
     return [ix for ix in insp.get_indexes('sites')
             if (ix.get('column_names') or []) == ['subdomain']]

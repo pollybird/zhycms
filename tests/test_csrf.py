@@ -7,7 +7,10 @@
   - /api/* 豁免（头鉴权无 Cookie CSRF 风险）
   - Session 尚无 Token 的首个匿名 POST（如登录表单首次提交）放行
 """
+from __future__ import annotations
+
 import re
+from typing import Any
 
 import pytest
 
@@ -17,7 +20,7 @@ csrf = pytest.mark.csrf
 _META_RE = re.compile(r'name="csrf-token" content="([^"]+)"')
 
 
-def _token_from_page(client):
+def _token_from_page(client: Any) -> str:
     """GET 首页建立 Session Token，返回页面 meta 中的 Token。"""
     resp = client.get('/')
     assert resp.status_code == 200
@@ -30,7 +33,7 @@ def _token_from_page(client):
 class TestCSRF:
 
     @pytest.fixture
-    def raw_client(self, app):
+    def raw_client(self, app: Any) -> Any:
         """裸客户端：无 conftest 的自动 Token 附加，用于验证校验行为。"""
         return app.test_client()
 

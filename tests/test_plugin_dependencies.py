@@ -7,6 +7,10 @@
 - 启用时 extends 父插件校验（未安装/未启用/已启用）
 - 禁用时反向依赖校验（被依赖插件不可禁用）
 """
+from __future__ import annotations
+
+from typing import Any
+
 import pytest
 
 
@@ -28,7 +32,9 @@ class TestVersionComparison:
 @pytest.mark.plugins
 class TestPluginDependencyValidation:
 
-    def _patch_manifest(self, slug, **fields):
+    def _patch_manifest(
+        self, slug: str, **fields: Any,
+    ) -> tuple[Any, dict[str, Any]]:
         from app import plugin_system as ps
         rec = ps.get_record(slug)
         saved = rec.manifest.copy()

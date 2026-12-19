@@ -17,12 +17,16 @@
 - 富文本（HTML）字段在 LLM/Google 下以 HTML 模式翻译，尽量保留标签结构；
 - 所有错误统一抛 TranslationError（中文可读信息），由上层转成 JSON 响应。
 """
+from __future__ import annotations
+
+from collections.abc import Callable, Container
 import hashlib
 import json
 import random
 import re
 import time
 import uuid
+from typing import Any
 
 import requests
 
@@ -72,19 +76,19 @@ class TranslationError(Exception):
     """翻译失败（信息可直接展示给用户）。"""
 
 
-def _cfg(key, default=''):
+def _cfg(key: str, default: str = '') -> str:
     return Setting.get(key, default) or default
 
 
-def get_provider_code():
+def get_provider_code() -> str:
     return (_cfg('auto_translate_provider', 'baidu') or 'baidu').strip()
 
 
-def _lang_name(locale):
+def _lang_name(locale: str) -> str:
     return _LANG_NAMES.get(locale, locale)
 
 
-def _split_text(text, html, max_len=_CHUNK_PLAIN):
+def _split_text(text: str, html: bool, max_len: int = _CHUNK_PLAIN) -> list[str]:
     """把长文本切分为不超过 max_len 的片段，在安全边界断开。
 
     HTML：在块级闭合标签后断开（尽量保持标签配对）；
@@ -100,7 +104,8 @@ def _split_text(text, html, max_len=_CHUNK_PLAIN):
                   for i in range(0, len(parts), 2)]
     else:
         pieces = text.split('\n')
-    chunks, buf = [], ''
+    chunks: list[str] = []
+    buf = ''
     sep = '' if html else '\n'
     for p in pieces:
         if not p:
@@ -127,14 +132,14 @@ def _split_text(text, html, max_len=_CHUNK_PLAIN):
 # 各服务商实现
 # ---------------------------------------------------------------------------
 
-def _translate_baidu(text, src, tgt, html):
+def _translate_baidu(text: str, src: str, tgt: str, html: bool) -> str:
     appid = _cfg('auto_translate_baidu_appid')
     secret = _cfg('auto_translate_baidu_secret')
     if not appid or not secret:
         raise TranslationError('请先在插件设置中填写百度翻译的 APP ID 与密钥')
     to = _BAIDU_LANG.get(tgt, 'en')
     fr = _BAIDU_LANG.get(src, 'zh')
-    out_parts = []
+    out_parts: list[str] = []
     for chunk in _split_text(text, html):
         salt = str(random.randint(32768, 65536))
         sign = hashlib.md5((appid + chunk + salt + secret).encode('utf-8')).hexdigest()
@@ -156,14 +161,14 @@ def _translate_baidu(text, src, tgt, html):
     return ''.join(out_parts) if html else '\n'.join(out_parts)
 
 
-def _translate_youdao(text, src, tgt, html):
+def _translate_youdao(text: str, src: str, tgt: str, html: bool) -> str:
     app_key = _cfg('auto_translate_youdao_key')
     app_secret = _cfg('auto_translate_youdao_secret')
     if not app_key or not app_secret:
         raise TranslationError('请先在插件设置中填写有道翻译的应用 Key 与密钥')
     to = _YOUDAO_LANG.get(tgt, 'en')
     fr = _YOUDAO_LANG.get(src, 'zh-CHS')
-    out_parts = []
+    out_parts: list[str] = []
     for chunk in _split_text(text, html):
         salt = str(uuid.uuid4())
         curtime = str(int(time.time()))
@@ -192,14 +197,16 @@ def _translate_youdao(text, src, tgt, html):
     return ''.join(out_parts) if html else '\n'.join(out_parts)
 
 
-def _translate_google(text, src, tgt, html):
+def _translate_google(text: str, src: str, tgt: str, html: bool) -> str:
     key = _cfg('auto_translate_google_key')
     if not key:
         raise TranslationError('请先在插件设置中填写 Google 翻译 API Key')
     to = _ISO_LANG.get(tgt, 'en')
     fr = _ISO_LANG.get(src, 'zh')
-    body = {'q': _split_text(text, html, max_len=2000), 'target': to,
-            'source': fr, 'format': 'html' if html else 'text'}
+    body: dict[str, Any] = {
+        'q': _split_text(text, html, max_len=2000), 'target': to,
+        'source': fr, 'format': 'html' if html else 'text',
+    }
     try:
         r = requests.post(
             'https://translation.googleapis.com/language/translate/v2',
@@ -217,7 +224,7 @@ def _translate_google(text, src, tgt, html):
     return sep.join(t.get('translatedText', '') for t in translations)
 
 
-def _translate_deepseek(text, src, tgt, html):
+def _translate_deepseek(text: str, src: str, tgt: str, html: bool) -> str:
     key = _cfg('auto_translate_deepseek_key')
     if not key:
         raise TranslationError('请先在插件设置中填写 DeepSeek API Key')
@@ -259,7 +266,7 @@ def _translate_deepseek(text, src, tgt, html):
         raise TranslationError('DeepSeek 返回了无法解析的响应')
 
 
-_PROVIDER_FUNCS = {
+_PROVIDER_FUNCS: dict[str, Callable[[str, str, str, bool], str]] = {
     'baidu': _translate_baidu,
     'youdao': _translate_youdao,
     'google': _translate_google,
@@ -267,7 +274,7 @@ _PROVIDER_FUNCS = {
 }
 
 
-def translate_text(text, source, target, html=False):
+def translate_text(text: Any, source: str, target: str, html: bool = False) -> Any:
     """翻译单段文本。text 为空时原样返回。"""
     if not text or not str(text).strip():
         return text
@@ -280,14 +287,17 @@ def translate_text(text, source, target, html=False):
     return func(str(text), source, target, bool(html))
 
 
-def translate_fields(fields, source, target, html_fields=()):
+def translate_fields(
+    fields: dict[str, Any], source: str, target: str,
+    html_fields: Container[str] = (),
+) -> dict[str, Any]:
     """批量翻译表单字段。
 
     :param fields: {字段名: 原文} 字典
     :param html_fields: 其中按 HTML（富文本）处理的字段名集合
     :return: {字段名: 译文}（仅包含实际翻译的非空字段）
     """
-    result = {}
+    result: dict[str, Any] = {}
     for name, value in fields.items():
         if value is None or not str(value).strip():
             continue  # 空字段不翻译
@@ -295,7 +305,7 @@ def translate_fields(fields, source, target, html_fields=()):
     return result
 
 
-def test_provider():
+def test_provider() -> tuple[bool, str]:
     """配置页连接测试：翻译一句示例文本，返回 (ok, message)。"""
     provider = get_provider_code()
     if provider not in _PROVIDER_FUNCS:

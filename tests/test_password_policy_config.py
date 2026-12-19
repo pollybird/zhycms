@@ -7,6 +7,11 @@
   - 仅超级管理员可调整，站点管理员提交不生效
   - 安全设置页仅超管可见密码复杂度卡片
 """
+from __future__ import annotations
+
+from collections.abc import Iterator
+from typing import Any
+
 import pytest
 
 from app.extensions import db
@@ -30,7 +35,7 @@ DEFAULTS = {
 }
 
 
-def _set_policy(app, **values):
+def _set_policy(app: Any, **values: Any) -> None:
     from app.models.setting import Setting
     with app.app_context():
         for key, value in values.items():
@@ -39,7 +44,7 @@ def _set_policy(app, **values):
 
 
 @pytest.fixture(autouse=True)
-def _restore_policy(app):
+def _restore_policy(app: Any) -> Iterator[None]:
     from app.models.setting import Setting
     with app.app_context():
         saved = {key: Setting.get(key, DEFAULTS[key]) for key in POLICY_KEYS}
@@ -51,7 +56,7 @@ def _restore_policy(app):
 
 
 @pytest.fixture(autouse=True)
-def _clean_users(app):
+def _clean_users(app: Any) -> Iterator[None]:
     yield
     from app.models.rbac import UserRole
     from app.models.user import User
@@ -66,7 +71,9 @@ def _clean_users(app):
             db.session.commit()
 
 
-def _mk_admin_with_role(app, username, role_code, site_id=None):
+def _mk_admin_with_role(
+    app: Any, username: str, role_code: str, site_id: int | None = None,
+) -> int:
     from app.models.rbac import Role, UserRole
     from app.models.user import User
     with app.app_context():
@@ -81,7 +88,7 @@ def _mk_admin_with_role(app, username, role_code, site_id=None):
         return user.id
 
 
-def _login(client, uid):
+def _login(client: Any, uid: int) -> None:
     with client.session_transaction() as sess:
         sess['_user_id'] = str(uid)
         sess['_fresh'] = True

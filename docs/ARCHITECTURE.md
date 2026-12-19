@@ -65,6 +65,7 @@ graph TD
     app --> app.utils
     app.admin --> app
     app.admin --> app.builder
+    app.admin --> app.core
     app.admin --> app.frontend
     app.admin --> app.models
     app.admin --> app.services

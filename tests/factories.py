@@ -3,6 +3,10 @@
 轻量工厂函数，不引入 factory_boy 依赖。
 所有工厂函数返回已 db.session.add 但未 commit 的对象（由调用方 commit）。
 """
+from __future__ import annotations
+
+from typing import Any
+
 from app.extensions import db
 from app.models.user import User
 from app.models.column import Column
@@ -10,8 +14,8 @@ from app.models.article import Article
 from app.models.workflow import STATUS_PUBLISHED
 
 
-def make_user(username='testuser', password='testpass', is_super=False,
-              role=None):
+def make_user(username: str = 'testuser', password: str = 'testpass',
+              is_super: bool = False, role: Any = None) -> User:
     """创建普通用户，可选绑定角色（直接写 UserRole 关联行）。"""
     from app.models.rbac import UserRole
 
@@ -25,8 +29,9 @@ def make_user(username='testuser', password='testpass', is_super=False,
     return user
 
 
-def make_column(name='测试栏目', slug='test-col', col_type='list',
-                parent_id=None, sort_order=0):
+def make_column(name: str = '测试栏目', slug: str = 'test-col',
+                col_type: str = 'list', parent_id: int | None = None,
+                sort_order: int = 0) -> Column:
     """创建栏目。"""
     col = Column(name=name, slug=slug, type=col_type,
                  parent_id=parent_id, sort_order=sort_order,
@@ -36,9 +41,10 @@ def make_column(name='测试栏目', slug='test-col', col_type='list',
     return col
 
 
-def make_article(title='测试文章', column_id=1, status=STATUS_PUBLISHED,
-                 content='文章正文内容', author='测试作者', is_deleted=False,
-                 sort_order=0):
+def make_article(title: str = '测试文章', column_id: int = 1,
+                 status: str = STATUS_PUBLISHED, content: str = '文章正文内容',
+                 author: str = '测试作者', is_deleted: bool = False,
+                 sort_order: int = 0) -> Article:
     """创建文章。"""
     article = Article(
         title=title,

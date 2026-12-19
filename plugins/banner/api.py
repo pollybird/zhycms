@@ -3,12 +3,16 @@
 端点经 api_bp 统一门控（api_enable / api_token / CORS），
 额外受插件启用门控：未启用 → 404（不暴露存在性）。
 """
+from __future__ import annotations
+
+from typing import Any
+
 from app.api.views import api_ok, api_err, api_cache
 from app.api.openapi import openapi_doc
 from app.plugin_system import plugin_enabled
 
 
-def register(api_bp):
+def register(api_bp: Any) -> None:
     @api_bp.route('/banners/<slug>')
     @api_cache('banner')
     @openapi_doc(
@@ -16,7 +20,7 @@ def register(api_bp):
         params=[{'name': 'slug', 'in': 'path', 'required': True,
                  'schema': {'type': 'string'}}],
     )
-    def banner_api_detail(slug):
+    def banner_api_detail(slug: str) -> Any:
         if not plugin_enabled('banner'):
             return api_err(404, '资源不存在')
         from .models import BannerGroup

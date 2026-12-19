@@ -5,6 +5,8 @@
   aliyun  阿里云短信 dysmsapi（RPC v1.0 HMAC-SHA1 签名，无需 SDK 依赖）
   webhook 通用 HTTP 接口：URL 支持 {phone}/{code} 占位符，GET/POST JSON
 """
+from __future__ import annotations
+
 import re
 import base64
 import hmac
@@ -12,6 +14,7 @@ import hashlib
 import secrets
 import urllib.parse
 from datetime import datetime, timedelta
+from typing import Any
 
 from flask import current_app
 
@@ -28,18 +31,18 @@ PURPOSE_LABELS = {
 }
 
 
-def valid_phone(phone):
+def valid_phone(phone: str | None) -> bool:
     return bool(PHONE_RE.match(phone or ''))
 
 
-def _int(key, default):
+def _int(key: str, default: int) -> int:
     try:
         return max(int(cfg.cfg(key)), 1)
     except (TypeError, ValueError):
         return default
 
 
-def issue_code(phone, purpose='login', ip=''):
+def issue_code(phone: str, purpose: str = 'login', ip: str = '') -> tuple[bool, str]:
     """生成并发送验证码。返回 (ok: bool, error: str)。"""
     if not valid_phone(phone):
         return False, '手机号格式不正确'
@@ -49,7 +52,7 @@ def issue_code(phone, purpose='login', ip=''):
     interval = _int('member_sms_send_interval', 60)
     daily_limit = _int('member_sms_daily_limit', 10)
 
-    latest = MemberSmsCode.query.filter_by(phone=phone, purpose=purpose).order_by(
+    latest: MemberSmsCode | None = MemberSmsCode.query.filter_by(phone=phone, purpose=purpose).order_by(
         MemberSmsCode.id.desc()).first()
     if latest and (datetime.now() - latest.created_at).total_seconds() < interval:
         wait = interval - int((datetime.now() - latest.created_at).total_seconds())
@@ -84,11 +87,11 @@ def issue_code(phone, purpose='login', ip=''):
     return True, ''
 
 
-def verify_code(phone, code, purpose='login', consume=True):
+def verify_code(phone: str, code: str, purpose: str = 'login', consume: bool = True) -> bool:
     """校验验证码，并限制同一验证码的连续失败次数。"""
     if not phone or not code:
         return False
-    row = MemberSmsCode.query.filter_by(
+    row: MemberSmsCode | None = MemberSmsCode.query.filter_by(
         phone=phone, purpose=purpose, used=False
     ).order_by(MemberSmsCode.id.desc()).first()
     if row is None or row.is_expired:
@@ -115,7 +118,7 @@ def verify_code(phone, code, purpose='login', consume=True):
 # 发送通道
 # ============================================================
 
-def _send(phone, code):
+def _send(phone: str, code: str) -> None:
     provider = cfg.cfg('member_sms_provider') or 'log'
     if provider == 'aliyun':
         _send_aliyun(phone, code)
@@ -125,17 +128,17 @@ def _send(phone, code):
         _send_log(phone, code)
 
 
-def _send_log(phone, code):
+def _send_log(phone: str, code: str) -> None:
     # 开发/测试环境：验证码直接进日志，不产生真实短信费用
     current_app.logger.info('[会员短信] phone=%s code=%s（日志通道，未真实发送）', phone, code)
 
 
-def _percent_encode(s):
+def _percent_encode(s: Any) -> str:
     # 阿里云 POP 签名要求 RFC3986：safe='~'
     return urllib.parse.quote(str(s), safe='~')
 
 
-def _send_aliyun(phone, code):
+def _send_aliyun(phone: str, code: str) -> None:
     """阿里云短信 SendSms（RPC 风格，HMAC-SHA1 签名）。"""
     import requests
 
@@ -173,12 +176,12 @@ def _send_aliyun(phone, code):
     params['Signature'] = base64.b64encode(digest).decode('utf-8')
 
     resp = requests.get('https://dysmsapi.aliyuncs.com/', params=params, timeout=10)
-    data = resp.json()
+    data: Any = resp.json()
     if data.get('Code') != 'OK':
         raise RuntimeError(data.get('Message') or data.get('Code') or '阿里云返回异常')
 
 
-def _send_webhook(phone, code):
+def _send_webhook(phone: str, code: str) -> None:
     """通用 HTTP 短信接口：URL 中 {phone}/{code} 占位符替换。"""
     import requests
 

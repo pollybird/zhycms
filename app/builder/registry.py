@@ -11,14 +11,17 @@
 插件通过 PluginBase.get_builder_widgets() 在启动期注册，owner=插件 slug；
 运行时插件被禁用，其组件在编辑器标灰、前台拒绝渲染（空占位）。
 """
+from __future__ import annotations
+
 import logging
+from typing import Any, ClassVar
 
 from ..constants import Builder as _B
 
 logger = logging.getLogger(__name__)
 
 # type -> {'widget': Widget 实例, 'owner': 'core' 或插件 slug}
-_registry = {}
+_registry: dict[str, dict[str, Any]] = {}
 
 # 属性表单字段允许的类型（编辑器与 schema 校验共用）
 PROP_FIELD_TYPES = {
@@ -43,29 +46,31 @@ class Widget:
     description = ''
 
     # 可放置的页面作用域；默认四种均可
-    scopes = _B.SCOPES
+    scopes: ClassVar[tuple[str, ...]] = _B.SCOPES
     # 允许的子组件类型：空 tuple=叶子；'*' 或 ('*',)=任意；
     # 也可写具体 type 元组，如 ('grid-col',)
-    allowed_children = ()
+    allowed_children: ClassVar[tuple[str, ...]] = ()
     # 子项默认数量（grid-row 新建时自动补几个 col 等）
     default_children = 0
 
-    default_props = {}
+    default_props: ClassVar[dict[str, Any]] = {}
     # 属性表单：[{key,label,type,options?,default?,localized?,help?,fields?(repeater)}]
-    prop_schema = []
+    prop_schema: ClassVar[list[dict[str, Any]]] = []
 
-    def context(self, node, page_ctx):
+    def context(self, node: dict[str, Any],
+                page_ctx: dict[str, Any]) -> dict[str, Any]:
         """渲染前取数，返回追加进组件模板上下文的 dict。"""
         return {}
 
     # ---- 供模板使用的便捷方法 ----
 
     @staticmethod
-    def prop(node, key, default=None):
+    def prop(node: dict[str, Any], key: str, default: Any = None) -> Any:
         return (node.get('props') or {}).get(key, default)
 
     @staticmethod
-    def localized(node, key, locale, default=''):
+    def localized(node: dict[str, Any], key: str, locale: str,
+                  default: Any = '') -> Any:
         """取本地化文案：props.key 为字符串时所有语言通用；
         为 {locale: text} 时按当前 locale 取并回退默认语言/任意值。"""
         val = (node.get('props') or {}).get(key, default)
@@ -83,7 +88,8 @@ class Widget:
         return val if val is not None else default
 
 
-def register_widget(widget_cls, owner='core'):
+def register_widget(widget_cls: type[Widget] | Widget,
+                    owner: str = 'core') -> Widget:
     """注册组件类（实例化后登记）。同名组件后注册者覆盖，
     允许插件以同 type 提供替代实现。"""
     inst = widget_cls if isinstance(widget_cls, Widget) else widget_cls()
@@ -93,13 +99,13 @@ def register_widget(widget_cls, owner='core'):
     return inst
 
 
-def unregister_owner(owner):
+def unregister_owner(owner: str) -> None:
     """卸载插件时移除其贡献的全部组件。"""
     for t in [k for k, v in _registry.items() if v['owner'] == owner]:
         _registry.pop(t, None)
 
 
-def _owner_enabled(owner):
+def _owner_enabled(owner: str) -> bool:
     if owner == 'core':
         return True
     try:
@@ -111,7 +117,8 @@ def _owner_enabled(owner):
         return False
 
 
-def get_widget(widget_type, include_disabled=False):
+def get_widget(widget_type: str,
+               include_disabled: bool = False) -> Widget | None:
     """返回组件实例；插件禁用默认返回 None。"""
     rec = _registry.get(widget_type)
     if rec is None:
@@ -121,28 +128,30 @@ def get_widget(widget_type, include_disabled=False):
     return rec['widget']
 
 
-def widget_owner(widget_type):
+def widget_owner(widget_type: str) -> str | None:
     rec = _registry.get(widget_type)
     return rec['owner'] if rec else None
 
 
-def available_widget_types():
+def available_widget_types() -> set[str]:
     """当前请求下可渲染的组件类型集合（插件门控后）。"""
     return {t for t, rec in _registry.items() if _owner_enabled(rec['owner'])}
 
 
-def core_widget_count():
+def core_widget_count() -> int:
     return sum(1 for rec in _registry.values() if rec['owner'] == 'core')
 
 
-def widget_catalog(scope=None):
+def widget_catalog(scope: str | None = None) -> dict[str, list[dict[str, Any]]]:
     """编辑器组件目录数据（含禁用插件组件标灰）。
 
     返回 {category: [{'type','label','icon','description','owner',
                       'enabled','default_props','prop_schema',
                       'allowed_children','default_children'}, ...]}
     """
-    groups = {code: [] for code, _label in _B.CATEGORIES}
+    groups: dict[str, list[dict[str, Any]]] = {
+        code: [] for code, _label in _B.CATEGORIES
+    }
     for t, rec in sorted(_registry.items(), key=lambda kv: kv[0]):
         w = rec['widget']
         if scope and scope not in w.scopes:
