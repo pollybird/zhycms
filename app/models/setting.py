@@ -64,6 +64,9 @@ class Setting(db.Model):
         # 显式开启后允许上传，且会做内容嗅探拒绝危险片段并施加大小上限。
         'upload_allow_svg': 'off',
         'site_theme': 'default',  # 前台主题
+        # v3.4.0：前台前端栈（auto=跟随主题 manifest.assets.ui，legacy=BS4/jQuery3，
+        # modern=BS5/jQuery4）。默认 auto，未声明 assets 的主题一律走 legacy。
+        'frontend_ui_stack': 'auto',
         # v3.3.5：加密配置（只读展示，权威来源为 instance/crypto_profile.json）
         'crypto_profile': 'intl',
 

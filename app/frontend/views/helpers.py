@@ -150,6 +150,12 @@ def _try_cache(
                 cache_key += '|theme=' + get_active_theme()
             except Exception as e:
                 current_app.logger.warning('前台缓存键附加主题失败：%s', e)
+            # v3.4.0：缓存键包含前端栈，避免 legacy / modern 页面互相串用
+            try:
+                from ...utils.themes import resolve_ui_stack
+                cache_key += '|ui=' + resolve_ui_stack()
+            except Exception as e:
+                current_app.logger.warning('前台缓存键附加前端栈失败：%s', e)
             try:
                 cached = cache.get(cache_key)
                 if cached is not None:

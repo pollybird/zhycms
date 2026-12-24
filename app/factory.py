@@ -235,7 +235,7 @@ def create_app(config_name: str | None = None) -> _AdminPrefixAwareFlask:
         from .models.setting import Setting
         from .models.fragment import Fragment
         from .models.column import Column
-        from .utils.themes import get_active_theme
+        from .utils.themes import get_active_theme, resolve_ui_stack
         from .sites import current_site, current_site_id, accessible_sites
         from .utils.password_policy import get_password_policy, password_policy_hint
 
@@ -251,6 +251,9 @@ def create_app(config_name: str | None = None) -> _AdminPrefixAwareFlask:
             current_user=current_user,
             current_theme=theme,
             theme_base=f'themes/{theme}/base.html',
+            # v3.4.0 M0：前台运行时栈（legacy / modern）；后台模板忽略此值，
+            # 一律通过 ui_assets('admin') 取 modern 资产
+            current_ui_stack=resolve_ui_stack(theme),
             # v3.2.4：后台密码复杂度策略（表单 minlength/提示随配置变化）
             password_policy=get_password_policy(),
             password_policy_hint=password_policy_hint,
@@ -325,6 +328,11 @@ def create_app(config_name: str | None = None) -> _AdminPrefixAwareFlask:
     # v3.1.1 CSRF 同步 Token：模板中 {{ csrf_token() }} 生成/复用 Session Token
     from .utils.csrf import csrf_token
     app.jinja_env.globals['csrf_token'] = csrf_token
+
+    # v3.4.0 M0：前端双栈资产出口（模板不再硬编码 vendor 版本路径）
+    from .utils.ui_assets import asset_url, ui_assets
+    app.jinja_env.globals['ui_assets'] = ui_assets
+    app.jinja_env.globals['asset_url'] = asset_url
 
     # v3.3.6：模板输出兜底 —— 表达式结果为 None 时渲染空串（见 _jinja_finalize）
     app.jinja_env.finalize = _jinja_finalize
