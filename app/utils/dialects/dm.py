@@ -27,6 +27,12 @@ _INSTALL_HINT = ('缺少达梦 DM8 数据库驱动，请先安装：'
 
 _DIALECT_CLASS_NAME = 'ZHDMDialect'
 
+# 两个类由 _build_classes() 在运行时生成并写入模块全局（供
+# sqlalchemy.dialects.registry 按名加载）。这里先做模块级声明：
+# mypy 2.x 要求类型注解引用的名字必须是模块级已声明的符号。
+ZHDMDialect: type[Any]
+ZHDMDDLCompiler: type[Any]
+
 
 def _patch_sqlalchemy_compat() -> None:
     """为 dmSQLAlchemy 2.0.x 补齐 SQLAlchemy 2.1 移除的 API。
