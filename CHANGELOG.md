@@ -18,8 +18,9 @@
 - **站点设置**：新增「前台前端栈」选项（`auto` / `legacy` / `modern`），按站点保存，可作为主题升级灰度与故障回退开关；页面缓存键纳入栈标识，切换即时生效。
 - **插件前台双栈宏**：新增 `app/frontend/templates/_ui/stack.html`，按栈输出 `form-group↔mb-3`、`btn-block↔w-100`、`badge-*↔text-bg-*`、`data-toggle↔data-bs-toggle` 等标记，供插件前台模板与构建器组件共用。
 - **兼容工具与门禁**：新增 `scripts/check_theme_compat.py`（主题栈报告，支持 `--theme` / `--path` / `--json`）与 `scripts/check_frontend_legacy.py`（CI 门禁：官方模板无 BS4 残留 + `ui_assets` 引用的 vendor 文件齐全）；CI 新增 `frontend-gate` job。
-- **后台短信验证插件（`admin_sms_2fa`）**：新增官方内置插件（默认不启用）。启用并为管理员绑定手机号后，后台登录在密码校验通过后还需输入短信验证码才能进入；支持日志 / 阿里云短信 / 通用 HTTP 三种通道，可配置验证码有效期、发送间隔、每日上限、单码失败上限，以及未绑定手机号账号「跳过验证 / 禁止登录」策略。核心新增 `PluginBase.admin_login_challenge()` 登录二次验证扩展点与 `finish_admin_login()` 统一收尾函数。
-- **测试**：新增 `tests/test_frontend_ui_stack.py`、`test_frontend_legacy_render.py`、`test_admin_ui.py`、`test_plugin_templates_bs5.py`、`test_frontend_tools.py` 等，覆盖栈判定、双栈渲染、模板扫描与工具 CLI。
+- **后台短信验证插件（`admin_sms_2fa`）**：新增官方内置插件（默认不启用）。启用并在「后台短信验证」页绑定管理员手机号后，后台登录在密码校验通过后还需输入短信验证码；支持日志 / 阿里云短信 / 通用 HTTP 三种通道，可配置验证码有效期、发送间隔、每日上限、单码失败上限，以及未绑定手机号账号「跳过验证 / 禁止登录」策略；启用时自动创建 `admin_sms_2fa_bindings` / `admin_sms_2fa_codes` 两张表，核心无迁移。
+- **登录二次验证扩展点**：核心新增 `PluginBase.admin_login_challenge()` 与 `plugin_system.admin_login_challenge()`，并把登录收尾逻辑抽为 `finish_admin_login()`，插件验证通过后复用同一套会话、登录日志与审计写入。
+- **测试**：新增 `tests/test_frontend_ui_stack.py`、`test_frontend_legacy_render.py`、`test_admin_ui.py`、`test_plugin_templates_bs5.py`、`test_frontend_tools.py` 等，覆盖栈判定、双栈渲染、模板扫描与工具 CLI；新增 `tests/test_admin_sms_2fa.py` 覆盖登录拦截、验证码校验、失败上限、重发频控与绑定管理。
 
 ### Changed
 

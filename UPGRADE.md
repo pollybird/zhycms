@@ -70,6 +70,11 @@ Bootstrap 4.6.2 + jQuery 3.6.4。
 - 11 个内置插件（analytics / auto_translate / banner / db_migrator / form /
   friend_link / member / oss_storage / product / recruit / tutorial）版本升 **2.0.0**，
   模板契约变更（前台模板按栈输出）；覆盖代码即生效，无需重装插件。
+- 新增内置插件 `admin_sms_2fa`（后台短信验证，默认不启用）：启用并在后台
+  「后台短信验证」页为管理员绑定手机号后，密码校验通过还需短信验证码；支持
+  日志 / 阿里云 / 通用 HTTP 通道，以及未绑定手机号账号「跳过验证 / 禁止登录」策略。
+  插件启用时自动创建 `admin_sms_2fa_bindings` / `admin_sms_2fa_codes` 两张表，
+  核心迁移版本不变；不启用时对现有登录流程零影响。
 - 页面构建器：已发布内容无需重新保存，渲染壳自动包裹 `.zhycms-user-content`；
   轮播组件在 modern 下使用 BS5 原生属性，历史布局 JSON 不需要转换。
 

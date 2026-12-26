@@ -436,6 +436,7 @@ plugins/notice/
 - **路由**：一律挂核心 `admin_bp`（`@admin_bp.route('/<slug>/...')`），endpoint 自动归入 `admin.*`；不要自注册后台蓝本，否则后台前缀切换不生效。
 - **三层守卫**：`_gate`（启用）→ `@permission_required`（权限）→ 业务校验（参数/状态）。
 - **菜单**：`get_admin_menu()` 声明；启用且有权限才显示。
+- **登录二次验证（v3.4.0）**：实现 `admin_login_challenge(user)` 后，核心会在密码校验通过、`login_user()` 之前调用；返回 `None` 不拦截，返回响应则中断登录（如跳转验证码页）。验证通过后调用 `app.admin.auth.finish_admin_login(user, next_url)` 完成会话、最近登录信息、登录日志与审计，**不要自行 `login_user()`**。参考内置插件 `plugins/admin_sms_2fa/`。
 - **审计**：写操作调 `audit_log()`；`audit_modules` 让模块出现在筛选下拉。
 - **模板**：放 `templates/admin/<slug>/`，继承 `admin/base.html`；脚本块用 `{% block js %}`（父模板不存在同名 block 会被静默丢弃）。
 
