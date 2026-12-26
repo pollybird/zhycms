@@ -26,7 +26,7 @@
 
 - [ ] `CHANGELOG.md`（Features / Fixed / Upgrade 三段）
 - [ ] `UPGRADE.md` 已更新
-- [ ] `README.md` 版本速览已更新
+- [ ] `README.md` 顶部「当前版本」已更新，更新日志链接指向最新 CHANGELOG
 - [ ] `SECURITY.md` 支持版本表已更新（发布新版本线时）
 - [ ] 两平台 Wiki（Gitee / GitHub）已同步
 - [ ] `CONTRIBUTING.md` 测试章节已更新（如涉及测试流程变化）
