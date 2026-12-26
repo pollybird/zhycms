@@ -13,7 +13,7 @@
   <div class="card card-outline card-primary">
     <div class="card-header"><h3 class="card-title"><i class="fas fa-search"></i> {{ _('搜索引擎') }}</h3></div>
     <div class="card-body">
-      <div class="form-group">
+      <div class="mb-3">
         <label>{{ _('搜索引擎类型') }}</label>
         <select name="search_engine" class="form-control">
           <option value="tantivy" {{ 'selected' if settings.search_engine == 'tantivy' }}>{{ _('Tantivy（内置，高性能，支持中文分词）') }}</option>
@@ -21,19 +21,19 @@
           <option value="sql" {{ 'selected' if settings.search_engine == 'sql' }}>{{ _('SQL LIKE（兼容性最高，无中文分词）') }}</option>
         </select>
       </div>
-      <div class="form-group">
-        <div class="icheck-primary">
-          <input type="checkbox" name="search_index_on_save" value="on" id="ios" {{ 'checked' if settings.search_index_on_save == 'on' }}>
-          <label for="ios">{{ _('文章保存时自动索引（关闭则需手动重建）') }}</label>
+      <div class="mb-3">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="search_index_on_save" value="on" id="ios" {{ 'checked' if settings.search_index_on_save == 'on' }}>
+          <label class="form-check-label" for="ios">{{ _('文章保存时自动索引（关闭则需手动重建）') }}</label>
         </div>
       </div>
-      <div class="form-group">
-        <div class="icheck-primary">
-          <input type="checkbox" name="search_highlight" value="on" id="ihl" {{ 'checked' if settings.search_highlight == 'on' }}>
-          <label for="ihl">{{ _('高亮搜索关键词') }}</label>
+      <div class="mb-3">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="search_highlight" value="on" id="ihl" {{ 'checked' if settings.search_highlight == 'on' }}>
+          <label class="form-check-label" for="ihl">{{ _('高亮搜索关键词') }}</label>
         </div>
       </div>
-      <div class="form-group">
+      <div class="mb-3">
         <label>{{ _('每页搜索结果数') }}</label>
         <input type="number" name="search_results_per_page" class="form-control" style="max-width:120px;"
                value="{{ settings.search_results_per_page or 20 }}" min="1" max="100">
@@ -44,12 +44,12 @@
   <div class="card card-outline card-info" id="meili-card" style="{{ '' if settings.search_engine == 'meilisearch' else 'display:none;' }}">
     <div class="card-header"><h3 class="card-title"><i class="fas fa-server"></i> {{ _('Meilisearch 配置') }}</h3></div>
     <div class="card-body">
-      <div class="form-group">
+      <div class="mb-3">
         <label>{{ _('服务地址') }}</label>
         <input type="text" name="search_meili_url" class="form-control"
                value="{{ settings.search_meili_url or '' }}" placeholder="http://127.0.0.1:7700">
       </div>
-      <div class="form-group">
+      <div class="mb-3">
         <label>{{ _('API Key') }}</label>
         <input type="text" name="search_meili_key" class="form-control"
                value="{{ settings.search_meili_key or '' }}" placeholder="">
@@ -62,9 +62,9 @@
     <div class="card-body">
       <p>
         {% if health_ok %}
-        <span class="badge badge-success">{{ _('正常') }}</span>
+        <span class="badge text-bg-success">{{ _('正常') }}</span>
         {% else %}
-        <span class="badge badge-danger">{{ _('异常') }}</span>
+        <span class="badge text-bg-danger">{{ _('异常') }}</span>
         {% endif %}
         {{ health_msg }}
       </p>

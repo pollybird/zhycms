@@ -17,7 +17,7 @@
       </a>
       <a href="{{ url_for('admin.site_recycle') }}" class="btn btn-sm btn-outline-secondary">
         <i class="fas fa-recycle"></i> {{ _('回收站') }}
-        {% if recycle_count %}<span class="badge badge-danger">{{ recycle_count }}</span>{% endif %}
+        {% if recycle_count %}<span class="badge text-bg-danger">{{ recycle_count }}</span>{% endif %}
       </a>
       <a href="{{ url_for('admin.site_create') }}" class="btn btn-primary btn-sm">
         <i class="fas fa-plus"></i> {{ _('新增站点') }}
@@ -52,24 +52,24 @@
           <td>{{ s.id }}</td>
           <td>
             {{ s.name }}
-            {% if s.is_default %}<span class="badge badge-info ml-1">{{ _('默认') }}</span>{% endif %}
-            {% if s.id == current_site_id %}<span class="badge badge-success ml-1">{{ _('当前') }}</span>{% endif %}
+            {% if s.is_default %}<span class="badge text-bg-info ms-1">{{ _('默认') }}</span>{% endif %}
+            {% if s.id == current_site_id %}<span class="badge text-bg-success ms-1">{{ _('当前') }}</span>{% endif %}
           </td>
           <td><code>{{ s.slug }}</code></td>
           <td>
             {{ s.domain or '-' }}
             {% set _extras = s.domain_entries | map(attribute='domain') | list %}
             {% if _extras %}
-            <span class="badge badge-secondary ml-1" title="{{ _extras | join(', ') }}">+{{ _extras | length }}</span>
+            <span class="badge text-bg-secondary ms-1" title="{{ _extras | join(', ') }}">+{{ _extras | length }}</span>
             {% endif %}
           </td>
           <td>{{ s.subdomain or '-' }}</td>
           <td>{{ s.theme or _('全局默认') }}</td>
           <td>
             {% if s.status == 'open' %}
-            <span class="badge badge-success">{{ _('开放') }}</span>
+            <span class="badge text-bg-success">{{ _('开放') }}</span>
             {% else %}
-            <span class="badge badge-secondary">{{ _('维护中') }}</span>
+            <span class="badge text-bg-secondary">{{ _('维护中') }}</span>
             {% endif %}
           </td>
           <td>{{ counts.get(s.id, 0) }}</td>
@@ -104,9 +104,7 @@
     <div class="row">
       <div class="col-md-6 mb-2">
         <div class="input-group input-group-sm">
-          <div class="input-group-prepend">
-            <span class="input-group-text">{{ _('批量操作') }}</span>
-          </div>
+          <span class="input-group-text">{{ _('批量操作') }}</span>
           <button type="submit" form="batch-form" name="action" value="enable"
                   class="btn btn-outline-success">{{ _('启用') }}</button>
           <button type="submit" form="batch-form" name="action" value="disable"
@@ -120,9 +118,7 @@
       </div>
       <div class="col-md-6 mb-2">
         <div class="input-group input-group-sm">
-          <div class="input-group-prepend">
-            <span class="input-group-text">{{ _('批量授权') }}</span>
-          </div>
+          <span class="input-group-text">{{ _('批量授权') }}</span>
           <select name="user_id" form="role-form" class="form-control" required>
             <option value="">{{ _('选择用户') }}</option>
             {% for u in assignable_users %}
@@ -135,9 +131,7 @@
             <option value="{{ role.code }}">{{ role.name }}</option>
             {% endfor %}
           </select>
-          <div class="input-group-append">
-            <button type="submit" form="role-form" class="btn btn-outline-primary">{{ _('分配') }}</button>
-          </div>
+          <button type="submit" form="role-form" class="btn btn-outline-primary">{{ _('分配') }}</button>
         </div>
         <small class="text-muted">{{ _('勾选的站点会同时获得该角色；默认站点不参与批量操作。') }}</small>
       </div>

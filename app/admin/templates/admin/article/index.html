@@ -25,16 +25,16 @@
     <h3 class="card-title">
       {{ _('文章列表（%(total)s）', total=pagination.total) }}
       {% if can_create %}
-      <a href="{{ url_for('admin.article_create', cid=column.id) }}" class="btn btn-primary btn-sm ml-2">
+      <a href="{{ url_for('admin.article_create', cid=column.id) }}" class="btn btn-primary btn-sm ms-2">
         <i class="fas fa-plus"></i> {{ _('新增文章') }}
       </a>
       {% endif %}
     </h3>
   </div>
   <div class="card-body">
-    <form method="get" class="form-inline mb-3">
-      <input type="text" name="keyword" class="form-control form-control-sm mr-2" placeholder="{{ _('标题关键词') }}" value="{{ keyword }}">
-      <select name="status" class="form-control form-control-sm mr-2">
+    <form method="get" class="d-flex flex-wrap align-items-center mb-3">
+      <input type="text" name="keyword" class="form-control form-control-sm me-2" placeholder="{{ _('标题关键词') }}" value="{{ keyword }}">
+      <select name="status" class="form-control form-control-sm me-2">
         <option value="">{{ _('全部状态') }}</option>
         {% for v, label in status_choices %}
         <option value="{{ v }}" {{ 'selected' if status == v }}>{{ label }}</option>
@@ -42,7 +42,7 @@
         <option value="enabled" {{ 'selected' if status == 'enabled' }}>{{ _('启用（旧）') }}</option>
         <option value="disabled" {{ 'selected' if status == 'disabled' }}>{{ _('禁用（旧）') }}</option>
       </select>
-      <button type="submit" class="btn btn-default btn-sm"><i class="fas fa-search"></i> {{ _('筛选') }}</button>
+      <button type="submit" class="btn btn-secondary btn-sm"><i class="fas fa-search"></i> {{ _('筛选') }}</button>
       <a href="{{ url_for('admin.article_index', cid=column.id) }}" class="btn btn-link btn-sm">{{ _('重置') }}</a>
     </form>
 
@@ -68,7 +68,7 @@
             </td>
             <td>{{ a.sort_order }}</td>
             <td>
-              <span class="badge badge-{{ 'success' if a.status=='published' else 'warning' if a.status=='review' else 'secondary' if a.status=='archived' else 'dark' }}">
+              <span class="badge text-bg-{{ 'success' if a.status=='published' else 'warning' if a.status=='review' else 'secondary' if a.status=='archived' else 'dark' }}">
                 {{ a.status|status_label }}
               </span>
               {% if a.reject_reason %}
@@ -80,7 +80,7 @@
             <td>
               <div class="btn-group btn-group-sm">
                 {% if can_edit %}
-                <a href="{{ url_for('admin.article_edit', cid=column.id, aid=a.id) }}" class="btn btn-default" title="{{ _('编辑') }}"><i class="fas fa-edit"></i></a>
+                <a href="{{ url_for('admin.article_edit', cid=column.id, aid=a.id) }}" class="btn btn-secondary" title="{{ _('编辑') }}"><i class="fas fa-edit"></i></a>
                 {% endif %}
                 {% if can_submit and a.status in ['draft', 'archived'] %}
                 <form method="post" action="{{ url_for('admin.article_submit_review', cid=column.id, aid=a.id) }}" class="d-inline"
@@ -135,19 +135,19 @@
   {% if can_batch %}
   <div class="card-footer">
     <div class="d-flex flex-wrap align-items-center">
-      <button type="button" class="btn btn-sm btn-outline-info mr-1 mb-1" onclick="batch_action('submit_review')">
+      <button type="button" class="btn btn-sm btn-outline-info me-1 mb-1" onclick="batch_action('submit_review')">
         <i class="fas fa-paper-plane"></i> {{ _('批量提交审核') }}
       </button>
-      <button type="button" class="btn btn-sm btn-success mr-1 mb-1" onclick="batch_action('publish')">
+      <button type="button" class="btn btn-sm btn-success me-1 mb-1" onclick="batch_action('publish')">
         <i class="fas fa-upload"></i> {{ _('批量发布') }}
       </button>
-      <button type="button" class="btn btn-sm btn-secondary mr-1 mb-1" onclick="batch_action('archive')">
+      <button type="button" class="btn btn-sm btn-secondary me-1 mb-1" onclick="batch_action('archive')">
         <i class="fas fa-archive"></i> {{ _('批量归档') }}
       </button>
-      <button type="button" class="btn btn-sm btn-warning mr-1 mb-1" onclick="batch_action('delete')">
+      <button type="button" class="btn btn-sm btn-warning me-1 mb-1" onclick="batch_action('delete')">
         <i class="fas fa-trash"></i> {{ _('批量删除') }}
       </button>
-      <div class="input-group input-group-sm mr-1 mb-1" style="width:220px;">
+      <div class="input-group input-group-sm me-1 mb-1" style="width:220px;">
         <select id="move-target" class="form-control">
           <option value="">{{ _('移动到栏目…') }}</option>
           {% for c in list_columns %}
@@ -156,13 +156,11 @@
           {% endif %}
           {% endfor %}
         </select>
-        <div class="input-group-append">
-          <button type="button" class="btn btn-outline-primary" onclick="batch_move()" title="{{ _('批量移动') }}">
+        <button type="button" class="btn btn-outline-primary" onclick="batch_move()" title="{{ _('批量移动') }}">
             <i class="fas fa-arrows-alt"></i> {{ _('移动') }}
           </button>
-        </div>
       </div>
-      <small class="text-muted ml-1">{{ _('未选择文章时操作无效') }}</small>
+      <small class="text-muted ms-1">{{ _('未选择文章时操作无效') }}</small>
     </div>
   </div>
   {% endif %}

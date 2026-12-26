@@ -14,7 +14,7 @@
 <div class="alert alert-success">
   {{ _('系统已完成初始化，请使用刚创建的管理员账号登录后台。') }}
 </div>
-<a href="{{ url_for('admin_auth.login') }}" class="btn btn-primary btn-block">
+<a href="{{ url_for('admin_auth.login') }}" class="btn btn-primary w-100">
   <i class="fas fa-sign-in-alt"></i> {{ _('前往登录') }}
 </a>
 {% endblock %}

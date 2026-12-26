@@ -12,14 +12,14 @@
       <div class="card">
         <div class="card-header"><h3 class="card-title">{{ _('后台访问路由') }}</h3></div>
         <div class="card-body">
-          <div class="form-group">
+          <div class="mb-3">
             <label class="required-mark">{{ _('后台路由前缀') }}</label>
             <div class="input-group">
-              <div class="input-group-prepend"><span class="input-group-text">/</span></div>
+              <span class="input-group-text">/</span>
               <input type="text" name="admin_prefix" class="form-control"
                 value="{{ admin_prefix }}" placeholder="admin" required
                 pattern="[a-zA-Z0-9_-]{2,32}" autocomplete="off">
-              <div class="input-group-append"><span class="input-group-text">/login</span></div>
+              <span class="input-group-text">/login</span>
             </div>
             <small class="form-text text-muted">
               {{ _('仅允许字母、数字、连字符(-)、下划线(_)，长度 2-32 位；不能与前台路径（form、column、article、search 等）冲突。默认 admin，即后台地址为 /admin/login。') }}
@@ -28,7 +28,7 @@
 
           <div class="alert alert-warning mb-0">
             <h5><i class="icon fas fa-exclamation-triangle"></i> {{ _('请务必注意') }}</h5>
-            <ul class="mb-0 pl-3">
+            <ul class="mb-0 ps-3">
               <li>{{ _('保存后即时生效，无需重启：新地址立即可访问，旧地址立即失效（404）。') }}</li>
               <li>{{ _('请牢记新的后台登录地址，并通知需要登录后台的同事。') }}</li>
               <li>{{ _('若忘记已设置的路由，可删除服务器上的 instance/admin_config.json 文件，即可恢复默认的 /admin。') }}</li>
@@ -44,13 +44,13 @@
           <p class="text-muted">
             {{ _('默认沿用严格策略：至少 12 位，且同时包含大写字母、小写字母、数字和特殊字符。可按实际需要放宽，策略对全部后台账号生效。') }}
           </p>
-          <div class="form-group">
+          <div class="mb-3">
             <label class="required-mark">{{ _('密码最低位数') }}</label>
             <input type="number" name="password_min_length" class="form-control"
                    min="6" max="64" value="{{ password_policy.min_length }}" required>
             <small class="form-text text-muted">{{ _('允许 6-64 位；低于 8 位时保存前会提示安全风险。') }}</small>
           </div>
-          <div class="form-group mb-0">
+          <div class="mb-0">
             <label class="d-block">{{ _('必须包含的字符类型') }}</label>
             {% for key, label in [
               ('require_upper', _('大写字母')),
@@ -58,11 +58,11 @@
               ('require_digit', _('数字')),
               ('require_special', _('特殊字符')),
             ] %}
-            <div class="custom-control custom-checkbox">
-              <input type="checkbox" class="custom-control-input"
+            <div class="form-check">
+              <input type="checkbox" class="form-check-input"
                      name="password_{{ key }}" id="password_{{ key }}"
                      {{ 'checked' if password_policy[key] }}>
-              <label class="custom-control-label" for="password_{{ key }}">{{ label }}</label>
+              <label class="form-check-label" for="password_{{ key }}">{{ label }}</label>
             </div>
             {% endfor %}
             <small class="form-text text-muted">{{ _('全部不勾选时仅校验最低位数。') }}</small>
@@ -90,9 +90,9 @@
             ('security_csp_media_src', 'media-src（' ~ _('音视频') ~ '）'),
             ('security_csp_frame_src', 'frame-src（' ~ _('嵌入框架') ~ '）'),
           ] %}
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ label }}</label>
-            <textarea name="{{ key }}" class="form-control text-monospace" rows="2"
+            <textarea name="{{ key }}" class="form-control font-monospace" rows="2"
               placeholder="https://cdn.example.com">{{ settings.get(key, '') }}</textarea>
           </div>
           {% endfor %}
@@ -104,7 +104,7 @@
       <div class="card">
         <div class="card-header"><h3 class="card-title">{{ _('安全状态') }}</h3></div>
         <div class="card-body">
-          <div class="form-group mb-0">
+          <div class="mb-0">
             <label>{{ _('敏感配置加密') }}</label>
             {% if zhycms_enc_unavailable %}
             <div class="alert alert-danger mb-1">
@@ -126,7 +126,7 @@
       </div>
       <div class="card">
         <div class="card-body">
-          <button type="submit" class="btn btn-primary btn-block"><i class="fas fa-save"></i> {{ _('保存设置') }}</button>
+          <button type="submit" class="btn btn-primary w-100"><i class="fas fa-save"></i> {{ _('保存设置') }}</button>
           <small class="form-text text-muted text-center mt-2">{{ _('保存后立即生效，无需重启服务') }}</small>
         </div>
       </div>

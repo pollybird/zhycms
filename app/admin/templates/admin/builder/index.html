@@ -15,7 +15,7 @@
 <div class="card mb-3">
   <div class="card-header">
     <h3 class="card-title">{{ label }}
-      {% if scope == 'home' %}<small class="text-muted ml-2">全站唯一</small>{% endif %}
+      {% if scope == 'home' %}<small class="text-muted ms-2">全站唯一</small>{% endif %}
     </h3>
   </div>
   <div class="card-body p-0">
@@ -33,11 +33,11 @@
           {{ p.name or label }}
           {% if p.column_id %}<small class="text-muted">#{{ p.column_id }}</small>{% endif %}
           {% if p.draft_json and p.draft_json != p.published_json %}
-          <span class="badge badge-warning ml-1">未发布改动</span>{% endif %}
+          <span class="badge text-bg-warning ms-1">未发布改动</span>{% endif %}
         </td>
         <td>
-          {% if p.has_published %}<span class="badge badge-success">已发布</span>
-          {% else %}<span class="badge badge-secondary">草稿</span>{% endif %}
+          {% if p.has_published %}<span class="badge text-bg-success">已发布</span>
+          {% else %}<span class="badge text-bg-secondary">草稿</span>{% endif %}
         </td>
         <td>{{ p.published_at.strftime('%Y-%m-%d %H:%M') if p.published_at else '—' }}</td>
         <td>
@@ -59,7 +59,7 @@
           <button class="btn btn-outline-primary btn-sm"><i class="fas fa-plus"></i> 创建首页构建</button>
         </form>
         {% elif scope == 'article' %}
-        <form method="post" action="{{ url_for('admin.builder_page_create') }}" class="form-inline justify-content-center">
+        <form method="post" action="{{ url_for('admin.builder_page_create') }}" class="d-flex flex-wrap align-items-center justify-content-center">
           <input type="hidden" name="scope" value="article">
           <button class="btn btn-outline-primary btn-sm"><i class="fas fa-plus"></i> 创建全局文章详情布局</button>
         </form>
@@ -74,7 +74,7 @@
         {% for col in available[scope] %}
         <tr>
           <td class="text-muted">{{ col.name }} <small>(/{{ col.slug }})</small></td>
-          <td><span class="badge badge-light">手写模板</span></td>
+          <td><span class="badge text-bg-light">手写模板</span></td>
           <td>—</td>
           <td>
             <form method="post" action="{{ url_for('admin.builder_page_create') }}" class="d-inline">

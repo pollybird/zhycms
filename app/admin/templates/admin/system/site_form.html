@@ -13,12 +13,12 @@
   <div class="card card-primary card-outline">
     <div class="card-header"><h3 class="card-title">{{ _('基本信息') }}</h3></div>
     <div class="card-body">
-      <div class="form-group">
+      <div class="mb-3">
         <label>{{ _('站点名称') }} <span class="text-danger">*</span></label>
         <input type="text" name="name" class="form-control" required maxlength="100"
                value="{{ (form.get('name') if form else None) or (site.name if site else '') }}">
       </div>
-      <div class="form-group">
+      <div class="mb-3">
         <label>{{ _('站点标识') }} <span class="text-danger">*</span></label>
         <input type="text" name="slug" class="form-control" required maxlength="50"
                pattern="[a-z0-9][a-z0-9_-]{1,49}"
@@ -27,7 +27,7 @@
       </div>
       <div class="row">
         <div class="col-md-6">
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _('独立域名') }}</label>
             <input type="text" name="domain" class="form-control" maxlength="255"
                    placeholder="www.example.com"
@@ -36,7 +36,7 @@
           </div>
         </div>
         <div class="col-md-6">
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _('子域标签') }}</label>
             <input type="text" name="subdomain" class="form-control" maxlength="63"
                    placeholder="news"
@@ -49,7 +49,7 @@
       {% if _domains_value is none and site %}
         {% set _domains_value = site.domain_entries | map(attribute='domain') | join('\n') %}
       {% endif %}
-      <div class="form-group">
+      <div class="mb-3">
         <label>{{ _('附加域名') }}</label>
         <textarea name="domains" class="form-control" rows="3" maxlength="2000"
                   placeholder="example.com.cn">{{ _domains_value or '' }}</textarea>
@@ -57,7 +57,7 @@
       </div>
       <div class="row">
         <div class="col-md-6">
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _('站点状态') }}</label>
             <select name="status" class="form-control">
               {% set _status = (form.get('status') if form else None) or (site.status if site else 'open') %}
@@ -67,7 +67,7 @@
           </div>
         </div>
         <div class="col-md-6">
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _('站点主题') }}</label>
             <select name="theme" class="form-control">
               <option value="">{{ _('跟随全局默认主题') }}</option>
@@ -79,7 +79,7 @@
           </div>
         </div>
       </div>
-      <div class="form-group">
+      <div class="mb-3">
         <label>{{ _('排序权重') }}</label>
         <input type="number" name="sort_order" class="form-control" style="max-width:200px"
                value="{{ (form.get('sort_order') if form else None) or (site.sort_order if site else 0) }}">
@@ -90,24 +90,24 @@
   <div class="card">
     <div class="card-header"><h3 class="card-title">{{ _('站点级 SEO') }}</h3></div>
     <div class="card-body">
-      <div class="form-group">
+      <div class="mb-3">
         <label>{{ _('SEO 标题') }}</label>
         <input type="text" name="seo_title" class="form-control" maxlength="255"
                value="{{ (form.get('seo_title') if form else None) or (site.seo_title if site else '') }}">
       </div>
-      <div class="form-group">
+      <div class="mb-3">
         <label>{{ _('SEO 关键词') }}</label>
         <input type="text" name="seo_keywords" class="form-control" maxlength="255"
                value="{{ (form.get('seo_keywords') if form else None) or (site.seo_keywords if site else '') }}">
       </div>
-      <div class="form-group">
+      <div class="mb-3">
         <label>{{ _('SEO 描述') }}</label>
         <textarea name="seo_description" class="form-control" rows="3" maxlength="500">{{ (form.get('seo_description') if form else None) or (site.seo_description if site else '') }}</textarea>
       </div>
     </div>
     <div class="card-footer">
       <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> {{ _('保存') }}</button>
-      <a href="{{ url_for('admin.site_index') }}" class="btn btn-default">{{ _('返回') }}</a>
+      <a href="{{ url_for('admin.site_index') }}" class="btn btn-secondary">{{ _('返回') }}</a>
     </div>
   </div>
 </form>

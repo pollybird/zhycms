@@ -37,7 +37,7 @@
 <div class="setup-box">
   {% set _locales = available_locales() %}
   {% if _locales %}
-  <div class="text-right mb-2">
+  <div class="text-end mb-2">
     {% for loc in _locales %}
     <a href="?lang={{ loc.code }}" class="btn btn-sm {{ 'btn-primary' if loc.active else 'btn-light' }}"><i class="fas fa-language"></i> {{ loc.label }}</a>
     {% endfor %}

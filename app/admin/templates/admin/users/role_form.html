@@ -14,23 +14,23 @@
     <div class="col-md-8">
       <div class="card">
         <div class="card-body">
-          <div class="form-group">
+          <div class="mb-3">
             <label class="required-mark">{{ _('角色名称') }}</label>
             <input type="text" name="name" class="form-control" value="{{ role.name if role else '' }}" required>
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _('备注') }}</label>
             <textarea name="description" rows="2" class="form-control">{{ role.description if role else '' }}</textarea>
           </div>
 
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _('角色代码') }}</label>
             <input type="text" name="code" class="form-control" value="{{ role.code if role else '' }}"
               {{ 'readonly class="form-control-plaintext"' if role and role.is_system else '' }}
               placeholder="{{ _('仅英文、数字、下划线') }}" required>
           </div>
 
-          <div class="form-group">
+          <div class="mb-3">
             <label class="required-mark">{{ _('权限分配') }}</label>
             {% set groups = {} %}
             {% for p in role_permissions if role %}
@@ -72,8 +72,8 @@
     <div class="col-md-4">
       <div class="card">
         <div class="card-body">
-          <button type="submit" class="btn btn-primary btn-block"><i class="fas fa-save"></i> {{ _('保存角色') }}</button>
-          <a href="{{ url_for('admin.role_index') }}" class="btn btn-default btn-block">{{ _('返回') }}</a>
+          <button type="submit" class="btn btn-primary w-100"><i class="fas fa-save"></i> {{ _('保存角色') }}</button>
+          <a href="{{ url_for('admin.role_index') }}" class="btn btn-secondary w-100">{{ _('返回') }}</a>
         </div>
       </div>
     </div>

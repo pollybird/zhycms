@@ -15,21 +15,21 @@
      data-front-url="{{ url_for('admin.builder_index') }}">
   <div class="zbw-toolbar">
     <div class="zbw-toolbar-left">
-      <a href="{{ url_for('admin.builder_index') }}" class="btn btn-default btn-sm">
+      <a href="{{ url_for('admin.builder_index') }}" class="btn btn-secondary btn-sm">
         <i class="fas fa-arrow-left"></i> 返回</a>
       <strong class="zbw-page-name">{{ page.name }}</strong>
       <span id="zbw-save-status" class="zbw-save-status text-muted">未修改</span>
     </div>
     <div class="zbw-toolbar-center">
       <div class="btn-group btn-group-sm">
-        <button type="button" class="btn btn-default active" data-device="desktop" title="画布宽度：桌面端">
+        <button type="button" class="btn btn-secondary active" data-device="desktop" title="画布宽度：桌面端">
           <i class="fas fa-desktop"></i></button>
-        <button type="button" class="btn btn-default" data-device="tablet" title="画布宽度：平板">
+        <button type="button" class="btn btn-secondary" data-device="tablet" title="画布宽度：平板">
           <i class="fas fa-tablet-alt"></i></button>
-        <button type="button" class="btn btn-default" data-device="mobile" title="画布宽度：手机">
+        <button type="button" class="btn btn-secondary" data-device="mobile" title="画布宽度：手机">
           <i class="fas fa-mobile-alt"></i></button>
       </div>
-      <button type="button" class="btn btn-primary btn-sm ml-2" id="zbw-btn-fullpreview"
+      <button type="button" class="btn btn-primary btn-sm ms-2" id="zbw-btn-fullpreview"
               title="在大窗口模态框中按真实设备宽度预览（不受左右面板挤压）">
         <i class="fas fa-expand-alt"></i> 全屏预览</button>
     </div>
@@ -38,10 +38,10 @@
             action="{{ url_for('admin.builder_page_init_default', pid=page.id) }}"
             onsubmit="return confirm('将用与手写模板等价的系统默认布局覆盖当前草稿（已发布内容不受影响），确定继续？');"
             title="丢弃当前草稿，重新载入与手写模板等价的默认布局">
-        <button type="submit" class="btn btn-default btn-sm">
+        <button type="submit" class="btn btn-secondary btn-sm">
           <i class="fas fa-undo"></i> 默认布局</button>
       </form>
-      <button type="button" class="btn btn-default btn-sm" id="zbw-btn-revisions">
+      <button type="button" class="btn btn-secondary btn-sm" id="zbw-btn-revisions">
         <i class="fas fa-history"></i> 修订历史</button>
       <button type="button" class="btn btn-info btn-sm" id="zbw-btn-front">
         <i class="fas fa-eye"></i> 查看前台</button>
@@ -65,9 +65,9 @@
 
     <aside class="zbw-panel zbw-panel-right">
       <ul class="nav nav-tabs nav-justified zbw-side-tabs">
-        <li class="nav-item"><a class="nav-link active" data-toggle="tab" href="#zbw-tab-props">属性</a></li>
-        <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#zbw-tab-styles">样式</a></li>
-        <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#zbw-tab-outline">图层</a></li>
+        <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#zbw-tab-props">属性</a></li>
+        <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#zbw-tab-styles">样式</a></li>
+        <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#zbw-tab-outline">图层</a></li>
       </ul>
       <div class="tab-content zbw-panel-body">
         <div class="tab-pane fade show active" id="zbw-tab-props">
@@ -94,14 +94,14 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title">编辑富文本</h5>
-        <button type="button" class="close" data-dismiss="modal">&times;</button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('关闭') }}"></button>
       </div>
       <div class="modal-body">
         <p class="small text-muted">当前编辑语言：<span id="zbw-rt-locale-label">中文</span></p>
         <textarea id="zbw-richtext-area" rows="14" class="form-control"></textarea>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-default" data-dismiss="modal">取消</button>
+        <button class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
         <button class="btn btn-primary" id="zbw-rt-save">确定</button>
       </div>
     </div>
@@ -113,7 +113,7 @@
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <div class="modal-header"><h5 class="modal-title">修订历史（发布快照）</h5>
-        <button type="button" class="close" data-dismiss="modal">&times;</button></div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('关闭') }}"></button></div>
       <div class="modal-body">
         <table class="table table-sm table-hover">
           <thead><tr><th>#</th><th>时间</th><th>备注</th><th width="120">操作</th></tr></thead>
@@ -135,18 +135,18 @@
           <small class="text-muted">（当前草稿 · 宽度 <span id="zbw-pv-width-label">1320</span>px）</small></h5>
         <div class="zbw-pv-tools">
           <div class="btn-group btn-group-sm" id="zbw-pv-devices">
-            <button type="button" class="btn btn-default active" data-pv-width="1320">桌面 1320</button>
-            <button type="button" class="btn btn-default" data-pv-width="1200">桌面 1200</button>
-            <button type="button" class="btn btn-default" data-pv-width="992">平板 992</button>
-            <button type="button" class="btn btn-default" data-pv-width="768">平板 768</button>
-            <button type="button" class="btn btn-default" data-pv-width="390">手机 390</button>
+            <button type="button" class="btn btn-secondary active" data-pv-width="1320">桌面 1320</button>
+            <button type="button" class="btn btn-secondary" data-pv-width="1200">桌面 1200</button>
+            <button type="button" class="btn btn-secondary" data-pv-width="992">平板 992</button>
+            <button type="button" class="btn btn-secondary" data-pv-width="768">平板 768</button>
+            <button type="button" class="btn btn-secondary" data-pv-width="390">手机 390</button>
           </div>
-          <a class="btn btn-default btn-sm" id="zbw-pv-newtab" target="_blank" rel="noopener"
+          <a class="btn btn-secondary btn-sm" id="zbw-pv-newtab" target="_blank" rel="noopener"
              title="在新标签页打开预览"><i class="fas fa-external-link-alt"></i></a>
-          <button type="button" class="btn btn-default btn-sm" id="zbw-pv-refresh"
+          <button type="button" class="btn btn-secondary btn-sm" id="zbw-pv-refresh"
                   title="重新加载"><i class="fas fa-sync-alt"></i></button>
         </div>
-        <button type="button" class="close" data-dismiss="modal">&times;</button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('关闭') }}"></button>
       </div>
       <div class="modal-body">
         <div class="zbw-pv-stage">
@@ -162,13 +162,13 @@
   <div class="modal-dialog">
     <div class="modal-content">
       <div class="modal-header"><h5 class="modal-title">发布页面</h5>
-        <button type="button" class="close" data-dismiss="modal">&times;</button></div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('关闭') }}"></button></div>
       <div class="modal-body">
         <p>发布后线上立即生效并自动更新整页缓存。确认发布当前布局？</p>
         <input type="text" class="form-control" id="zbw-publish-note" maxlength="255" placeholder="版本备注（可选）">
       </div>
       <div class="modal-footer">
-        <button class="btn btn-default" data-dismiss="modal">取消</button>
+        <button class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
         <button class="btn btn-success" id="zbw-publish-confirm"><i class="fas fa-upload"></i> 确认发布</button>
       </div>
     </div>

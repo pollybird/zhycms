@@ -16,11 +16,11 @@
       <div class="col-md-8">
         <h5>{{ article.title or _('（无标题）') }}</h5>
         <div class="mb-1">
-          <span class="badge badge-info mr-1">{{ article.column.name if article.column else '-' }}</span>
-          <span class="badge badge-{{ 'success' if article.status=='published' else 'warning' if article.status=='review' else 'secondary' if article.status=='archived' else 'dark' }} mr-1">
+          <span class="badge text-bg-info me-1">{{ article.column.name if article.column else '-' }}</span>
+          <span class="badge text-bg-{{ 'success' if article.status=='published' else 'warning' if article.status=='review' else 'secondary' if article.status=='archived' else 'dark' }} me-1">
             {{ article.status|status_label }}
           </span>
-          {% if article.reject_reason %}<span class="badge badge-danger">{{ _('驳回') }}</span>{% endif %}
+          {% if article.reject_reason %}<span class="badge text-bg-danger">{{ _('驳回') }}</span>{% endif %}
         </div>
         {% if article.reject_reason %}
         <div class="alert alert-danger mb-0">
@@ -28,8 +28,8 @@
         </div>
         {% endif %}
       </div>
-      <div class="col-md-4 text-right">
-        <a href="{{ url_for('admin.article_edit', cid=article.column_id, aid=article.id) }}" class="btn btn-default btn-sm">
+      <div class="col-md-4 text-end">
+        <a href="{{ url_for('admin.article_edit', cid=article.column_id, aid=article.id) }}" class="btn btn-secondary btn-sm">
           <i class="fas fa-edit"></i> {{ _('返回编辑') }}
         </a>
       </div>
@@ -59,7 +59,7 @@
         <tr>
           <td><strong>#{{ v.version_no }}</strong></td>
           <td>
-            <span class="badge badge-{{ 'success' if v.status_snapshot=='published' else 'warning' if v.status_snapshot=='review' else 'secondary' if v.status_snapshot=='archived' else 'dark' }}">
+            <span class="badge text-bg-{{ 'success' if v.status_snapshot=='published' else 'warning' if v.status_snapshot=='review' else 'secondary' if v.status_snapshot=='archived' else 'dark' }}">
               {{ v.status_snapshot|status_label }}
             </span>
           </td>

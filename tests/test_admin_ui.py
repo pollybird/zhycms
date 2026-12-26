@@ -1,9 +1,28 @@
-"""后台 AdminLTE 4 骨架测试（v3.4.0 M1）。
+"""后台 AdminLTE 4 骨架与标记测试（v3.4.0 M1/M2）。
 
 覆盖：登录页与后台主框架只引用 modern 资产、后台骨架类名与侧栏开关、
-错误页继承新骨架、业务模板可覆盖的块（page_header/breadcrumb/content）仍生效。
+错误页继承新骨架、业务模板可覆盖的块（page_header/breadcrumb/content）仍生效，
+以及后台模板中不再残留 Bootstrap 4 专属属性/类名。
 """
 from __future__ import annotations
+
+import re
+from pathlib import Path
+
+# 后台模板禁止残留的 BS4 写法；插件与前台主题不在本测试约束内
+LEGACY_MARKERS = {
+    'BS4 交互属性': re.compile(r'\bdata-(?:toggle|target|dismiss|parent|ride)='),
+    'BS4 表单类': re.compile(
+        r'\b(?:form-group|custom-control|custom-select|custom-file|form-control-file)\b'),
+    'BS4 工具类': re.compile(
+        r'\b(?:btn-default|btn-block|input-group-append|input-group-prepend'
+        r'|dropdown-menu-right|no-gutters|float-right|float-left|text-right|text-left'
+        r'|ml-auto|ml-[0-5]|mr-[0-5]|pl-[0-5]|pr-[0-5])\b'),
+    'BS4 徽标': re.compile(r'\bbadge-(?:primary|secondary|success|danger|warning|info|light|dark)\b'),
+    'jQuery 弹窗调用': re.compile(r"\.modal\('"),
+    '旧版资产路径': re.compile(
+        r'(?:adminlte/3\.2\.0|jquery/3\.6\.4|bootstrap/4\.6\.2|icheck-bootstrap)'),
+}
 
 
 def _html(resp) -> str:
@@ -73,3 +92,16 @@ def test_admin_error_page_inherits_new_layout(admin_client) -> None:
     assert 'app-wrapper' in html
     assert 'app-sidebar' in html
     assert 'btn-secondary' in html
+
+
+def test_admin_templates_contain_no_bs4_markers(app) -> None:
+    """后台模板源码不应再出现 BS4 属性/类名，避免回归到双栈混用。"""
+    root = Path(app.root_path) / 'admin' / 'templates' / 'admin'
+    offenders: list[str] = []
+    for path in sorted(root.rglob('*.html')):
+        text = path.read_text(encoding='utf-8')
+        for label, pattern in LEGACY_MARKERS.items():
+            match = pattern.search(text)
+            if match:
+                offenders.append(f'{path.relative_to(root)}: {label} -> {match.group(0)}')
+    assert not offenders, '后台模板仍含 BS4 写法：\n' + '\n'.join(offenders)

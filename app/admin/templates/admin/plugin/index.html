@@ -14,11 +14,11 @@
   </div>
   <div class="card-body">
     <form method="post" action="{{ url_for('admin.plugin_upload_toggle') }}" class="mb-3 pb-3 border-bottom">
-      <div class="custom-control custom-switch">
-        <input type="checkbox" class="custom-control-input" id="plugin_upload_enabled"
+      <div class="form-check form-switch">
+        <input type="checkbox" class="form-check-input" id="plugin_upload_enabled"
                name="plugin_upload_enabled" {% if plugin_upload_enabled %}checked{% endif %}
                onchange="this.form.submit()">
-        <label class="custom-control-label" for="plugin_upload_enabled">{{ _('允许直接上传插件包') }}</label>
+        <label class="form-check-label" for="plugin_upload_enabled">{{ _('允许直接上传插件包') }}</label>
       </div>
       <small class="form-text text-muted">
         {{ _('安全默认：关闭。关闭期间无法上传插件包；开启后上传包仍会通过安全审计（拒绝含命令执行/动态求值等高危调用的插件）。请仅上传来源可信的插件包。') }}
@@ -26,16 +26,15 @@
     </form>
     {% if plugin_upload_enabled %}
     <form method="post" action="{{ url_for('admin.plugin_upload') }}" enctype="multipart/form-data" id="upload-form">
-      <div class="custom-file mb-3">
-        <input type="file" name="archive" id="plugin-file" class="custom-file-input" accept=".zip" required>
-        <label class="custom-file-label" for="plugin-file" data-browse="{{ _('选择文件') }}">{{ _('请选择 zip 插件包') }}</label>
+      <div class="mb-3">
+        <input type="file" name="archive" id="plugin-file" class="form-control" accept=".zip" required>
       </div>
       <button type="submit" class="btn btn-primary"><i class="fas fa-cloud-upload-alt"></i> {{ _('上传并安装') }}</button>
       <small class="form-text text-muted mt-2">{{ _('zip 根目录须包含 manifest.json 和 __init__.py；若插件已存在将跳过并给出提示') }}</small>
     </form>
     {% else %}
     <div class="alert alert-secondary mb-0">
-      <i class="fas fa-lock mr-1"></i> {{ _('插件包直传当前已关闭。如需上传第三方插件，请先开启上方开关。') }}
+      <i class="fas fa-lock me-1"></i> {{ _('插件包直传当前已关闭。如需上传第三方插件，请先开启上方开关。') }}
     </div>
     {% endif %}
   </div>
@@ -69,20 +68,20 @@
             {% if p.min_core_version or p.requires or p.extends %}
             <div class="mt-2 small">
               {% if p.min_core_version %}
-                <span class="badge badge-info mr-1"><i class="fas fa-code-branch"></i> ≥ {{ p.min_core_version }}</span>
+                <span class="badge text-bg-info me-1"><i class="fas fa-code-branch"></i> ≥ {{ p.min_core_version }}</span>
               {% endif %}
               {% if p.requires %}
-                <span class="badge badge-warning mr-1" title="{{ _('启用前必须先启用这些依赖插件') }}">
+                <span class="badge text-bg-warning me-1" title="{{ _('启用前必须先启用这些依赖插件') }}">
                   <i class="fas fa-puzzle-piece"></i> {{ p.requires|join(', ') }}
                 </span>
               {% endif %}
               {% if p.extends %}
-                <span class="badge badge-purple mr-1" style="background:#6f42c1;" title="{{ _('基于该父插件二次开发，父插件须启用') }}">
+                <span class="badge text-white me-1" style="background:#6f42c1;" title="{{ _('基于该父插件二次开发，父插件须启用') }}">
                   <i class="fas fa-sitemap"></i> {{ p.extends }}
                 </span>
               {% endif %}
               {% if not p.site_scope_adapted %}
-                <span class="badge badge-warning mr-1" title="{{ _('该插件的数据模型未带站点维度，多站点部署下可能跨站读取') }}">
+                <span class="badge text-bg-warning me-1" title="{{ _('该插件的数据模型未带站点维度，多站点部署下可能跨站读取') }}">
                   <i class="fas fa-exclamation-triangle"></i> {{ _('未适配站群') }}
                 </span>
               {% endif %}
@@ -94,8 +93,8 @@
             <small class="text-muted">{{ _('v%(ver)s', ver=(p.version or '?')) }}</small>
           </td>
           <td>
-            {% if p.enabled %}<span class="badge badge-success">{{ _('已启用') }}</span>
-            {% else %}<span class="badge badge-secondary">{{ _('已禁用') }}</span>{% endif %}
+            {% if p.enabled %}<span class="badge text-bg-success">{{ _('已启用') }}</span>
+            {% else %}<span class="badge text-bg-secondary">{{ _('已禁用') }}</span>{% endif %}
           </td>
           <td>
             <div class="btn-group btn-group-sm">
@@ -108,7 +107,7 @@
                 <button class="btn btn-success" title="{{ _('启用该插件') }}"><i class="fas fa-play"></i> {{ _('启用') }}</button>
               </form>
               {% endif %}
-              <a href="{{ url_for('admin.plugin_download', slug=p.slug) }}" class="btn btn-default" title="{{ _('打包下载该插件目录为 zip') }}"><i class="fas fa-file-archive"></i></a>
+              <a href="{{ url_for('admin.plugin_download', slug=p.slug) }}" class="btn btn-secondary" title="{{ _('打包下载该插件目录为 zip') }}"><i class="fas fa-file-archive"></i></a>
               <button type="button" class="btn btn-danger" onclick="confirm_delete('{{ p.slug }}', '{{ p.name }}')" title="{{ _('卸载插件（将删除插件目录）') }}">
                 <i class="fas fa-trash"></i>
               </button>
@@ -129,7 +128,7 @@
 {# 卸载确认模态框 #}
 <div class="modal fade" id="delete-modal" tabindex="-1">
   <div class="modal-dialog"><div class="modal-content">
-    <div class="modal-header bg-danger text-white"><h5 class="modal-title">{{ _('卸载插件') }}</h5><button type="button" class="close" data-dismiss="modal">&times;</button></div>
+    <div class="modal-header bg-danger text-white"><h5 class="modal-title">{{ _('卸载插件') }}</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{{ _('关闭') }}"></button></div>
     <div class="modal-body">
       <p id="delete-tip"></p>
       <div class="alert alert-warning small mb-0">
@@ -138,14 +137,12 @@
       </div>
       <div class="input-group mt-3">
         <input type="text" name="captcha" class="form-control" placeholder="{{ _('验证码（不区分大小写）') }}" required>
-        <div class="input-group-append">
-          <img id="delete-captcha-img" src="" alt="{{ _('验证码') }}" title="{{ _('点击刷新') }}" style="cursor:pointer;height:38px;border-radius:0 .25rem .25rem 0;">
-        </div>
+        <img id="delete-captcha-img" src="" alt="{{ _('验证码') }}" title="{{ _('点击刷新') }}" style="cursor:pointer;height:38px;border-radius:0 .25rem .25rem 0;">
       </div>
     </div>
     <div class="modal-footer">
       <form method="post" id="delete-form">
-        <button type="button" class="btn btn-default" data-dismiss="modal">{{ _('取消') }}</button>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ _('取消') }}</button>
         <button type="submit" class="btn btn-danger"><i class="fas fa-trash"></i> {{ _('确认卸载') }}</button>
       </form>
     </div>
@@ -155,16 +152,11 @@
 
 {% block js %}
 <script>
-  $('#plugin-file').on('change', function(e){
-    const name = e.target.files[0]?.name || '{{ _('请选择 zip 插件包') }}';
-    $(this).next('.custom-file-label').text(name);
-  });
-
   function confirm_delete(slug, name){
     $('#delete-tip').html('{{ _('确定要卸载插件') }} <strong>' + name + '</strong> ?');
     var baseUrl = '{{ url_for("admin.plugin_delete", slug="__SLUG__") }}'.replace('__SLUG__', slug);
     $('#delete-form').attr('action', baseUrl);
-    $('#delete-modal').modal('show');
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('delete-modal')).show();
   }
   // 每次打开弹窗 / 点击图片都取新验证码（一次性，校验后即作废）
   function refresh_delete_captcha(){

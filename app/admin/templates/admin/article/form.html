@@ -1,6 +1,6 @@
 {% macro field_input(field, article) %}
 {% set val = article.get_field_value(field.id) if article else '' %}
-<div class="form-group field-row" data-id="{{ field.id }}">
+<div class="mb-3 field-row" data-id="{{ field.id }}">
   <label>{{ field.label }}{% if field.is_required %}<span class="text-danger">*</span>{% endif %}</label>
 
   {% if field.field_type == 'text' %}
@@ -13,7 +13,7 @@
     <textarea name="field_{{ field.id }}" rows="6" class="form-control richtext" data-id="{{ field.id }}">{{ val }}</textarea>
 
   {% elif field.field_type == 'image' %}
-    <input type="file" name="field_{{ field.id }}" class="form-control-file" accept="image/*">
+    <input type="file" name="field_{{ field.id }}" class="form-control" accept="image/*">
     {% if val %}<div class="mt-2"><img src="{{ val }}" style="max-height:120px;"><br><label><input type="checkbox" name="field_{{ field.id }}_remove"> {{ _('删除图片') }}</label><input type="hidden" name="field_{{ field.id }}_existing" value="{{ val }}"></div>{% endif %}
 
   {% elif field.field_type == 'url' %}
@@ -23,7 +23,7 @@
     <input type="number" name="field_{{ field.id }}" class="form-control" value="{{ val }}">
 
   {% elif field.field_type == 'file' %}
-    <input type="file" name="field_{{ field.id }}" class="form-control-file"
+    <input type="file" name="field_{{ field.id }}" class="form-control"
       {% if field.allowed_exts %}accept=".{{ (field.allowed_exts.replace(',', ',.') if field.allowed_exts else '') }}"{% endif %}>
     <small class="form-text text-muted">
       {% if field.allowed_exts %}{{ _('允许后缀：%(exts)s', exts=field.allowed_exts) }}{% endif %}
@@ -63,11 +63,11 @@
       {% endif %}
       <div class="card">
         <div class="card-body">
-          <div class="form-group">
+          <div class="mb-3">
             <label class="required-mark">{{ _('标题') }}</label>
             <input type="text" name="title" class="form-control form-control-lg" value="{{ article.title if article else '' }}" required>
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _('摘要') }}</label>
             <textarea name="summary" rows="2" class="form-control">{{ article.summary if article else '' }}</textarea>
           </div>
@@ -109,13 +109,13 @@
       <div class="card">
         <div class="card-header">
           <h3 class="card-title"><i class="fas fa-language"></i> {{ _('多语言版本') }}</h3>
-          <small class="text-muted ml-2">{{ _('留空则前台回退显示默认语言（%(loc)s）内容', loc=default_locale) }}</small>
+          <small class="text-muted ms-2">{{ _('留空则前台回退显示默认语言（%(loc)s）内容', loc=default_locale) }}</small>
         </div>
         <div class="card-body">
           <ul class="nav nav-tabs" id="i18n-tabs" role="tablist">
             {% for loc in trans_locales %}
             <li class="nav-item">
-              <a class="nav-link {% if loop.first %}active{% endif %}" data-toggle="pill" href="#i18n-{{ loc }}" role="tab">{{ loc|upper }}</a>
+              <a class="nav-link {% if loop.first %}active{% endif %}" data-bs-toggle="pill" href="#i18n-{{ loc }}" role="tab">{{ loc|upper }}</a>
             </li>
             {% endfor %}
           </ul>
@@ -123,15 +123,15 @@
             {% for loc in trans_locales %}
             {% set tr = article.translations|selectattr('locale', 'equalto', loc)|list|first if article else none %}
             <div class="tab-pane fade {% if loop.first %}show active{% endif %}" id="i18n-{{ loc }}" role="tabpanel">
-              <div class="form-group">
+              <div class="mb-3">
                 <label>{{ _('标题') }} ({{ loc|upper }})</label>
                 <input type="text" name="title_{{ loc }}" class="form-control" value="{{ tr.title if tr else '' }}">
               </div>
-              <div class="form-group">
+              <div class="mb-3">
                 <label>{{ _('摘要') }} ({{ loc|upper }})</label>
                 <textarea name="summary_{{ loc }}" rows="2" class="form-control">{{ tr.summary if tr else '' }}</textarea>
               </div>
-              <div class="form-group">
+              <div class="mb-3">
                 <label>{{ _('正文内容') }} ({{ loc|upper }})</label>
                 <textarea name="content_{{ loc }}" rows="10" class="form-control richtext-md"
                   data-md-field="content_{{ loc }}_md" data-format-field="content_{{ loc }}_format"
@@ -139,15 +139,15 @@
                 <textarea name="content_{{ loc }}_md" style="display:none">{{ tr.content_md if tr else '' }}</textarea>
                 <input type="hidden" name="content_{{ loc }}_format" value="">
               </div>
-              <div class="form-group">
+              <div class="mb-3">
                 <label>SEO {{ _('标题') }} ({{ loc|upper }})</label>
                 <input type="text" name="seo_title_{{ loc }}" class="form-control" value="{{ tr.seo_title if tr else '' }}">
               </div>
-              <div class="form-group">
+              <div class="mb-3">
                 <label>SEO {{ _('关键词') }} ({{ loc|upper }})</label>
                 <input type="text" name="seo_keywords_{{ loc }}" class="form-control" value="{{ tr.seo_keywords if tr else '' }}">
               </div>
-              <div class="form-group">
+              <div class="mb-3">
                 <label>SEO {{ _('描述') }} ({{ loc|upper }})</label>
                 <textarea name="seo_description_{{ loc }}" rows="2" class="form-control">{{ tr.seo_description if tr else '' }}</textarea>
               </div>
@@ -163,31 +163,31 @@
       <div class="card">
         <div class="card-header"><h3 class="card-title">{{ _('发布设置') }}</h3></div>
         <div class="card-body">
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _('排序优先级') }}</label>
             <input type="number" name="sort_order" class="form-control" value="{{ article.sort_order if article else 0 }}">
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _('发布时间') }}</label>
             <input type="text" name="published_at" class="form-control" value="{{ article.published_at|datetime('%Y-%m-%d %H:%M') if article and article.published_at else '' }}" placeholder="YYYY-MM-DD HH:MM">
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _('作者') }}</label>
             <input type="text" name="author" class="form-control" value="{{ article.author if article else '' }}">
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _('来源') }}</label>
             <input type="text" name="source" class="form-control" value="{{ article.source if article else '' }}">
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _('封面图') }}</label>
-            <input type="file" name="cover" class="form-control-file" accept="image/*">
+            <input type="file" name="cover" class="form-control" accept="image/*">
             {% if article and article.cover %}
             <div class="mt-2"><img src="{{ article.cover }}" style="max-height:100px;"></div>
             <label><input type="checkbox" name="cover_remove"> {{ _('删除封面') }}</label>
             {% endif %}
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _('工作流状态') }}</label>
             <select name="status" class="form-control">
               {% for v, label in status_choices %}
@@ -202,7 +202,7 @@
             </small>
           </div>
           {% if article %}
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _('历史版本') }}</label>
             <div>
               <a href="{{ url_for('admin.article_versions', cid=column.id, aid=article.id) }}" class="btn btn-outline-primary btn-sm">
@@ -218,15 +218,15 @@
       <div class="card">
         <div class="card-header"><h3 class="card-title">SEO</h3></div>
         <div class="card-body">
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _('SEO 标题') }}</label>
             <input type="text" name="seo_title" class="form-control" value="{{ article.seo_title if article else '' }}">
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _('SEO 关键词') }}</label>
             <input type="text" name="seo_keywords" class="form-control" value="{{ article.seo_keywords if article else '' }}">
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _('SEO 描述') }}</label>
             <textarea name="seo_description" rows="2" class="form-control">{{ article.seo_description if article else '' }}</textarea>
           </div>
@@ -235,8 +235,8 @@
 
       <div class="card">
         <div class="card-body">
-          <button type="submit" class="btn btn-primary btn-block"><i class="fas fa-save"></i> {{ _('保存文章') }}</button>
-          <a href="{{ url_for('admin.article_index', cid=column.id) }}" class="btn btn-default btn-block">{{ _('返回列表') }}</a>
+          <button type="submit" class="btn btn-primary w-100"><i class="fas fa-save"></i> {{ _('保存文章') }}</button>
+          <a href="{{ url_for('admin.article_index', cid=column.id) }}" class="btn btn-secondary w-100">{{ _('返回列表') }}</a>
         </div>
       </div>
     </div>
@@ -250,18 +250,18 @@
       <form method="post" action="{{ url_for('admin.article_review_reject', cid=column.id, aid=article.id) }}">
         <div class="modal-header">
           <h5 class="modal-title"><i class="fas fa-times-circle text-danger"></i> {{ _('驳回文章') }}</h5>
-          <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span>&times;</span></button>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('关闭') }}"></button>
         </div>
         <div class="modal-body">
           <p class="mb-2">{{ _('驳回后文章将回到草稿状态，驳回原因会展示给编辑供修改。') }}</p>
-          <div class="form-group">
+          <div class="mb-3">
             <label class="required-mark">{{ _('驳回原因（必填）') }}</label>
             <textarea name="reject_reason" rows="4" class="form-control" required
               placeholder="{{ _('请说明需要修改的问题，如：数据未更新、图片模糊、错别字等') }}"></textarea>
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-default" data-dismiss="modal">{{ _('取消') }}</button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ _('取消') }}</button>
           <button type="submit" class="btn btn-danger" onclick="return confirm('{{ _('确认驳回该文章？') }}');"><i class="fas fa-times"></i> {{ _('确认驳回') }}</button>
         </div>
       </form>
@@ -424,7 +424,7 @@
 
   // 列表页「驳回」按钮通过 #reject-modal 锚点跳转过来时自动打开驳回弹窗
   if (window.location.hash === '#reject-modal') {
-    $('#reject-modal').modal('show');
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('reject-modal')).show();
   }
 </script>
 {% endblock %}
