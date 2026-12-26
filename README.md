@@ -7,7 +7,7 @@
   <img alt="License" src="https://img.shields.io/badge/license-MulanPSL--2.0-blue?style=flat-square">
   <img alt="Python" src="https://img.shields.io/badge/python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white">
   <img alt="Docker" src="https://img.shields.io/badge/docker-ready-2496ED?style=flat-square&logo=docker&logoColor=white">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-1046%20passed-brightgreen?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-1059%20passed-brightgreen?style=flat-square">
   <a href="https://github.com/pollybird/zhycms/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/pollybird/zhycms?style=flat-square&logo=github&label=star"></a>
 </p>
 
@@ -125,7 +125,7 @@ ZhyCMS 采用 **Flask + SQLAlchemy + Jinja2** 技术栈，以「插件优先、�
 | **信创适配（增量）** | 数据库新增 **人大金仓 KingbaseES V9**（pg 兼容模式，内置方言、复用 `psycopg2-binary`、向导可选、备份恢复适配 `sys_dump`/`ksql`），新增 `docker-compose.kingbase.yml` 与部署文档；无迁移、无新增依赖 | v3.3.1 |
 | **信创适配（达梦）** | 数据库新增 **达梦 DM8**（`dmpython` + `dmSQLAlchemy`，内置方言补齐整数主键 `IDENTITY`、向导可选、备份恢复适配 `dexp`/`dimp`），新增 `requirements-dm.txt` 与部署文档；无数据库迁移、`requirements.txt` 不变 | v3.3.2 |
 | **信创适配（PolarDB）** | 数据库新增 **PolarDB for PostgreSQL 15**（Apache 2.0 开源，内置 `polardb_pg` 方言、复用 `psycopg2-binary`、向导可选、备份恢复适配 `pg_dump`/`psql`），新增 `docker-compose.polardb.yml` 与部署文档；无数据库迁移、无新增 Python 依赖 | v3.3.3 |
-| **后台短信二次验证** | 内置插件 `admin_sms_2fa`（默认不启用）：密码校验通过后再短信验证码；日志 / 阿里云 / 通用 HTTP 通道，验证码有效期、发送频控、单码失败上限与未绑定手机号策略 | v3.4.0 |
+| **后台短信二次验证** | 内置插件 `admin_sms_2fa`（默认不启用）：密码校验通过后再输入短信验证码；日志 / 阿里云 / 通用 HTTP 通道，验证码有效期、发送频控、单码失败上限与未绑定手机号策略 | v3.4.0 |
 
 ---
 
