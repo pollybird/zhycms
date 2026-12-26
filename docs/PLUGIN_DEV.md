@@ -271,15 +271,15 @@ def notice_page():
 
 ### 2.7 模板（插件自带，主题可覆盖）
 
-`templates/admin/notice/index.html`（后台，继承后台基模板）：
+`templates/admin/notice/index.html`（后台，继承后台基模板；后台固定 Bootstrap 5，直接写 BS5 标记）：
 
 ```jinja
 {% extends 'admin/base.html' %}
 {% block content %}
 <h4 class="mb-3">公告管理</h4>
-<form method="post" action="{{ url_for('admin.notice_add') }}" class="form-inline mb-3">
-  <input name="title" class="form-control mr-2" placeholder="公告标题" required>
-  <input name="sort_order" type="number" class="form-control mr-2" value="0" style="width:100px">
+<form method="post" action="{{ url_for('admin.notice_add') }}" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <input name="title" class="form-control" placeholder="公告标题" required style="max-width:280px">
+  <input name="sort_order" type="number" class="form-control" value="0" style="width:100px">
   <button class="btn btn-primary">发布</button>
 </form>
 <table class="table table-sm">
@@ -320,6 +320,20 @@ def notice_page():
 </div>
 {% endblock %}
 ```
+
+  > **前台模板双栈（v3.4.0）**：插件前台模板会同时被官方主题（modern / Bootstrap 5）与用户自制主题（legacy / Bootstrap 4）继承。凡是两栈写法不同的类名/属性（`form-group`↔`mb-3`、`btn-block`↔`w-100`、`badge-*`↔`text-bg-*`、`data-toggle`↔`data-bs-toggle`、`ml/mr-*`↔`ms/me-*` 等），统一通过 `_ui/stack.html` 宏按 `current_ui_stack` 输出：
+>
+> ```jinja
+> {% extends theme_base %}
+> {% from '_ui/stack.html' import form_group, btn_block, badge, attr_toggle with context %}
+>
+> <div class="{{ form_group() }}">...</div>
+> <span class="badge {{ badge('success') }}">启用</span>
+> <a {{ attr_toggle('modal') }} href="#help">说明</a>
+> <button class="btn btn-primary {{ btn_block() }}">保存</button>
+> ```
+>
+> 后台插件模板不走该宏（后台固定 modern，直接写 BS5 标记）。
 
 完成。目录结构：
 
@@ -429,6 +443,7 @@ plugins/notice/
 - **蓝本**：`Blueprint(f'{slug}_frontend', __name__, template_folder='templates', static_folder='static', static_url_path=f'/plugins-static/{slug}')`。
 - **守卫**：每个视图套启用门控；含验证码/flash 的交互页不要接页面缓存。
 - **模板解析**：优先主题内同名文件（`themes/<theme>/<name>.html`），回退插件自带；参考 §2.6 `_resolve_template()`。
+- **双栈标记**：插件自带前台模板必须用 `_ui/stack.html` 宏输出随栈变化的类名/属性（见 §2.7），禁止直接写 BS4 专属写法；官方主题下渲染为 BS5，自制主题下保持 BS4。
 - **模板函数**：返回 dict/list（避免直接返回模型对象，防止懒加载异常）；**必须**在 `get_jinja_fallbacks()` 声明禁用时的空值。
 - **导航**：`get_frontend_menu()` 追加在栏目之后；归属栏目的插件（如 product）无需实现。
 - **伪静态**：详情页同时提供动态路由与 `/<slug前缀>-<id>.html` 伪静态路由；伪静态路由在 `seo_rewrite_enable` 关闭时应 404。不得使用 `article-` / `job-` 之外与核心冲突的前缀。

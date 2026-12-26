@@ -106,6 +106,12 @@ def setting_site() -> Response | str:
                 Setting.set(key, val)
                 changed[key] = val
 
+        # v3.4.0：前台前端栈（主题升级灰度 / 故障回退，按站点生效）
+        stack = (request.form.get('frontend_ui_stack') or '').strip()
+        if stack in ('auto', 'legacy', 'modern') and Setting.get('frontend_ui_stack') != stack:
+            Setting.set('frontend_ui_stack', stack)
+            changed['frontend_ui_stack'] = stack
+
         # v3.2.0 站群：会员归属模式（全局键，仅超管可改）
         if current_user.is_super:
             scope = (request.form.get('member_scope') or '').strip()

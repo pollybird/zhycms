@@ -131,10 +131,14 @@ class TestStackMacros:
 
     _SRC = (
         "{% from '_ui/stack.html' import form_group, btn_block, badge, "
-        "attr_toggle, attr_dismiss, close_btn, space, text_align with context %}"
+        "attr_toggle, attr_dismiss, attr_bs, close_btn, space, text_align, "
+        "no_gutters, visually_hidden, embed_responsive, embed_item with context %}"
         "[{{ form_group() }}][{{ btn_block() }}][{{ badge('success') }}]"
         "[<a {{ attr_toggle('modal') }} {{ attr_dismiss('modal') }}></a>]"
         "[{{ close_btn() }}][{{ space('end', 2) }}][{{ text_align('end') }}]"
+        "[{{ text_align('left') }}][<i {{ attr_bs('slide', 'prev') }}></i>]"
+        "[{{ no_gutters() }}][{{ visually_hidden() }}]"
+        "[{{ embed_responsive('16by9') }}][{{ embed_item() }}]"
     )
 
     def _render(self, app, stack: str) -> str:
@@ -146,6 +150,8 @@ class TestStackMacros:
         for expected in (
             'mb-3', 'w-100', 'text-bg-success', 'data-bs-toggle="modal"',
             'data-bs-dismiss="modal"', 'btn-close', 'me-2', 'text-end',
+            'text-start', 'data-bs-slide="prev"', 'g-0', 'visually-hidden',
+            'ratio ratio-16x9',
         ):
             assert expected in html, f'modern 栈缺少 {expected}：{html}'
 
@@ -154,6 +160,8 @@ class TestStackMacros:
         for expected in (
             'form-group', 'btn-block', 'badge-success', 'data-toggle="modal"',
             'data-dismiss="modal"', 'class="close"', 'mr-2', 'text-right',
+            'text-left', 'data-slide="prev"', 'no-gutters', 'sr-only',
+            'embed-responsive embed-responsive-16by9', 'embed-responsive-item',
         ):
             assert expected in html, f'legacy 栈缺少 {expected}：{html}'
 

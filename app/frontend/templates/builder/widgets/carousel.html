@@ -1,15 +1,26 @@
+{% from '_ui/stack.html' import attr_bs, visually_hidden with context %}
 {% set _items = zbw_p('items', []) %}
 {% set _valid = _items|selectattr('image')|list %}
-<div id="zbw-carousel-{{ node.id }}" class="carousel slide zbw-carousel" data-ride="carousel"
+{% set _cid = 'zbw-carousel-' ~ node.id %}
+<div id="{{ _cid }}" class="carousel slide zbw-carousel" {{ attr_bs('ride', 'carousel') }}
      style="{{ zbw_p('height', '420px') and ('height:' + zbw_p('height', '420px')) }}"
      {{ node_attrs() }}>
   {% if _valid %}
   {% if zbw_p('show_indicators', True) %}
+  {% if current_ui_stack|default('legacy') == 'modern' %}
+  <div class="carousel-indicators">
+    {% for item in _valid %}
+    <button type="button" {{ attr_bs('target', '#' ~ _cid) }} {{ attr_bs('slide-to', loop.index0) }}
+            class="{{ 'active' if loop.first }}" aria-label="Slide {{ loop.index }}"></button>
+    {% endfor %}
+  </div>
+  {% else %}
   <ol class="carousel-indicators">
     {% for item in _valid %}
-    <li data-target="#zbw-carousel-{{ node.id }}" data-slide-to="{{ loop.index0 }}" class="{{ 'active' if loop.first }}"></li>
+    <li {{ attr_bs('target', '#' ~ _cid) }} {{ attr_bs('slide-to', loop.index0) }} class="{{ 'active' if loop.first }}"></li>
     {% endfor %}
   </ol>
+  {% endif %}
   {% endif %}
   <div class="carousel-inner" role="listbox">
     {% for item in _valid %}
@@ -26,11 +37,11 @@
     </div>
     {% endfor %}
   </div>
-  <a class="carousel-control-prev" href="#zbw-carousel-{{ node.id }}" role="button" data-slide="prev">
-    <span class="carousel-control-prev-icon" aria-hidden="true"></span><span class="sr-only">Previous</span>
+  <a class="carousel-control-prev" href="#{{ _cid }}" role="button" {{ attr_bs('slide', 'prev') }}>
+    <span class="carousel-control-prev-icon" aria-hidden="true"></span><span class="{{ visually_hidden() }}">Previous</span>
   </a>
-  <a class="carousel-control-next" href="#zbw-carousel-{{ node.id }}" role="button" data-slide="next">
-    <span class="carousel-control-next-icon" aria-hidden="true"></span><span class="sr-only">Next</span>
+  <a class="carousel-control-next" href="#{{ _cid }}" role="button" {{ attr_bs('slide', 'next') }}>
+    <span class="carousel-control-next-icon" aria-hidden="true"></span><span class="{{ visually_hidden() }}">Next</span>
   </a>
   {% elif preview %}
   <div class="zbw-placeholder"><i class="fas fa-images"></i> 请在属性面板添加轮播图片</div>

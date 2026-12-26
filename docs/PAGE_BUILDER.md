@@ -131,7 +131,9 @@ ZhyCMS v3.0.0 起内置轻量可视化页面构建器。本文档包含两部分
 - `styles` 为可选顶层键，全部键均可省略；合法键与表单定义见
   `app/builder/styles.py` 的 `STYLE_SCHEMA`，CSS 生成见 `build_global_css()`。
   预览与生产共用同一套规则：在 `builder/render.html` 的 `css` 块注入单个
-  `<style>` 标签（位于主题样式之后），内容区统一包裹在 `.zbw-page-root` 内。
+  `<style>` 标签（位于主题样式之后），内容区统一包裹在 `.zbw-page-root` 内；
+  v3.4.0 起其外层再加 `.zhycms-user-content`（M6），modern 栈据此对构建内容里的
+  旧类名（`.form-group`、`.jumbotron`、`.card-deck` 等）做作用域内降级。
 
 ### 3. Widget 类
 
@@ -206,8 +208,13 @@ class MyWidget(Widget):
 </section>
 ```
 
-> 样式约定：组件结构用 Bootstrap4 工具类，自定义样式统一加 `.zbw-` 前缀，
-> 集中在 `app/static/builder/css/widgets.css`；预览态样式在 `preview.css`。
+> 样式约定（v3.4.0）：组件结构只用 **Bootstrap 4 / 5 通用**的布局类
+> （`.container`、`.row`、`.col-md-*`、`.mb-*` 等）；`text-right/float-right/badge-*`
+> 等两栈不同的类名改用 `text-end/float-end/text-bg-*` 或组件自身 `.zbw-` 样式，
+> 避免依赖兼容桥。自定义样式统一加 `.zbw-` 前缀，集中在
+> `app/static/builder/css/widgets.css`；预览态样式在 `preview.css`。
+> 插件前台组件模板（`{% extends theme_base %}` 或构建器局部模板）如需随栈切换，
+> 使用 `app/frontend/templates/_ui/stack.html` 的宏。
 
 ### 6. 两种注册方式
 

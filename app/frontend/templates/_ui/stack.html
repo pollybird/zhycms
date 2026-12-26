@@ -15,7 +15,9 @@
 
   约定：
   - 宏返回的是类名片段或完整属性/按钮，调用方保留其余通用类名；
-  - 主题自身模板不依赖本文件（主题必须自包含），本文件仅供插件前台模板使用；
+  - 主题自身模板不依赖本文件（主题必须自包含）；
+  - 使用方：插件前台模板（``{% extends theme_base %}``）与构建器组件模板
+    （``app/frontend/templates/builder/``，同样跟随当前主题栈）；
   - 后台模板固定 modern，不使用本文件。
 -#}
 
@@ -31,8 +33,12 @@
 {# 徽标配色：BS5 用 text-bg-*，BS4 用 badge-* #}
 {% macro badge(color) %}{{ 'text-bg-' ~ color if current_ui_stack|default('legacy') == 'modern' else 'badge-' ~ color }}{% endmacro %}
 
-{# 文本对齐：end/start/center #}
-{% macro text_align(pos) %}{{ 'text-' ~ pos if current_ui_stack|default('legacy') == 'modern' else 'text-' ~ ({'end': 'right', 'start': 'left'}.get(pos, pos)) }}{% endmacro %}
+{# 文本对齐：接受 left/right/center 或 start/end/center #}
+{% macro text_align(pos) %}
+{%- set modern = {'left': 'start', 'right': 'end'}.get(pos, pos) -%}
+{%- set legacy = {'start': 'left', 'end': 'right'}.get(pos, pos) -%}
+{{ 'text-' ~ modern if current_ui_stack|default('legacy') == 'modern' else 'text-' ~ legacy }}
+{%- endmacro %}
 
 {# 浮动：start/end #}
 {% macro float(pos) %}{{ 'float-' ~ pos if current_ui_stack|default('legacy') == 'modern' else 'float-' ~ ({'end': 'right', 'start': 'left'}.get(pos, pos)) }}{% endmacro %}
@@ -47,8 +53,22 @@
 {# 横向表单：BS5 用 flex 工具类，BS4 用 form-inline #}
 {% macro form_inline(extra='') %}{{ ('d-flex flex-wrap align-items-center gap-2 ' ~ extra).strip() if current_ui_stack|default('legacy') == 'modern' else ('form-inline ' ~ extra).strip() }}{% endmacro %}
 
+{# 行间距：BS5 用 g-0，BS4 用 no-gutters #}
+{% macro no_gutters() %}{{ 'g-0' if current_ui_stack|default('legacy') == 'modern' else 'no-gutters' }}{% endmacro %}
+
+{# 屏幕阅读器专用文本 #}
+{% macro visually_hidden() %}{{ 'visually-hidden' if current_ui_stack|default('legacy') == 'modern' else 'sr-only' }}{% endmacro %}
+
+{# 响应式嵌入容器：ratio 形如 16by9 / 4by3 #}
+{% macro embed_responsive(ratio) %}{{ 'ratio ratio-' ~ ratio|replace('by', 'x') if current_ui_stack|default('legacy') == 'modern' else 'embed-responsive embed-responsive-' ~ ratio }}{% endmacro %}
+
+{% macro embed_item() %}{{ '' if current_ui_stack|default('legacy') == 'modern' else 'embed-responsive-item' }}{% endmacro %}
+
 {# 交互属性：下拉/标签页/弹窗等 #}
 {% macro attr_toggle(kind) %}{% if current_ui_stack|default('legacy') == 'modern' %}data-bs-toggle="{{ kind }}"{% else %}data-toggle="{{ kind }}"{% endif %}{% endmacro %}
+
+{# 任意 data-* 属性：modern 加 bs- 前缀，用于 carousel 的 ride/slide/slide-to/target #}
+{% macro attr_bs(name, value) %}{% if current_ui_stack|default('legacy') == 'modern' %}data-bs-{{ name }}="{{ value }}"{% else %}data-{{ name }}="{{ value }}"{% endif %}{% endmacro %}
 
 {% macro attr_dismiss(kind='modal') %}{% if current_ui_stack|default('legacy') == 'modern' %}data-bs-dismiss="{{ kind }}"{% else %}data-dismiss="{{ kind }}"{% endif %}{% endmacro %}
 

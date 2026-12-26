@@ -53,6 +53,15 @@
             </a>。
             {{ _('当前启用主题：') }}<b>{{ settings.site_theme or 'default' }}</b>
           </div>
+          <div class="mb-3">
+            <label class="form-label">{{ _('前台前端栈') }}</label>
+            <select name="frontend_ui_stack" class="form-select">
+              <option value="auto" {{ 'selected' if (settings.frontend_ui_stack or 'auto') == 'auto' }}>{{ _('自动（按主题声明，推荐）') }}</option>
+              <option value="legacy" {{ 'selected' if settings.frontend_ui_stack == 'legacy' }}>{{ _('强制 Bootstrap 4 旧栈（兼容排查用）') }}</option>
+              <option value="modern" {{ 'selected' if settings.frontend_ui_stack == 'modern' }}>{{ _('强制 Bootstrap 5 新栈（主题需支持）') }}</option>
+            </select>
+            <small class="form-text text-muted">{{ _('auto：官方主题走新栈，未声明 assets 的主题走旧栈。仅在主题升级灰度或出现兼容问题时手动指定，强制新栈要求主题已适配 Bootstrap 5。') }}</small>
+          </div>
         </div>
       </div>
     </div>

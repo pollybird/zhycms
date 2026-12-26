@@ -490,8 +490,9 @@ class TestGlobalStylesRender:
         assert 'data-zbw-global-styles="1"' in html
         assert 'body { background-color: #f8f8f8; }' in html
         assert '#34495e !important' in html
-        # 生产内容被 .zbw-page-root 包裹
+        # 生产内容被 .zbw-page-root 包裹，外层为 .zhycms-user-content
         assert 'class="zbw-page-root"' in html
+        assert 'class="zhycms-user-content"' in html
 
     def test_no_style_tag_when_unset(self, app, client):
         cid, slug = _page_column(app)

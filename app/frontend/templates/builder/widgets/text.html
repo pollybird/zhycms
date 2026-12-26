@@ -1,1 +1,2 @@
-<p class="zbw-text text-{{ zbw_p('align', 'left') }}" {{ node_attrs() }}>{{ localized('content', '') }}</p>
+{% from '_ui/stack.html' import text_align with context %}
+<p class="zbw-text {{ text_align(zbw_p('align', 'left')) }}" {{ node_attrs() }}>{{ localized('content', '') }}</p>

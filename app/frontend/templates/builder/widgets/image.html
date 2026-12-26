@@ -1,4 +1,5 @@
-<div class="zbw-image text-{{ zbw_p('align', 'center') }}" {{ node_attrs() }}>
+{% from '_ui/stack.html' import text_align with context %}
+<div class="zbw-image {{ text_align(zbw_p('align', 'center')) }}" {{ node_attrs() }}>
   {% set _img %}<img src="{{ zbw_p('src', '') }}" alt="{{ localized('alt', '') }}"
     class="{{ zbw_p('shape', 'rounded') }} zbw-image-img"
     style="width:{{ zbw_p('width', '100%') }};max-width:100%;height:auto;">{% endset %}

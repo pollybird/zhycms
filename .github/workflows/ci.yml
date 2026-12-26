@@ -80,6 +80,20 @@ jobs:
       - name: Check no hardcoded constants
         run: python scripts/check_constants.py
 
+  frontend-gate:
+    # v3.4.0 M6：官方模板不得残留 BS4 写法，且 ui_assets 引用的 vendor 资产必须齐全
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Check frontend legacy markers
+        run: python scripts/check_frontend_legacy.py
+
   excepts-gate:
     runs-on: ubuntu-latest
     steps:

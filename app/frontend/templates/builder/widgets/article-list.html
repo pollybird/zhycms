@@ -1,3 +1,4 @@
+{% from '_ui/stack.html' import space with context %}
 <div class="zbw-article-list" {{ node_attrs() }}>
   {% if zbw_p('show_title', False) and list_column %}
   <h1 class="zbw-list-title">{{ t(list_column, 'name') }}</h1>
@@ -36,10 +37,10 @@
     {% if zbw_p('show_cover', True) %}
     {% if a.cover %}
     <a href="{{ url_for('frontend.article_detail', slug=list_column.slug if list_column else a.column.slug, aid=a.id) }}">
-      <img src="{{ a.cover }}" class="mr-3 zbw-cover-sm" alt="{{ a.title }}">
+      <img src="{{ a.cover }}" class="{{ space('end', 3) }} zbw-cover-sm" alt="{{ a.title }}">
     </a>
     {% else %}
-    <div class="mr-3 zbw-cover-sm zbw-cover-empty bg-light rounded d-flex align-items-center justify-content-center">
+    <div class="{{ space('end', 3) }} zbw-cover-sm zbw-cover-empty bg-light rounded d-flex align-items-center justify-content-center">
       <i class="fas fa-image text-muted"></i>
     </div>
     {% endif %}

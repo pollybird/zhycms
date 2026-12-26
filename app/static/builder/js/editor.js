@@ -29,6 +29,13 @@ const API = {
 
 const CAT_LABELS = { layout: '布局组件', basic: '基础组件', data: '数据组件' };
 const CAT_ORDER = ['layout', 'basic', 'data'];
+
+/* v3.4.0 M6：弹窗统一走 Bootstrap 5 原生 Modal API（后台固定 modern，
+   不再依赖兼容桥的 jQuery 插件兜底） */
+function zbwModal(id) {
+  const el = document.getElementById(id);
+  return el && window.bootstrap ? window.bootstrap.Modal.getOrCreateInstance(el) : null;
+}
 const LOCALES = [['zh', '中文'], ['en', 'English']];
 
 /* 常用 FontAwesome 实心图标预设（图标字段下拉选择，无需手填类名） */
@@ -366,8 +373,8 @@ function renderCatalog() {
              title="${esc(w.description || w.label)}">
           <span class="zbw-widget-icon"><i class="fas ${esc(w.icon)}"></i></span>
           <span>${esc(w.label)}</span>
-          ${disabled ? '<span class="zbw-widget-badge ml-auto">插件未启用</span>' : ''}
-          ${w.owner !== 'core' && !disabled ? '<span class="zbw-widget-badge ml-auto text-muted small">插件</span>' : ''}
+          ${disabled ? '<span class="zbw-widget-badge ms-auto">插件未启用</span>' : ''}
+          ${w.owner !== 'core' && !disabled ? '<span class="zbw-widget-badge ms-auto text-muted small">插件</span>' : ''}
         </div>`;
     }
   }
@@ -428,10 +435,10 @@ function renderProps() {
   const w = state.widgets.get(node.type);
   let html = `<div class="mb-2 pb-2 border-bottom">
       <strong><i class="fas ${esc(w ? w.icon : 'puzzle-piece')}"></i> ${esc(w ? w.label : node.type)}</strong>
-      <div class="btn-group btn-group-sm float-right">
-        <button class="btn btn-default" data-act="up" title="上移">↑</button>
-        <button class="btn btn-default" data-act="down" title="下移">↓</button>
-        <button class="btn btn-default" data-act="copy" title="复制"><i class="far fa-copy"></i></button>
+      <div class="btn-group btn-group-sm float-end">
+        <button class="btn btn-outline-secondary" data-act="up" title="上移">↑</button>
+        <button class="btn btn-outline-secondary" data-act="down" title="下移">↓</button>
+        <button class="btn btn-outline-secondary" data-act="copy" title="复制"><i class="far fa-copy"></i></button>
         <button class="btn btn-danger" data-act="del" title="删除"><i class="fas fa-trash"></i></button>
       </div>
     </div>`;
@@ -440,7 +447,7 @@ function renderProps() {
   if (hasLocalized) {
     html += '<div class="btn-group btn-group-xs zbw-locale-tabs mb-2">';
     for (const [code, label] of LOCALES) {
-      html += `<button class="btn btn-default btn-sm zbw-locale-btn ${state.activeLocale === code ? 'active' : ''}" data-locale="${code}">${label}</button>`;
+      html += `<button class="btn btn-outline-secondary btn-sm zbw-locale-btn ${state.activeLocale === code ? 'active' : ''}" data-locale="${code}">${label}</button>`;
     }
     html += '</div>';
   }
@@ -458,7 +465,7 @@ function renderProps() {
       <label class="form-check-label" for="zbw-vis-member">仅登录会员可见</label>
     </div>
     <div class="mt-1">
-      <label class="d-inline mr-2"><input type="checkbox" class="zbw-vis-loc" value="zh" ${(!vis.locales || vis.locales.indexOf('zh') >= 0) ? 'checked' : ''}> 中文</label>
+      <label class="d-inline me-2"><input type="checkbox" class="zbw-vis-loc" value="zh" ${(!vis.locales || vis.locales.indexOf('zh') >= 0) ? 'checked' : ''}> 中文</label>
       <label class="d-inline"><input type="checkbox" class="zbw-vis-loc" value="en" ${(!vis.locales || vis.locales.indexOf('en') >= 0) ? 'checked' : ''}> English</label>
     </div>
     <div class="zbw-field-help">取消勾选某语言则该语言页面中隐藏组件</div>
@@ -482,9 +489,7 @@ function renderField(node, field) {
     case 'richtext':
       inner = `<div class="input-group input-group-sm">
           <input class="form-control" readonly value="${esc(String(val).replace(/<[^>]+>/g, '').slice(0, 40))}" placeholder="富文本内容">
-          <div class="input-group-append">
-            <button class="btn btn-default" data-richtext="${key}"><i class="fas fa-edit"></i> 编辑</button>
-          </div>
+          <button class="btn btn-outline-secondary" data-richtext="${key}"><i class="fas fa-edit"></i> 编辑</button>
         </div>`;
       break;
     case 'number':
@@ -576,8 +581,8 @@ function renderIconField(key, val) {
   const custom = val && !isPreset;
   return `<div class="zbw-icon-field">
       <div class="input-group input-group-sm">
-        <div class="input-group-prepend"><span class="input-group-text zbw-icon-preview"><i class="${esc(val || 'fas fa-star')}"></i></span></div>
-        <select class="form-control" data-icon-select="${esc(key)}">${opts}</select>
+        <span class="input-group-text zbw-icon-preview"><i class="${esc(val || 'fas fa-star')}"></i></span>
+        <select class="form-select" data-icon-select="${esc(key)}">${opts}</select>
       </div>
       <input type="text" spellcheck="false" class="form-control form-control-sm mt-1 zbw-icon-custom${custom ? '' : ' d-none'}"
         value="${custom ? esc(val) : ''}" placeholder="如 fab fa-weixin / far fa-bell"
@@ -644,7 +649,7 @@ function renderRepeater(node, field, items) {
     }
     html += '</div>';
   });
-  html += `<button class="btn btn-outline-primary btn-sm btn-block" data-rep-add="${esc(field.key)}">
+  html += `<button class="btn btn-outline-primary btn-sm w-100" data-rep-add="${esc(field.key)}">
     <i class="fas fa-plus"></i> 添加一项</button></div>`;
   return html;
 }
@@ -1011,9 +1016,9 @@ function outlineNode(n, depth) {
   let html = `<div class="zbw-outline-node${sel}" data-id="${esc(n.id)}" style="padding-left:${4 + pad}px">
     <span class="zbw-ol-label"><i class="fas ${esc(w ? w.icon : 'puzzle-piece')} fa-fw"></i> ${esc(label)}</span>
     <span class="zbw-ol-ops">
-      <button class="btn btn-default btn-xs" data-ol="up" title="上移">↑</button>
-      <button class="btn btn-default btn-xs" data-ol="down" title="下移">↓</button>
-      <button class="btn btn-default btn-xs" data-ol="copy" title="复制"><i class="far fa-copy"></i></button>
+      <button class="btn btn-outline-secondary btn-xs" data-ol="up" title="上移">↑</button>
+      <button class="btn btn-outline-secondary btn-xs" data-ol="down" title="下移">↓</button>
+      <button class="btn btn-outline-secondary btn-xs" data-ol="copy" title="复制"><i class="far fa-copy"></i></button>
       <button class="btn btn-danger btn-xs" data-ol="del" title="删除"><i class="fas fa-times"></i></button>
     </span></div>`;
   if ((n.children || []).length) {
@@ -1050,7 +1055,6 @@ function loadCKEditor() {
 }
 
 async function openRichtext(node, key) {
-  const modal = $('#zbw-richtext-modal');
   const ta = document.getElementById('zbw-richtext-area');
   rtContext = { node, key };
   document.getElementById('zbw-rt-locale-label').textContent =
@@ -1058,7 +1062,7 @@ async function openRichtext(node, key) {
   await loadCKEditor();
   if (ckEditor) { await ckEditor.destroy(); ckEditor = null; }
   ta.value = getLocalized(node, key) || '';
-  modal.modal('show');
+  zbwModal('zbw-richtext-modal').show();
   const config = {
     language: 'zh-cn',
     simpleUpload: { uploadUrl: API.upload + '?type=content' },
@@ -1080,7 +1084,7 @@ document.getElementById('zbw-rt-save').addEventListener('click', async () => {
     await ckEditor.destroy();
     ckEditor = null;
   }
-  $('#zbw-richtext-modal').modal('hide');
+  zbwModal('zbw-richtext-modal').hide();
   markDirty();
   renderProps();
   scheduleRender();
@@ -1159,7 +1163,7 @@ function renderStyles() {
     }
     html += '</div>';
   }
-  html += `<button type="button" class="btn btn-outline-secondary btn-sm btn-block"
+  html += `<button type="button" class="btn btn-outline-secondary btn-sm w-100"
       id="zbw-styles-reset"><i class="fas fa-undo"></i> 全部恢复主题默认</button>`;
   box.innerHTML = html;
   bindStyles(box);
@@ -1218,7 +1222,7 @@ function bindStyles(box) {
  * ============================================================ */
 
 document.getElementById('zbw-btn-revisions').addEventListener('click', async () => {
-  $('#zbw-revisions-modal').modal('show');
+  zbwModal('zbw-revisions-modal').show();
   const body = document.getElementById('zbw-revisions-body');
   body.innerHTML = '<tr><td colspan="4" class="text-center text-muted">加载中…</td></tr>';
   try {
@@ -1243,7 +1247,7 @@ document.getElementById('zbw-btn-revisions').addEventListener('click', async () 
           state.layout = r2.layout;
           state.dirty = false;
           state.selectedId = null;
-          $('#zbw-revisions-modal').modal('hide');
+          zbwModal('zbw-revisions-modal').hide();
           renderProps();
           renderStyles();
           renderOutline();
@@ -1262,7 +1266,7 @@ document.getElementById('zbw-btn-revisions').addEventListener('click', async () 
 document.getElementById('zbw-btn-publish').addEventListener('click', () => {
   if (!CAN_PUBLISH) { alert('当前账号没有发布权限（builder:publish）'); return; }
   document.getElementById('zbw-publish-note').value = '';
-  $('#zbw-publish-modal').modal('show');
+  zbwModal('zbw-publish-modal').show();
 });
 
 document.getElementById('zbw-publish-confirm').addEventListener('click', async () => {
@@ -1270,7 +1274,7 @@ document.getElementById('zbw-publish-confirm').addEventListener('click', async (
   btn.disabled = true;
   try {
     await publishLayout();
-    $('#zbw-publish-modal').modal('hide');
+    zbwModal('zbw-publish-modal').hide();
     alert('发布成功，线上已更新');
     saveStatus.textContent = '已发布';
     saveStatus.className = 'zbw-save-status saved';
@@ -1322,7 +1326,7 @@ $('#zbw-preview-modal').on('shown.bs.modal', () => {
 });
 
 document.getElementById('zbw-btn-fullpreview').addEventListener('click', () => {
-  $('#zbw-preview-modal').modal('show');
+  zbwModal('zbw-preview-modal').show();
 });
 
 document.querySelectorAll('#zbw-pv-devices [data-pv-width]').forEach(btn => {
