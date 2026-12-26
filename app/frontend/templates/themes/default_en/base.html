@@ -15,8 +15,8 @@
   {% block css %}{% endblock %}
   {{ analytics_head()|safe }}
 </head>
-{# zhycms-modern scopes the BS4 → BS5 compatibility bridge and marks modern pages #}
-<body class="zhycms-modern">
+{# zhycms-modern is emitted only on the modern stack; the compat bridge is scoped to it #}
+<body{% if current_ui_stack == 'modern' %} class="zhycms-modern"{% endif %}>
 
 <nav class="navbar navbar-expand-lg navbar-dark" style="background:#34495e;">
   <div class="container">
