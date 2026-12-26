@@ -17,6 +17,8 @@ ROOT = Path(__file__).resolve().parent.parent
 PLUGINS = ROOT / 'plugins'
 
 ADMIN_TEMPLATES = [
+    'admin_sms_2fa/templates/admin/sms_2fa/settings.html',
+    'admin_sms_2fa/templates/admin/sms_2fa/verify.html',
     'analytics/templates/analytics/settings.html',
     'auto_translate/templates/auto_translate/settings.html',
     'banner/templates/banner/group_form.html',

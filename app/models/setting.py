@@ -243,6 +243,8 @@ class Setting(db.Model):
         'site_metric_',
         # 证书巡检与站点级备份属于平台运维配置，所有站点共用一套。
         'ssl_', 'site_backup_',
+        # 后台登录短信二次验证属于平台级安全配置，所有站点共用一套。
+        'admin_sms_2fa_',
     )
 
     @classmethod

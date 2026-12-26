@@ -17,6 +17,7 @@ _PLATFORM_ENDPOINT_PREFIXES = (
     'admin.oss_storage_',     # 存储驱动全局配置
     'admin.db_migrator_',     # 数据库迁移工具
     'admin.auto_translate_',  # 翻译服务全局配置
+    'admin.admin_sms_2fa_',   # 后台登录短信二次验证（平台级）
     'admin.analytics_',       # 访问统计
     'admin.backup',           # 备份/恢复（内部要求平台级运维）
     'admin.setting_backup',   # 备份计划配置

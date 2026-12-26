@@ -394,6 +394,7 @@ plugins/notice/
 | `get_admin_menu()` | list | 后台菜单：`{'label','endpoint','icon','permission','active_prefix'}` |
 | `get_frontend_menu()` | list | 前台导航：`{'label','url','target'}`，仅启用时聚合 |
 | `get_frontend_guard()` | dict/None | v2.6.4 前台登录守卫（会员体系）：`{'is_authenticated': callable, 'login_url': callable}` |
+| `admin_login_challenge(user)` | Response/None | v3.4.0 后台登录二次验证：密码校验通过后调用，返回响应即中断登录（如跳短信验证码页）；验证通过后调用 `app.admin.auth.finish_admin_login(user, next_url)` 完成登录。仅已启用插件生效 |
 | `get_sitemap_urls(site_id=None)` | yield dict | `{'loc','lastmod','changefreq','priority'}`，loc 为完整 URL；v3.2.0 收到 `site_id` 时应只输出该站点内容 |
 | `get_search_provider()` | SearchProvider/None | v2.5.2 全站搜索提供者（见 §8.3） |
 | `get_migration_files()` | list | 自动发现 `migrations/versions/*.py`，一般无需覆写 |

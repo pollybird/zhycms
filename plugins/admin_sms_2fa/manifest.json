@@ -1,0 +1,9 @@
+{
+  "slug": "admin_sms_2fa",
+  "name": "后台短信验证",
+  "version": "1.0.0",
+  "description": "后台登录二次验证：密码校验通过后向管理员绑定手机号发送短信验证码，验证通过方可进入后台；支持短信通道、验证码策略与手机号绑定管理",
+  "author": "ZhyCMS 官方",
+  "builtin": true,
+  "min_core_version": "3.4.0"
+}

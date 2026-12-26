@@ -1,0 +1,191 @@
+{% extends 'admin/base.html' %}
+{% block title %}{{ _p('admin_sms_2fa', '后台短信验证') }} - {{ cms_name }}{% endblock %}
+{% block page_header %}{{ _p('admin_sms_2fa', '后台短信验证') }}{% endblock %}
+{% set active_menu = 'admin_sms_2fa' %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item">{{ _p('admin_sms_2fa', '插件') }}</li>
+<li class="breadcrumb-item active">{{ _p('admin_sms_2fa', '后台短信验证') }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="alert alert-light border">
+  <i class="fas fa-info-circle me-1"></i>
+  {{ _p('admin_sms_2fa', '启用本插件后，已绑定手机号的管理员在密码校验通过后还需输入短信验证码才能进入后台；验证码页独立于后台登录态，未验证前无法访问任何后台页面。') }}
+</div>
+
+<form method="post">
+  <input type="hidden" name="action" value="settings">
+  <div class="row">
+    <div class="col-md-7">
+      <div class="card card-outline card-primary">
+        <div class="card-header"><h3 class="card-title"><i class="fas fa-sms"></i> {{ _p('admin_sms_2fa', '短信通道') }}</h3></div>
+        <div class="card-body">
+          <div class="mb-3">
+            <label>{{ _p('admin_sms_2fa', '发送通道') }}</label>
+            <select name="admin_sms_2fa_provider" class="form-select">
+              <option value="log" {{ 'selected' if values['admin_sms_2fa_provider'] == 'log' }}>{{ _p('admin_sms_2fa', '日志通道（开发联调，验证码写入应用日志）') }}</option>
+              <option value="aliyun" {{ 'selected' if values['admin_sms_2fa_provider'] == 'aliyun' }}>{{ _p('admin_sms_2fa', '阿里云短信') }}</option>
+              <option value="webhook" {{ 'selected' if values['admin_sms_2fa_provider'] == 'webhook' }}>{{ _p('admin_sms_2fa', '通用 HTTP 接口') }}</option>
+            </select>
+            <small class="form-text text-muted">{{ _p('admin_sms_2fa', '日志通道不会真实发送短信，仅用于本地联调；生产环境请配置阿里云或通用接口。') }}</small>
+          </div>
+
+          <div class="border rounded p-3 mb-3">
+            <h6 class="mb-3">{{ _p('admin_sms_2fa', '阿里云短信参数') }}</h6>
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label>AccessKey ID</label>
+                <input type="text" name="admin_sms_2fa_aliyun_key_id" class="form-control"
+                       value="{{ values['admin_sms_2fa_aliyun_key_id'] }}" autocomplete="off">
+              </div>
+              <div class="col-md-6 mb-3">
+                <label>AccessKey Secret</label>
+                <input type="password" name="admin_sms_2fa_aliyun_key_secret" class="form-control"
+                       value="{{ values['admin_sms_2fa_aliyun_key_secret'] }}" autocomplete="new-password">
+              </div>
+              <div class="col-md-6 mb-0">
+                <label>{{ _p('admin_sms_2fa', '短信签名') }}</label>
+                <input type="text" name="admin_sms_2fa_aliyun_sign" class="form-control"
+                       value="{{ values['admin_sms_2fa_aliyun_sign'] }}" autocomplete="off">
+              </div>
+              <div class="col-md-6 mb-0">
+                <label>{{ _p('admin_sms_2fa', '模板 Code') }}</label>
+                <input type="text" name="admin_sms_2fa_aliyun_template" class="form-control"
+                       value="{{ values['admin_sms_2fa_aliyun_template'] }}" autocomplete="off">
+                <small class="form-text text-muted">{{ _p('admin_sms_2fa', '模板变量须为 ${code}，与会员短信模板可共用。') }}</small>
+              </div>
+            </div>
+          </div>
+
+          <div class="border rounded p-3">
+            <h6 class="mb-3">{{ _p('admin_sms_2fa', '通用 HTTP 接口') }}</h6>
+            <div class="mb-3">
+              <label>{{ _p('admin_sms_2fa', '接口地址（支持 {phone} / {code} 占位符）') }}</label>
+              <input type="text" name="admin_sms_2fa_webhook_url" class="form-control"
+                     value="{{ values['admin_sms_2fa_webhook_url'] }}"
+                     placeholder="https://sms.example.com/send?phone={phone}&code={code}" autocomplete="off">
+              <small class="form-text text-muted">{{ _p('admin_sms_2fa', '保存前会校验地址安全性（仅允许 http/https 公网地址，禁止内网地址）。') }}</small>
+            </div>
+            <div class="mb-0">
+              <label>{{ _p('admin_sms_2fa', '请求方法') }}</label>
+              <select name="admin_sms_2fa_webhook_method" class="form-select" style="max-width:200px;">
+                <option value="GET" {{ 'selected' if values['admin_sms_2fa_webhook_method'] == 'GET' }}>GET</option>
+                <option value="POST" {{ 'selected' if values['admin_sms_2fa_webhook_method'] == 'POST' }}>{{ _p('admin_sms_2fa', 'POST（JSON：phone / code）') }}</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-5">
+      <div class="card card-outline card-warning">
+        <div class="card-header"><h3 class="card-title"><i class="fas fa-shield-alt"></i> {{ _p('admin_sms_2fa', '验证码策略') }}</h3></div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col-6 mb-3">
+              <label>{{ _p('admin_sms_2fa', '有效期（秒）') }}</label>
+              <input type="number" name="admin_sms_2fa_code_ttl" class="form-control" min="60" max="1800"
+                     value="{{ values['admin_sms_2fa_code_ttl'] }}">
+            </div>
+            <div class="col-6 mb-3">
+              <label>{{ _p('admin_sms_2fa', '发送间隔（秒）') }}</label>
+              <input type="number" name="admin_sms_2fa_send_interval" class="form-control" min="30" max="600"
+                     value="{{ values['admin_sms_2fa_send_interval'] }}">
+            </div>
+            <div class="col-6 mb-3">
+              <label>{{ _p('admin_sms_2fa', '每日发送上限') }}</label>
+              <input type="number" name="admin_sms_2fa_daily_limit" class="form-control" min="1" max="50"
+                     value="{{ values['admin_sms_2fa_daily_limit'] }}">
+            </div>
+            <div class="col-6 mb-3">
+              <label>{{ _p('admin_sms_2fa', '单码失败上限') }}</label>
+              <input type="number" name="admin_sms_2fa_max_attempts" class="form-control" min="3" max="10"
+                     value="{{ values['admin_sms_2fa_max_attempts'] }}">
+            </div>
+          </div>
+          <div class="mb-0">
+            <label>{{ _p('admin_sms_2fa', '未绑定手机号的管理员') }}</label>
+            <select name="admin_sms_2fa_unbound_policy" class="form-select">
+              <option value="skip" {{ 'selected' if values['admin_sms_2fa_unbound_policy'] == 'skip' }}>{{ _p('admin_sms_2fa', '跳过短信验证（默认，避免全员锁死）') }}</option>
+              <option value="deny" {{ 'selected' if values['admin_sms_2fa_unbound_policy'] == 'deny' }}>{{ _p('admin_sms_2fa', '禁止登录（必须先绑定手机号）') }}</option>
+            </select>
+            <small class="form-text text-muted">{{ _p('admin_sms_2fa', '选择「禁止登录」前，请确认所有管理员均已绑定可用手机号。') }}</small>
+          </div>
+        </div>
+        <div class="card-footer">
+          <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> {{ _p('admin_sms_2fa', '保存设置') }}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+
+<form method="post" class="mt-3">
+  <input type="hidden" name="action" value="bindings">
+  <div class="card card-outline card-info">
+    <div class="card-header">
+      <h3 class="card-title"><i class="fas fa-mobile-alt"></i> {{ _p('admin_sms_2fa', '管理员手机号绑定') }}</h3>
+      <div class="card-tools">
+        <small class="text-muted">{{ _p('admin_sms_2fa', '仅填写中国大陆 11 位手机号；留空表示解除绑定。') }}</small>
+      </div>
+    </div>
+    <div class="card-body p-0">
+      {% if unbound_count and values['admin_sms_2fa_unbound_policy'] == 'skip' %}
+      <div class="alert alert-warning m-3 mb-0">
+        <i class="fas fa-exclamation-triangle me-1"></i>
+        {{ _p('admin_sms_2fa', '当前有 %(count)s 个管理员未绑定手机号，登录时将跳过短信验证。') % {'count': unbound_count} }}
+      </div>
+      {% elif unbound_count %}
+      <div class="alert alert-danger m-3 mb-0">
+        <i class="fas fa-ban me-1"></i>
+        {{ _p('admin_sms_2fa', '当前有 %(count)s 个管理员未绑定手机号，策略为「禁止登录」，这些账号将无法登录后台。') % {'count': unbound_count} }}
+      </div>
+      {% endif %}
+      <table class="table table-hover table-sm mb-0">
+        <thead>
+        <tr>
+          <th width="70">ID</th>
+          <th>{{ _p('admin_sms_2fa', '账号') }}</th>
+          <th>{{ _p('admin_sms_2fa', '昵称') }}</th>
+          <th width="200">{{ _p('admin_sms_2fa', '角色') }}</th>
+          <th width="260">{{ _p('admin_sms_2fa', '手机号') }}</th>
+          <th width="110">{{ _p('admin_sms_2fa', '状态') }}</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for u in users %}
+        {% set b = bindings.get(u.id) %}
+        <tr>
+          <td>{{ u.id }}</td>
+          <td>{{ u.username }}{% if u.is_super %} <span class="badge text-bg-danger">{{ _p('admin_sms_2fa', '超管') }}</span>{% endif %}</td>
+          <td>{{ u.nickname or '—' }}</td>
+          <td>
+            {% for r in u.roles %}<span class="badge text-bg-secondary me-1">{{ r.name }}</span>{% else %}—{% endfor %}
+          </td>
+          <td>
+            <input type="text" name="phone_{{ u.id }}" class="form-control form-control-sm"
+                   value="{{ b.phone if b else '' }}" maxlength="11" placeholder="{{ _p('admin_sms_2fa', '未绑定') }}">
+          </td>
+          <td>
+            {% if b and b.phone %}
+            <span class="badge text-bg-success">{{ _p('admin_sms_2fa', '已绑定') }}</span>
+            {% else %}
+            <span class="badge text-bg-secondary">{{ _p('admin_sms_2fa', '未绑定') }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-3">{{ _p('admin_sms_2fa', '暂无管理员账号') }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+      <small class="text-muted">{{ _p('admin_sms_2fa', '如绑定号码停用且无法登录，可由运维删除数据库 admin_sms_2fa_bindings 中对应记录；未绑定策略为「跳过」时可直接登录。') }}</small>
+      <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> {{ _p('admin_sms_2fa', '保存绑定') }}</button>
+    </div>
+  </div>
+</form>
+{% endblock %}

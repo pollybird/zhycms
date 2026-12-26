@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <script src="{{ url_for('static', filename='js/csrf.js') }}"></script>
+  <title>{{ _p('admin_sms_2fa', '短信验证') }} - {{ cms_name }} {{ _('管理后台') }}</title>
+  <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='img/favicon.ico') }}">
+  {{ ui_assets('admin').css }}
+  <style>
+    .login-box { width: 380px; }
+    .login-card-body { border-radius: 4px; }
+    .login-logo { color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
+  </style>
+</head>
+<body class="login-page zhycms-modern" style="background: linear-gradient(135deg, #8e9bb5 0%, #5f708f 100%);">
+<div class="login-box">
+  <div class="login-logo"><b>{{ cms_name }}</b></div>
+  <div class="card">
+    <div class="card-body login-card-body">
+      <p class="login-box-msg">{{ _p('admin_sms_2fa', '短信验证') }}</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, msg in messages %}
+            {% set _cat = {'error': 'danger', 'message': 'info'}.get(category, category) %}
+            <div class="alert alert-{{ _cat }} alert-dismissible">
+              <button type="button" class="btn-close" aria-label="{{ _('关闭') }}" onclick="this.closest('.alert').remove()"></button>
+              {{ msg }}
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <p class="text-muted text-center mb-3" style="font-size:13px;">
+        {{ _p('admin_sms_2fa', '验证码已发送至') }} <strong>{{ phone }}</strong><br>
+        {{ _p('admin_sms_2fa', '请在 %(minutes)s 分钟内完成验证') % {'minutes': pending_minutes} }}
+      </p>
+
+      <form method="post" action="{{ url_for('admin.admin_sms_2fa_verify') }}" autocomplete="off">
+        <div class="input-group mb-3">
+          <input type="text" name="code" class="form-control" inputmode="numeric" pattern="\d{6}"
+                 maxlength="6" placeholder="{{ _p('admin_sms_2fa', '6 位短信验证码') }}" required autofocus
+                 autocomplete="one-time-code">
+          <div class="input-group-text"><span class="fas fa-sms"></span></div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100">{{ _p('admin_sms_2fa', '验证并登录') }}</button>
+      </form>
+
+      <form method="post" action="{{ url_for('admin.admin_sms_2fa_resend') }}" class="mt-2">
+        <button type="submit" class="btn btn-outline-secondary w-100" id="resend-btn" {{ 'disabled' if retry_after }}>
+          {{ _p('admin_sms_2fa', '重新发送验证码') }}<span id="resend-hint">{{ '（%ss）'|format(retry_after) if retry_after }}</span>
+        </button>
+      </form>
+
+      <form method="post" action="{{ url_for('admin.admin_sms_2fa_cancel') }}" class="mt-2">
+        <button type="submit" class="btn btn-link w-100 text-decoration-none">{{ _p('admin_sms_2fa', '返回登录') }}</button>
+      </form>
+    </div>
+  </div>
+</div>
+<script>
+  // 重发倒计时：服务端已按发送间隔频控，这里仅做按钮可用性提示
+  (function () {
+    var seconds = {{ retry_after|int }};
+    var btn = document.getElementById('resend-btn');
+    var hint = document.getElementById('resend-hint');
+    if (!btn || seconds <= 0) return;
+    var timer = setInterval(function () {
+      seconds -= 1;
+      if (seconds <= 0) {
+        clearInterval(timer);
+        btn.disabled = false;
+        if (hint) hint.textContent = '';
+        return;
+      }
+      if (hint) hint.textContent = '（' + seconds + 's）';
+    }, 1000);
+  })();
+</script>
+</body>
+</html>

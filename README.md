@@ -369,9 +369,9 @@ zhycms/
 
 - **零侵入扩展**：`plugins/<slug>/` 目录 + `manifest.json` + `PluginBase` 基类
 - **运行时门控**：以 `site_settings.enabled_plugins` 控制启停，禁用即隐身、不删数据
-- **能力扩展**：可扩展后台页面、前台路由/模板函数、数据表、REST API、sitemap、全站搜索内容贡献（SearchProvider）、审计模块、演示数据钩子、页面构建器组件（`get_builder_widgets()`）与默认布局片段（`get_builder_layouts()`）
+- **能力扩展**：可扩展后台页面、前台路由/模板函数、数据表、REST API、sitemap、全站搜索内容贡献（SearchProvider）、审计模块、演示数据钩子、页面构建器组件（`get_builder_widgets()`）与默认布局片段（`get_builder_layouts()`）、后台登录二次验证（`admin_login_challenge()`）
 - **依赖/继承/最低版本校验（v2.6.4）**：`manifest.json` 支持 `requires` / `extends` / `min_core_version`，启用时强校验、禁用时反向依赖校验，详见 [PLUGIN_DEPENDENCIES.md](PLUGIN_DEPENDENCIES.md)
-- **官方内置插件**：轮播图、产品展示、友情链接、自定义表单、统计代码、对象存储、一键翻译、数据库迁移（8 个，不可卸载；数据库迁移默认不启用）
+- **官方内置插件**：轮播图、产品展示、友情链接、自定义表单、统计代码、对象存储、一键翻译、后台短信验证、数据库迁移（9 个，不可卸载；后台短信验证与数据库迁移默认不启用）
 - **社区插件**：前台用户中心（member）、招聘管理（recruit）、教程中心（tutorial），随包分发、可卸载
 - **构建器开箱即用（v3.0.0）**：轮播图/产品/招聘/教程四个内容型插件启用后，向页面构建器贡献组件与首页默认布局片段，新建首页自动带上对应区块
 

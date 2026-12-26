@@ -5,7 +5,7 @@
 # 预期分支等；静默吞噬必须有 logger.warning 留痕，不得进入本白名单。
 
 app/plugin_system.py:550:enable_plugin 失败信息返回调用方并回滚事务（显式处理）
-app/plugin_system.py:801:演示数据钩子错误逐条收集后返回调用方（显式处理）
+app/plugin_system.py:823:演示数据钩子错误逐条收集后返回调用方（显式处理）
 app/config.py:123:build_engine_options 解析非法 URI 时返回默认引擎参数（显式降级）
 app/factory.py:107:解析数据库后端失败时按未知后端处理，不阻断启动（显式降级）
 app/services/redis_backend.py:30:INFO 读取失败返回 unknown，不影响缓存与会话（显式处理）

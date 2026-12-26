@@ -628,6 +628,28 @@ def remove_record(slug: str) -> bool:
 # 聚合钩子（菜单 / 审计模块 / sitemap / 演示数据）
 # ============================================================
 
+def admin_login_challenge(user: Any) -> Any:
+    """聚合已启用插件的后台登录二次验证钩子（v3.4.0）。
+
+    按注册顺序调用各插件的 ``admin_login_challenge(user)``，返回首个非 None
+    的 Flask Response；没有任何插件拦截时返回 None。二次验证属于安全控制，
+    钩子异常向上抛出（失败闭合），不得静默放行登录。
+    """
+    for rec in _registry:
+        if rec.instance is None:
+            continue
+        try:
+            if not plugin_enabled(rec.slug):
+                continue
+            resp = rec.instance.admin_login_challenge(user)
+        except Exception:
+            logger.exception('插件 %s 后台登录二次验证钩子执行失败', rec.slug)
+            raise
+        if resp is not None:
+            return resp
+    return None
+
+
 def plugin_admin_menus() -> list[dict[str, Any]]:
     """后台侧边栏数据：启用插件（当前用户有权限的）的菜单项。
     返回 [{'slug','name','icon','items':[{'label','endpoint','permission','active_prefix'}]}]
