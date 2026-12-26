@@ -115,6 +115,9 @@ class TestDualTrack:
         assert ('构建测试栏目-' + slug).encode() in resp.data
         assert b'zbw-list-title' in resp.data
         assert b'zbw-article-row' in resp.data
+        # BS5 已移除 .media / .media-body，行式布局必须走 flex 工具类
+        assert b'd-flex zbw-article-row' in resp.data
+        assert b'media-body' not in resp.data
         assert b'zbw-article-card' not in resp.data
 
     def test_published_page_scope(self, app, client):

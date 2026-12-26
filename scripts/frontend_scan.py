@@ -24,6 +24,7 @@ LEGACY_PATTERNS: dict[str, re.Pattern[str]] = {
     'BS4 徽标': re.compile(
         r'\bbadge-(?:primary|secondary|success|danger|warning|info|light|dark)\b'),
     'BS4 组件': re.compile(r'\b(?:jumbotron|embed-responsive|sr-only)\b'),
+    'BS4 媒体对象': re.compile(r'\bmedia-body\b|class="media(?:\s|")'),
     'BS4 关闭按钮': re.compile(r'class="close"'),
     'jQuery 弹窗': re.compile(r'\$\s*\([^)]*\)\s*\.\s*modal\s*\('),
     '旧版资产路径': re.compile(r'(?:jquery/3\.6\.4|bootstrap/4\.6\.2)'),
