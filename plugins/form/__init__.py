@@ -36,7 +36,7 @@ from .frontend_routes import form_frontend  # noqa: F401
 
 class FormPlugin(PluginBase):
     slug = 'form'
-    version = '1.0.0'
+    version = '2.0.0'
     author = 'ZhyCMS 官方'
 
     # ---- 声明式注册 ----
@@ -58,7 +58,7 @@ class FormPlugin(PluginBase):
     def description(self) -> str:
         return self._(
             '可视化表单设计与提交收集：字段类型/验证/文件上传/提交记录导出/'
-            '邮件·企业微信通知；v2.3.0 起由核心功能转为内置插件，老站数据无缝保留'
+            '邮件·企业微信通知'
         )
 
     @property

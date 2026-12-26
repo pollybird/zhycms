@@ -15,7 +15,7 @@
         <div class="d-flex justify-content-between">
           <div>
             <strong>{{ r.title|highlight(keyword)|safe }}</strong>
-            {% if r.column_name %}<small class="text-muted ml-2">[{{ r.column_name }}]</small>{% endif %}
+            {% if r.column_name %}<small class="text-muted ms-2">[{{ r.column_name }}]</small>{% endif %}
           </div>
           <small class="text-muted">{{ r.published_at|date }}</small>
         </div>

@@ -17,7 +17,7 @@
     </div>
   </div>
   <div class="card-body">
-    <form method="get" class="form-inline mb-3">
+    <form method="get" class="d-flex flex-wrap align-items-center mb-3">
       <select name="gid" class="form-control form-control-sm" onchange="this.form.submit()">
         <option value="">— {{ _('全部分组') }} —</option>
         {% for g in groups %}
@@ -35,20 +35,20 @@
         <tr>
           <td>{{ f.name }}</td>
           <td><code>{{ f.slug }}</code></td>
-          <td><span class="badge badge-info">{{ dict(field_types).get(f.field_type, f.field_type) }}</span></td>
+          <td><span class="badge text-bg-info">{{ dict(field_types).get(f.field_type, f.field_type) }}</span></td>
           <td>{{ f.sort_order }}</td>
           <td>
-            {% if f.is_enabled %}<span class="badge badge-success">{{ _('启用') }}</span>
-            {% else %}<span class="badge badge-warning">{{ _('禁用') }}</span>{% endif %}
+            {% if f.is_enabled %}<span class="badge text-bg-success">{{ _('启用') }}</span>
+            {% else %}<span class="badge text-bg-warning">{{ _('禁用') }}</span>{% endif %}
           </td>
           <td>
             <div class="btn-group btn-group-sm">
-              <a href="{{ url_for('admin.fragment_edit', fid=f.id) }}" class="btn btn-default"><i class="fas fa-edit"></i> {{ _('编辑') }}</a>
+              <a href="{{ url_for('admin.fragment_edit', fid=f.id) }}" class="btn btn-secondary" title="{{ _('编辑') }}"><i class="fas fa-edit"></i></a>
               <form method="post" action="{{ url_for('admin.fragment_toggle', fid=f.id) }}" class="d-inline">
-                <button class="btn btn-default" title="{{ _('切换状态') }}"><i class="fas {{ 'fa-toggle-on text-success' if f.is_enabled else 'fa-toggle-off text-muted' }}"></i></button>
+                <button class="btn {{ 'btn-success' if f.is_enabled else 'btn-secondary' }}" title="{{ _('已启用，点击禁用') if f.is_enabled else _('已禁用，点击启用') }}"><i class="fas {{ 'fa-toggle-on' if f.is_enabled else 'fa-toggle-off' }}"></i></button>
               </form>
               <form method="post" action="{{ url_for('admin.fragment_delete', fid=f.id) }}" class="d-inline" onsubmit="return confirm('{{ _('确认删除？') }}')">
-                <button class="btn btn-danger"><i class="fas fa-trash"></i></button>
+                <button class="btn btn-danger" title="{{ _('删除') }}"><i class="fas fa-trash"></i></button>
               </form>
             </div>
           </td>

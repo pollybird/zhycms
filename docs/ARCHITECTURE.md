@@ -163,7 +163,7 @@ sequenceDiagram
 
 | 扩展点 | 入口 | 说明 |
 | --- | --- | --- |
-| 插件 | `plugins/<slug>/__init__.py` + `manifest.json` | 继承 `PluginBase`，实现 `get_admin_menu()`、`get_builder_widgets()`、`get_demo_data()` 等钩子 |
+| 插件 | `plugins/<slug>/__init__.py` + `manifest.json` | 继承 `PluginBase`，实现 `get_admin_menu()`、`get_builder_widgets()`、`get_demo_data()`、`admin_login_challenge()` 等钩子 |
 | 主题 | `themes/<slug>/` | 模板继承 `themes/<slug>/base.html`；前台模板 API 见 [THEME_TEMPLATE_API.md](THEME_TEMPLATE_API.md) |
 | 页面构建器组件 | `app/builder/widgets/` | 组件自注册；插件可通过 `get_builder_widgets()` 贡献组件与默认布局 |
 | 内容 API | `app/api/` | OpenAPI 注册表 + `scripts/generate_openapi.py` 校验覆盖率 |

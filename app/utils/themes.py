@@ -160,6 +160,59 @@ def get_active_theme() -> str:
     return theme
 
 
+# ===== v3.4.0：前端双栈（legacy=BS4/jQuery3，modern=BS5/jQuery4）=====
+UI_STACK_LEGACY = 'legacy'
+UI_STACK_MODERN = 'modern'
+# 站点级设置键：auto（跟随主题声明）| legacy | modern
+UI_STACK_SETTING_KEY = 'frontend_ui_stack'
+UI_STACK_SETTING_CHOICES = ('auto', UI_STACK_LEGACY, UI_STACK_MODERN)
+# 主题 manifest.assets.ui 取值 → 运行时栈
+MANIFEST_UI_TO_STACK = {'bs5': UI_STACK_MODERN, 'bs4': UI_STACK_LEGACY}
+
+
+def get_theme_ui_declaration(theme: str | None = None) -> str | None:
+    """返回主题 manifest.assets.ui 声明值（bs4 / bs5）。
+
+    未声明、manifest 缺失或字段类型异常时返回 None，由调用方按
+    fail-safe 语义回退 legacy（用户自制主题一律旧栈）。
+    """
+    if theme is None:
+        theme = get_active_theme()
+    mf = _read_manifest(os.path.join(THEMES_DIR, theme))
+    assets = mf.get('assets')
+    if not isinstance(assets, dict):
+        return None
+    ui = assets.get('ui')
+    if not isinstance(ui, str):
+        return None
+    return ui.strip().lower() or None
+
+
+def resolve_ui_stack(theme: str | None = None) -> str:
+    """解析前台运行时栈：站点设置 → 主题 manifest → fail-safe legacy。
+
+    优先级（v3.4.0 §3.2）：
+      1. ``frontend_ui_stack`` 显式 legacy → legacy；
+      2. ``frontend_ui_stack`` 显式 modern → 仍需主题声明 bs5，否则回退 legacy；
+      3. ``auto``（默认）→ 按 manifest.assets.ui；无声明 → legacy。
+    """
+    setting = 'auto'
+    try:
+        setting = (Setting.get(UI_STACK_SETTING_KEY) or 'auto').strip().lower()
+    except (RuntimeError, SQLAlchemyError) as e:
+        # 安装向导/迁移未完成时无 settings 表，按默认 auto 处理
+        logger.warning('读取前端栈设置失败，按 auto 处理：%s', e)
+    if setting not in UI_STACK_SETTING_CHOICES:
+        setting = 'auto'
+    declared = MANIFEST_UI_TO_STACK.get(get_theme_ui_declaration(theme) or '',
+                                        UI_STACK_LEGACY)
+    if setting == UI_STACK_LEGACY:
+        return UI_STACK_LEGACY
+    if setting == UI_STACK_MODERN:
+        return UI_STACK_MODERN if declared == UI_STACK_MODERN else UI_STACK_LEGACY
+    return declared
+
+
 def theme_template(template_name: str) -> str:
     """将模板名转换为带主题前缀的完整路径，如 'list' -> 'themes/default/list.html'。"""
     theme = get_active_theme()

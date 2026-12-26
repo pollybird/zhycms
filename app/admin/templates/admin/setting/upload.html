@@ -9,12 +9,12 @@
 <form method="post">
   <div class="card">
     <div class="card-body">
-      <div class="form-group">
+      <div class="mb-3">
         <label class="required-mark">{{ _('单文件最大大小（KB）') }}</label>
         <input type="number" name="upload_max_size" class="form-control" value="{{ settings.upload_max_size_kb }}" min="1" required>
         <small class="form-text text-muted">{{ _('默认 10240 KB (10MB)。栏目/表单字段的单独配置不能超过此值') }}</small>
       </div>
-      <div class="form-group">
+      <div class="mb-3">
         <label>{{ _('允许上传的文件后缀') }}</label>
         <input type="text" name="upload_allowed_exts" class="form-control" value="{{ settings.upload_allowed_exts }}" required>
         <small class="form-text text-muted">{{ _('用英文逗号分隔，如 jpg,png,pdf,doc,docx') }}</small>

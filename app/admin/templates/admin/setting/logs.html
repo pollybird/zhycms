@@ -11,8 +11,8 @@
     <h3 class="card-title">{{ _('登录记录（共 %(total)s 条）', total=pagination.total) }}</h3>
     {% if sites|length > 1 %}
     <div class="card-tools">
-      <form method="get" class="form-inline">
-        <select name="site_id" class="form-control form-control-sm mr-2">
+      <form method="get" class="d-flex flex-wrap align-items-center">
+        <select name="site_id" class="form-control form-control-sm me-2">
           <option value="">{{ _('全部站点') }}</option>
           {% for s in sites %}
           <option value="{{ s.id }}" {{ 'selected' if site_id == s.id|string }}>{{ s.name }}</option>
@@ -45,9 +45,9 @@
           <td>{{ log.ip }}</td>
           <td>
             {% if log.result == 'success' %}
-              <span class="badge badge-success">{{ _('成功') }}</span>
+              <span class="badge text-bg-success">{{ _('成功') }}</span>
             {% else %}
-              <span class="badge badge-danger">{{ _('失败') }}</span>
+              <span class="badge text-bg-danger">{{ _('失败') }}</span>
             {% endif %}
           </td>
           <td>{{ log.message }}</td>

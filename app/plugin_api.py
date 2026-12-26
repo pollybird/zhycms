@@ -260,6 +260,16 @@ class PluginBase:
         """
         return []
 
+    def admin_login_challenge(self, user: Any) -> Any:
+        """后台登录二次验证钩子（v3.4.0）：密码校验通过后、正式登录前调用。
+
+        返回 None 表示不拦截，核心按原流程登录；返回 Flask Response 则中断
+        登录流程（例如跳转到短信验证码页），插件在验证通过后调用
+        ``app.admin.auth.finish_admin_login()`` 完成会话、登录日志与审计写入。
+        仅已启用插件会被调用；多个插件同时返回响应时以注册顺序第一个为准。
+        """
+        return None
+
     def get_frontend_guard(self) -> dict[str, Any] | None:
         """前台访问守卫钩子（v2.6.4）：返回 dict 或 None。
 

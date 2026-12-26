@@ -11,7 +11,7 @@
 {% block content %}
 <div class="alert alert-warning">
   <h5><i class="fas fa-exclamation-triangle"></i> {{ _p('db_migrator', '高危操作，请谨慎执行') }}</h5>
-  <ul class="mb-0 pl-3">
+  <ul class="mb-0 ps-3">
     <li>{{ _p('db_migrator', '迁移会读取当前数据库的全部业务表并写入目标库，建议在暂停内容编辑的维护时段执行。') }}</li>
     <li>{{ _p('db_migrator', '目标库与本系统同名的表已有数据时将拒绝迁移；确认覆盖请勾选「覆盖目标库已有数据」。') }}</li>
     <li>{{ _p('db_migrator', '迁移前请备份当前数据库（如 SQLite 的 .db 文件）。') }}</li>
@@ -40,57 +40,57 @@
     <form id="migrate-form" method="post" action="{{ url_for('admin.db_migrator_migrate') }}">
       <div class="row">
         <div class="col-md-6">
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _p('db_migrator', '数据库类型') }} <span class="text-danger">*</span></label>
-            <select name="db_type" class="form-control" required>
+            <select name="db_type" class="form-select" required>
               {% for value, label in db_types %}
               <option value="{{ value }}">{{ label }}</option>
               {% endfor %}
             </select>
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _p('db_migrator', '主机地址') }} <span class="text-danger">*</span></label>
             <input type="text" name="host" class="form-control" placeholder="127.0.0.1" required>
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _p('db_migrator', '端口') }}</label>
             <input type="number" name="port" class="form-control" placeholder="{{ _p('db_migrator', '留空自动使用默认端口') }}">
           </div>
         </div>
         <div class="col-md-6">
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _p('db_migrator', '数据库名') }} <span class="text-danger">*</span></label>
             <input type="text" name="database" class="form-control" placeholder="zhycms" required>
             <small class="form-text text-muted">{{ _p('db_migrator', '请先在目标数据库服务器上创建好该库。') }}</small>
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _p('db_migrator', '用户名') }} <span class="text-danger">*</span></label>
             <input type="text" name="user" class="form-control" autocomplete="off" required>
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _p('db_migrator', '密码') }}</label>
             <input type="password" name="password" class="form-control" autocomplete="new-password">
           </div>
         </div>
       </div>
 
-      <div class="form-group">
-        <div class="icheck-primary">
-          <input type="checkbox" name="overwrite" value="on" id="dm-overwrite">
-          <label for="dm-overwrite">{{ _p('db_migrator', '覆盖目标库已有数据（先删除本系统同名表再重建，目标库中其它无关表不受影响）') }}</label>
+      <div class="mb-3">
+        <div class="form-check">
+          <input type="checkbox" class="form-check-input" name="overwrite" value="on" id="dm-overwrite">
+          <label class="form-check-label" for="dm-overwrite">{{ _p('db_migrator', '覆盖目标库已有数据（先删除本系统同名表再重建，目标库中其它无关表不受影响）') }}</label>
         </div>
-        <div class="icheck-primary">
-          <input type="checkbox" name="nullify_orphans" value="on" id="dm-nullify">
-          <label for="dm-nullify">{{ _p('db_migrator', '自动置空孤儿外键（可空列）：源库存在指向不存在父记录的数据时，复制时置为 NULL，避免外键约束导致迁移失败') }}</label>
+        <div class="form-check">
+          <input type="checkbox" class="form-check-input" name="nullify_orphans" value="on" id="dm-nullify">
+          <label class="form-check-label" for="dm-nullify">{{ _p('db_migrator', '自动置空孤儿外键（可空列）：源库存在指向不存在父记录的数据时，复制时置为 NULL，避免外键约束导致迁移失败') }}</label>
         </div>
-        <div class="icheck-primary">
-          <input type="checkbox" name="switch_now" value="on" id="dm-switch">
-          <label for="dm-switch">{{ _p('db_migrator', '迁移后立即切换到新数据库（免重启即时生效；不勾选则重启后生效）') }}</label>
+        <div class="form-check">
+          <input type="checkbox" class="form-check-input" name="switch_now" value="on" id="dm-switch">
+          <label class="form-check-label" for="dm-switch">{{ _p('db_migrator', '迁移后立即切换到新数据库（免重启即时生效；不勾选则重启后生效）') }}</label>
         </div>
       </div>
 
       <div class="d-flex">
-        <button type="button" id="btn-test" class="btn btn-outline-info mr-2">
+        <button type="button" id="btn-test" class="btn btn-outline-info me-2">
           <i class="fas fa-plug"></i> {{ _p('db_migrator', '测试连接') }}
         </button>
         <button type="submit" class="btn btn-primary">
@@ -107,7 +107,7 @@
     <h3 class="card-title"><i class="fas fa-question-circle"></i> {{ _p('db_migrator', '迁移说明') }}</h3>
   </div>
   <div class="card-body">
-    <ul class="mb-0 pl-3">
+    <ul class="mb-0 ps-3">
       <li>{{ _p('db_migrator', '流程：目标库建表 → 逐表复制数据（失败整体回滚）→ PostgreSQL 自动重置自增序列。') }}</li>
       <li>{{ _p('db_migrator', 'MySQL 需保证账号有建表和写入权限；建议使用 utf8mb4 字符集。') }}</li>
       <li>{{ _p('db_migrator', '迁移完成后配置写入 instance/db_config.json，应用重启后自动使用新库；删除该文件即可放弃切换。') }}</li>
@@ -117,8 +117,7 @@
 </div>
 {% endblock %}
 
-{% block scripts %}
-{{ super() }}
+{% block js %}
 <script>
 $(function () {
   // 测试连接（AJAX，不提交表单）

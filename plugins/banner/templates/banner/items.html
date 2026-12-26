@@ -14,7 +14,7 @@
     <h3 class="card-title">{{ _p('banner', '图片列表') }}（共 {{ items|length }} {{ _p('banner', '张') }}）</h3>
     <div class="card-tools">
       <a href="{{ url_for('admin.banner_item_create', gid=group.id) }}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> {{ _p('banner', '新增图片') }}</a>
-      <a href="{{ url_for('admin.banner_group_index') }}" class="btn btn-default btn-sm">{{ _p('banner', '返回分组') }}</a>
+      <a href="{{ url_for('admin.banner_group_index') }}" class="btn btn-outline-secondary btn-sm">{{ _p('banner', '返回分组') }}</a>
     </div>
   </div>
   <div class="card-body p-0">
@@ -49,20 +49,22 @@
               {% if not b.start_at and not b.end_at %}{{ _p('banner', '长期有效') }}{% endif %}
             </td>
             <td>
-              {% if b.is_enabled %}<span class="badge badge-success">{{ _p('banner', '启用') }}</span>
-              {% else %}<span class="badge badge-secondary">{{ _p('banner', '停用') }}</span>{% endif %}
+              {% if b.is_enabled %}<span class="badge text-bg-success">{{ _p('banner', '启用') }}</span>
+              {% else %}<span class="badge text-bg-secondary">{{ _p('banner', '停用') }}</span>{% endif %}
             </td>
             <td>
-              <a href="{{ url_for('admin.banner_item_edit', gid=group.id, bid=b.id) }}" class="btn btn-default btn-sm"><i class="fas fa-edit"></i> {{ _p('banner', '编辑') }}</a>
-              <form method="post" action="{{ url_for('admin.banner_item_toggle', gid=group.id, bid=b.id) }}" class="d-inline">
-                <button class="btn btn-{{ 'warning' if b.is_enabled else 'success' }} btn-sm">
-                  <i class="fas fa-toggle-{{ 'on' if b.is_enabled else 'off' }}"></i> {{ _p('banner', '停用') if b.is_enabled else _p('banner', '启用') }}
-                </button>
-              </form>
-              <form method="post" action="{{ url_for('admin.banner_item_delete', gid=group.id, bid=b.id) }}" class="d-inline"
-                    onsubmit="return confirm('{{ _p('banner', '确认删除该图片？') }}')">
-                <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i> {{ _p('banner', '删除') }}</button>
-              </form>
+              <div class="btn-group btn-group-sm">
+                <a href="{{ url_for('admin.banner_item_edit', gid=group.id, bid=b.id) }}" class="btn btn-outline-secondary" title="{{ _p('banner', '编辑') }}"><i class="fas fa-edit"></i></a>
+                <form method="post" action="{{ url_for('admin.banner_item_toggle', gid=group.id, bid=b.id) }}" class="d-inline">
+                  <button class="btn btn-{{ 'warning' if b.is_enabled else 'success' }}" title="{{ _p('banner', '停用') if b.is_enabled else _p('banner', '启用') }}">
+                    <i class="fas fa-toggle-{{ 'on' if b.is_enabled else 'off' }}"></i>
+                  </button>
+                </form>
+                <form method="post" action="{{ url_for('admin.banner_item_delete', gid=group.id, bid=b.id) }}" class="d-inline"
+                      onsubmit="return confirm('{{ _p('banner', '确认删除该图片？') }}')">
+                  <button class="btn btn-danger" title="{{ _p('banner', '删除') }}"><i class="fas fa-trash"></i></button>
+                </form>
+              </div>
             </td>
           </tr>
           {% else %}

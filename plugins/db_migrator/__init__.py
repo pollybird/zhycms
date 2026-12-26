@@ -29,7 +29,7 @@ from . import admin as _admin  # noqa: F401  导入即注册后台路由
 
 class DbMigratorPlugin(PluginBase):
     slug = 'db_migrator'
-    version = '1.0.0'
+    version = '2.0.0'
     author = 'ZhyCMS 官方'
 
     # 高危操作：不向预设角色默认授权，仅超管或显式授权角色可用

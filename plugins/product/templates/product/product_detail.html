@@ -1,4 +1,5 @@
 {% extends theme_base %}
+{% from '_ui/stack.html' import s, space, btn_block, text_align with context %}
 {% block title %}{{ t(product, 'title') }} - {{ t(column, 'name') }}{% endblock %}
 
 {% block content %}
@@ -28,7 +29,7 @@
         {% if gallery|length > 1 %}
         <div class="d-flex flex-wrap mt-2">
           {% for url in gallery %}
-          <img src="{{ url }}" class="rounded border mr-2 mb-2 gallery-thumb {{ 'border-primary' if loop.first }}"
+          <img src="{{ url }}" class="rounded border {{ space('end', 2) }} mb-2 gallery-thumb {{ 'border-primary' if loop.first }}"
                style="width:72px;height:56px;object-fit:cover;cursor:pointer;"
                onclick="switchGallery(this)" alt="{{ t(product, 'title') }} {{ _p('product', '图片') }}{{ loop.index }}">
           {% endfor %}
@@ -51,7 +52,7 @@
         <div class="card-body">
           <h6 class="card-title"><i class="fas fa-list"></i> {{ _p('product', '规格参数') }}</h6>
           {% for g in specs %}
-          {% if g['group'] %}<div class="font-weight-bold mt-3 mb-1">{{ g['group'] }}</div>{% endif %}
+          {% if g['group'] %}<div class="{{ s('fw-bold', 'font-weight-bold') }} mt-3 mb-1">{{ g['group'] }}</div>{% endif %}
           <table class="table table-sm table-striped mb-0 bg-white">
             <tbody>
             {% for it in g['items'] %}
@@ -68,14 +69,14 @@
       <div class="row mt-4">
         <div class="col-6">
           {% if prev_product %}
-          <a href="{{ frontend_product_url(prev_product, column) }}" class="btn btn-outline-secondary btn-block text-left">
+          <a href="{{ frontend_product_url(prev_product, column) }}" class="btn btn-outline-secondary {{ btn_block() }} {{ text_align('start') }}">
             <small>{{ _p('product', '上一个产品') }}</small><br>{{ t(prev_product, 'title')|truncate_text(20) }}
           </a>
           {% endif %}
         </div>
         <div class="col-6">
           {% if next_product %}
-          <a href="{{ frontend_product_url(next_product, column) }}" class="btn btn-outline-secondary btn-block text-right">
+          <a href="{{ frontend_product_url(next_product, column) }}" class="btn btn-outline-secondary {{ btn_block() }} {{ text_align('end') }}">
             <small>{{ _p('product', '下一个产品') }}</small><br>{{ t(next_product, 'title')|truncate_text(20) }}
           </a>
           {% endif %}

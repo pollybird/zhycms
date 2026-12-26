@@ -1,0 +1,91 @@
+{#-
+  前台插件模板双栈标记宏（v3.4.0 M5）
+
+  用途：插件前台模板 ``{% extends theme_base %}`` 会跟随站点当前主题渲染，
+  官方主题运行在 modern 栈（Bootstrap 5），用户自制主题默认运行在 legacy 栈
+  （Bootstrap 4）。同一份插件模板通过本文件的宏按 ``current_ui_stack`` 输出
+  对应标记，避免在官方主题下出现 BS4 专属类名/属性。
+
+  用法::
+
+      {% from '_ui/stack.html' import form_group, btn_block, badge, attr_toggle with context %}
+      <div class="{{ form_group() }}">...</div>
+      <button class="btn btn-primary {{ btn_block() }}">保存</button>
+      <span class="badge {{ badge('success') }}">启用</span>
+
+  约定：
+  - 宏返回的是类名片段或完整属性/按钮，调用方保留其余通用类名；
+  - 主题自身模板不依赖本文件（主题必须自包含）；
+  - 使用方：插件前台模板（``{% extends theme_base %}``）与构建器组件模板
+    （``app/frontend/templates/builder/``，同样跟随当前主题栈）；
+  - 后台模板固定 modern，不使用本文件。
+-#}
+
+{# 通用类名二选一 #}
+{% macro s(modern, legacy='') %}{{ modern if current_ui_stack|default('legacy') == 'modern' else legacy }}{% endmacro %}
+
+{# 表单分组间距：BS5 用 mb-3，BS4 用 form-group #}
+{% macro form_group(extra='') %}{{ ('mb-3 ' ~ extra).strip() if current_ui_stack|default('legacy') == 'modern' else ('form-group ' ~ extra).strip() }}{% endmacro %}
+
+{# 块级按钮：BS5 用 w-100 #}
+{% macro btn_block() %}{{ 'w-100' if current_ui_stack|default('legacy') == 'modern' else 'btn-block' }}{% endmacro %}
+
+{# 徽标配色：BS5 用 text-bg-*，BS4 用 badge-* #}
+{% macro badge(color) %}{{ 'text-bg-' ~ color if current_ui_stack|default('legacy') == 'modern' else 'badge-' ~ color }}{% endmacro %}
+
+{# 文本对齐：接受 left/right/center 或 start/end/center #}
+{% macro text_align(pos) %}
+{%- set modern = {'left': 'start', 'right': 'end'}.get(pos, pos) -%}
+{%- set legacy = {'start': 'left', 'end': 'right'}.get(pos, pos) -%}
+{{ 'text-' ~ modern if current_ui_stack|default('legacy') == 'modern' else 'text-' ~ legacy }}
+{%- endmacro %}
+
+{# 浮动：start/end #}
+{% macro float(pos) %}{{ 'float-' ~ pos if current_ui_stack|default('legacy') == 'modern' else 'float-' ~ ({'end': 'right', 'start': 'left'}.get(pos, pos)) }}{% endmacro %}
+
+{# 间距工具：side=start/end，size=0..5；BS5 用 ms/me/ps/pe，BS4 用 ml/mr/pl/pr #}
+{% macro space(side, size, kind='m') %}
+{%- set modern_side = {'start': 's', 'end': 'e'}.get(side, side) -%}
+{%- set legacy_side = {'start': 'l', 'end': 'r'}.get(side, side) -%}
+{{ kind ~ modern_side ~ '-' ~ size if current_ui_stack|default('legacy') == 'modern' else kind ~ legacy_side ~ '-' ~ size }}
+{%- endmacro %}
+
+{# 横向表单：BS5 用 flex 工具类，BS4 用 form-inline #}
+{% macro form_inline(extra='') %}{{ ('d-flex flex-wrap align-items-center gap-2 ' ~ extra).strip() if current_ui_stack|default('legacy') == 'modern' else ('form-inline ' ~ extra).strip() }}{% endmacro %}
+
+{# 行间距：BS5 用 g-0，BS4 用 no-gutters #}
+{% macro no_gutters() %}{{ 'g-0' if current_ui_stack|default('legacy') == 'modern' else 'no-gutters' }}{% endmacro %}
+
+{# 屏幕阅读器专用文本 #}
+{% macro visually_hidden() %}{{ 'visually-hidden' if current_ui_stack|default('legacy') == 'modern' else 'sr-only' }}{% endmacro %}
+
+{# 响应式嵌入容器：ratio 形如 16by9 / 4by3 #}
+{% macro embed_responsive(ratio) %}{{ 'ratio ratio-' ~ ratio|replace('by', 'x') if current_ui_stack|default('legacy') == 'modern' else 'embed-responsive embed-responsive-' ~ ratio }}{% endmacro %}
+
+{% macro embed_item() %}{{ '' if current_ui_stack|default('legacy') == 'modern' else 'embed-responsive-item' }}{% endmacro %}
+
+{# 交互属性：下拉/标签页/弹窗等 #}
+{% macro attr_toggle(kind) %}{% if current_ui_stack|default('legacy') == 'modern' %}data-bs-toggle="{{ kind }}"{% else %}data-toggle="{{ kind }}"{% endif %}{% endmacro %}
+
+{# 任意 data-* 属性：modern 加 bs- 前缀，用于 carousel 的 ride/slide/slide-to/target #}
+{% macro attr_bs(name, value) %}{% if current_ui_stack|default('legacy') == 'modern' %}data-bs-{{ name }}="{{ value }}"{% else %}data-{{ name }}="{{ value }}"{% endif %}{% endmacro %}
+
+{% macro attr_dismiss(kind='modal') %}{% if current_ui_stack|default('legacy') == 'modern' %}data-bs-dismiss="{{ kind }}"{% else %}data-dismiss="{{ kind }}"{% endif %}{% endmacro %}
+
+{# 关闭按钮：BS5 用 btn-close，BS4 用 close + &times; #}
+{% macro close_btn(kind='modal', label=None) -%}
+{%- if current_ui_stack|default('legacy') == 'modern' -%}
+<button type="button" class="btn-close"{% if kind %} {{ attr_dismiss(kind) }}{% endif %} aria-label="{{ label or _('关闭') }}"></button>
+{%- else -%}
+<button type="button" class="close"{% if kind %} {{ attr_dismiss(kind) }}{% endif %}><span aria-hidden="true">&times;</span></button>
+{%- endif -%}
+{%- endmacro %}
+
+{# 输入组包裹层：BS5 直接作为 flex 子项，BS4 需要 append/prepend 容器 #}
+{% macro input_group_prepend() -%}
+{%- if current_ui_stack|default('legacy') == 'modern' -%}{{ caller() }}{%- else -%}<div class="input-group-prepend">{{ caller() }}</div>{%- endif -%}
+{%- endmacro %}
+
+{% macro input_group_append() -%}
+{%- if current_ui_stack|default('legacy') == 'modern' -%}{{ caller() }}{%- else -%}<div class="input-group-append">{{ caller() }}</div>{%- endif -%}
+{%- endmacro %}

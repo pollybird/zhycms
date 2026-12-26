@@ -38,7 +38,7 @@ from .frontend import analytics_head, analytics_body
 
 class AnalyticsPlugin(PluginBase):
     slug = 'analytics'
-    version = '1.0.0'
+    version = '2.0.0'
     author = 'ZhyCMS 官方'
 
     # 仅系统设置类角色可管（沿用核心时代策略：不向内容角色默认授权）
@@ -57,8 +57,7 @@ class AnalyticsPlugin(PluginBase):
     def description(self) -> str:
         return self._(
             '第三方统计代码嵌入：百度统计/Google Analytics/站长工具/'
-            '自定义 head/body 代码，后台配置即时生效，前台自动注入；'
-            'v2.3.0 起作为内置插件'
+            '自定义 head/body 代码，后台配置即时生效，前台自动注入'
         )
 
     @property

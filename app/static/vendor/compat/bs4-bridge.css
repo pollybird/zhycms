@@ -1,0 +1,210 @@
+/*!
+ * ZhyCMS BS4 → BS5 CSS 兼容桥（v3.4.0 M0）
+ *
+ * 作用域：仅 body.zhycms-modern 与 .zhycms-user-content，避免污染 BS5 原生语义。
+ * 覆盖 BS4 时代仍在使用的写法：form-group、ml/mr/pl/pr 方向工具类、
+ * float/text 对齐、border-left/right、no-gutters、custom-control、
+ * custom-select、custom-switch、close、badge-*、btn-block、btn-default、
+ * input-group-append/prepend、form-row/form-inline、custom-file、
+ * dropdown-menu-right、embed-responsive、jumbotron、card-deck、sr-only。
+ * legacy 页面不加载本文件。
+ */
+
+/* ---------- 通用：BS4 时代的表单分组间距 ---------- */
+body.zhycms-modern .form-group {
+  margin-bottom: 1rem;
+}
+
+/* ---------- 工具类改名 ---------- */
+/* 左右方向 → 起止方向（margin / padding 全档位） */
+body.zhycms-modern .ml-0, .zhycms-user-content .ml-0 { margin-left: 0 !important; }
+body.zhycms-modern .ml-1, .zhycms-user-content .ml-1 { margin-left: .25rem !important; }
+body.zhycms-modern .ml-2, .zhycms-user-content .ml-2 { margin-left: .5rem !important; }
+body.zhycms-modern .ml-3, .zhycms-user-content .ml-3 { margin-left: 1rem !important; }
+body.zhycms-modern .ml-4, .zhycms-user-content .ml-4 { margin-left: 1.5rem !important; }
+body.zhycms-modern .ml-5, .zhycms-user-content .ml-5 { margin-left: 3rem !important; }
+body.zhycms-modern .ml-auto, .zhycms-user-content .ml-auto { margin-left: auto !important; }
+body.zhycms-modern .mr-0, .zhycms-user-content .mr-0 { margin-right: 0 !important; }
+body.zhycms-modern .mr-1, .zhycms-user-content .mr-1 { margin-right: .25rem !important; }
+body.zhycms-modern .mr-2, .zhycms-user-content .mr-2 { margin-right: .5rem !important; }
+body.zhycms-modern .mr-3, .zhycms-user-content .mr-3 { margin-right: 1rem !important; }
+body.zhycms-modern .mr-4, .zhycms-user-content .mr-4 { margin-right: 1.5rem !important; }
+body.zhycms-modern .mr-5, .zhycms-user-content .mr-5 { margin-right: 3rem !important; }
+body.zhycms-modern .mr-auto, .zhycms-user-content .mr-auto { margin-right: auto !important; }
+body.zhycms-modern .pl-0, .zhycms-user-content .pl-0 { padding-left: 0 !important; }
+body.zhycms-modern .pl-1, .zhycms-user-content .pl-1 { padding-left: .25rem !important; }
+body.zhycms-modern .pl-2, .zhycms-user-content .pl-2 { padding-left: .5rem !important; }
+body.zhycms-modern .pl-3, .zhycms-user-content .pl-3 { padding-left: 1rem !important; }
+body.zhycms-modern .pl-4, .zhycms-user-content .pl-4 { padding-left: 1.5rem !important; }
+body.zhycms-modern .pl-5, .zhycms-user-content .pl-5 { padding-left: 3rem !important; }
+body.zhycms-modern .pr-0, .zhycms-user-content .pr-0 { padding-right: 0 !important; }
+body.zhycms-modern .pr-1, .zhycms-user-content .pr-1 { padding-right: .25rem !important; }
+body.zhycms-modern .pr-2, .zhycms-user-content .pr-2 { padding-right: .5rem !important; }
+body.zhycms-modern .pr-3, .zhycms-user-content .pr-3 { padding-right: 1rem !important; }
+body.zhycms-modern .pr-4, .zhycms-user-content .pr-4 { padding-right: 1.5rem !important; }
+body.zhycms-modern .pr-5, .zhycms-user-content .pr-5 { padding-right: 3rem !important; }
+
+/* 浮动与文本对齐 */
+body.zhycms-modern .float-left, .zhycms-user-content .float-left { float: left !important; }
+body.zhycms-modern .float-right, .zhycms-user-content .float-right { float: right !important; }
+body.zhycms-modern .float-none, .zhycms-user-content .float-none { float: none !important; }
+body.zhycms-modern .text-left, .zhycms-user-content .text-left { text-align: left !important; }
+body.zhycms-modern .text-right, .zhycms-user-content .text-right { text-align: right !important; }
+
+/* 边框方向改名 */
+body.zhycms-modern .border-left, .zhycms-user-content .border-left { border-left: var(--bs-border-width) solid var(--bs-border-color) !important; }
+body.zhycms-modern .border-right, .zhycms-user-content .border-right { border-right: var(--bs-border-width) solid var(--bs-border-color) !important; }
+body.zhycms-modern .border-left-0, .zhycms-user-content .border-left-0 { border-left: 0 !important; }
+body.zhycms-modern .border-right-0, .zhycms-user-content .border-right-0 { border-right: 0 !important; }
+
+/* 栅格：无间距 */
+body.zhycms-modern .no-gutters, .zhycms-user-content .no-gutters {
+  --bs-gutter-x: 0;
+  --bs-gutter-y: 0;
+}
+
+/* ---------- 组件兼容 ---------- */
+/* 表单：自定义控件与选择框 */
+body.zhycms-modern .custom-control,
+.zhycms-user-content .custom-control {
+  position: relative;
+  display: block;
+  min-height: 1.5rem;
+  padding-left: 1.5rem;
+}
+body.zhycms-modern .custom-control-input,
+.zhycms-user-content .custom-control-input { position: absolute; left: 0; z-index: -1; opacity: 0; }
+body.zhycms-modern .custom-control-label,
+.zhycms-user-content .custom-control-label { position: relative; margin-bottom: 0; vertical-align: top; }
+body.zhycms-modern .custom-control-label::before,
+.zhycms-user-content .custom-control-label::before {
+  position: absolute; top: .25rem; left: -1.5rem; display: block;
+  width: 1rem; height: 1rem; pointer-events: none; content: "";
+  background-color: var(--bs-body-bg);
+  border: var(--bs-border-width) solid var(--bs-border-color);
+}
+body.zhycms-modern .custom-checkbox .custom-control-label::before,
+.zhycms-user-content .custom-checkbox .custom-control-label::before { border-radius: .25rem; }
+body.zhycms-modern .custom-radio .custom-control-label::before,
+.zhycms-user-content .custom-radio .custom-control-label::before { border-radius: 50%; }
+body.zhycms-modern .custom-control-input:checked ~ .custom-control-label::before,
+.zhycms-user-content .custom-control-input:checked ~ .custom-control-label::before {
+  background-color: var(--bs-primary);
+  border-color: var(--bs-primary);
+}
+body.zhycms-modern .custom-select,
+.zhycms-user-content .custom-select {
+  display: block; width: 100%; padding: .375rem 2.25rem .375rem .75rem;
+  font-size: 1rem; line-height: 1.5; color: var(--bs-body-color);
+  background-color: var(--bs-body-bg);
+  border: var(--bs-border-width) solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  appearance: none;
+}
+body.zhycms-modern .custom-switch,
+.zhycms-user-content .custom-switch { padding-left: 2.25rem; }
+
+/* 关闭按钮（BS4 .close 结构） */
+body.zhycms-modern .close,
+.zhycms-user-content .close {
+  float: right; padding: 0; font-size: 1.5rem; font-weight: 700;
+  line-height: 1; color: #000; text-shadow: 0 1px 0 #fff;
+  opacity: .5; background: transparent; border: 0;
+}
+body.zhycms-modern .close:hover,
+.zhycms-user-content .close:hover { opacity: .75; }
+
+/* 徽标颜色 */
+body.zhycms-modern .badge-primary, .zhycms-user-content .badge-primary { background-color: var(--bs-primary); color: #fff; }
+body.zhycms-modern .badge-secondary, .zhycms-user-content .badge-secondary { background-color: var(--bs-secondary); color: #fff; }
+body.zhycms-modern .badge-success, .zhycms-user-content .badge-success { background-color: var(--bs-success); color: #fff; }
+body.zhycms-modern .badge-danger, .zhycms-user-content .badge-danger { background-color: var(--bs-danger); color: #fff; }
+body.zhycms-modern .badge-warning, .zhycms-user-content .badge-warning { background-color: var(--bs-warning); color: #212529; }
+body.zhycms-modern .badge-info, .zhycms-user-content .badge-info { background-color: var(--bs-info); color: #212529; }
+body.zhycms-modern .badge-light, .zhycms-user-content .badge-light { background-color: var(--bs-light); color: #212529; }
+body.zhycms-modern .badge-dark, .zhycms-user-content .badge-dark { background-color: var(--bs-dark); color: #fff; }
+
+/* 其他小件 */
+body.zhycms-modern .btn-block, .zhycms-user-content .btn-block { display: block; width: 100%; }
+
+/* 按钮：BS4 的 btn-default 在 BS5 无对应语义，按次要按钮呈现 */
+body.zhycms-modern .btn-default {
+  color: var(--bs-body-color);
+  background-color: var(--bs-secondary-bg);
+  border-color: var(--bs-border-color);
+}
+body.zhycms-modern .btn-default:hover,
+body.zhycms-modern .btn-default:focus {
+  background-color: var(--bs-tertiary-bg);
+  border-color: var(--bs-secondary-color);
+}
+body.zhycms-modern .btn-default.active,
+body.zhycms-modern .btn-default:active {
+  background-color: var(--bs-secondary-bg);
+  border-color: var(--bs-secondary-color);
+}
+
+/* 输入组：BS4 的 append/prepend 包裹层用 display:contents 摊平，
+   使内部控件直接成为 .input-group 的 flex 子项，沿用 BS5 圆角与间距规则 */
+body.zhycms-modern .input-group > .input-group-append,
+body.zhycms-modern .input-group > .input-group-prepend { display: contents; }
+
+/* 表单布局：form-row 等价于紧凑间距的 row，form-inline 为横向排列 */
+body.zhycms-modern .form-row {
+  --bs-gutter-x: 0.5rem;
+  --bs-gutter-y: 0;
+  display: flex;
+  flex-wrap: wrap;
+  margin-right: calc(-.5 * var(--bs-gutter-x));
+  margin-left: calc(-.5 * var(--bs-gutter-x));
+}
+body.zhycms-modern .form-row > * {
+  padding-right: calc(var(--bs-gutter-x) * .5);
+  padding-left: calc(var(--bs-gutter-x) * .5);
+}
+body.zhycms-modern .form-inline {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+}
+body.zhycms-modern .form-inline .form-group { margin-right: .5rem; margin-bottom: 0; }
+
+/* 文件选择：BS4 的 custom-file / form-control-file 退化为原生文件框 */
+body.zhycms-modern .form-control-file,
+body.zhycms-modern .custom-file-input {
+  display: block;
+  width: 100%;
+}
+body.zhycms-modern .custom-file { position: relative; display: block; width: 100%; }
+body.zhycms-modern .custom-file-label {
+  display: block;
+  padding: .375rem .75rem;
+  color: var(--bs-secondary-color);
+  border: var(--bs-border-width) solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+}
+body.zhycms-modern .dropdown-menu-right, .zhycms-user-content .dropdown-menu-right {
+  right: 0; left: auto;
+}
+body.zhycms-modern .embed-responsive,
+.zhycms-user-content .embed-responsive { position: relative; display: block; width: 100%; overflow: hidden; }
+body.zhycms-modern .embed-responsive::before,
+.zhycms-user-content .embed-responsive::before { display: block; content: ""; padding-top: 56.25%; }
+body.zhycms-modern .embed-responsive-16by9::before,
+.zhycms-user-content .embed-responsive-16by9::before { padding-top: 56.25%; }
+body.zhycms-modern .embed-responsive-4by3::before,
+.zhycms-user-content .embed-responsive-4by3::before { padding-top: 75%; }
+body.zhycms-modern .jumbotron, .zhycms-user-content .jumbotron {
+  padding: 3rem 1.5rem; margin-bottom: 2rem;
+  background-color: var(--bs-tertiary-bg); border-radius: var(--bs-border-radius-lg);
+}
+body.zhycms-modern .card-deck, .zhycms-user-content .card-deck {
+  display: flex; flex-flow: row wrap; margin-right: -.9375rem; margin-left: -.9375rem;
+}
+body.zhycms-modern .card-deck .card, .zhycms-user-content .card-deck .card {
+  flex: 1 0 0%; margin-right: .9375rem; margin-bottom: 0; margin-left: .9375rem;
+}
+body.zhycms-modern .sr-only, .zhycms-user-content .sr-only {
+  position: absolute !important; width: 1px; height: 1px; padding: 0;
+  margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}

@@ -13,10 +13,10 @@
   <div class="card card-outline card-primary">
     <div class="card-header"><h3 class="card-title"><i class="fas fa-toggle-on"></i> {{ _('总开关') }}</h3></div>
     <div class="card-body">
-      <div class="form-group">
-        <div class="icheck-primary">
-          <input type="checkbox" name="i18n_enable" value="on" id="ie" {{ 'checked' if settings.i18n_enable == '1' }}>
-          <label for="ie">{{ _('启用国际化（关闭则全站按默认中文渲染，不加载翻译）') }}</label>
+      <div class="mb-3">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="i18n_enable" value="on" id="ie" {{ 'checked' if settings.i18n_enable == '1' }}>
+          <label class="form-check-label" for="ie">{{ _('启用国际化（关闭则全站按默认中文渲染，不加载翻译）') }}</label>
         </div>
         <div class="alert alert-info mb-0">
           <small>{{ _('启用后，前台/后台将出现语种切换器，并按各语种翻译文件渲染界面文案。数据库内容（栏目名、文章标题等动态数据）不参与国际化，仅界面文案翻译。') }}</small>
@@ -30,7 +30,7 @@
       <div class="card card-outline card-info">
         <div class="card-header"><h3 class="card-title"><i class="fas fa-language"></i> {{ _('默认语种') }}</h3></div>
         <div class="card-body">
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _('未明确选择语种时使用的默认语种') }}</label>
             <select name="i18n_default_locale" class="form-control">
               {% for code, label in locale_options %}
@@ -46,19 +46,19 @@
       <div class="card card-outline card-success">
         <div class="card-header"><h3 class="card-title"><i class="fas fa-list"></i> {{ _('可用语种') }}</h3></div>
         <div class="card-body">
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _('勾选站点对外提供的语种（切换器仅显示此处勾选项）') }}</label>
             {% for code, label in locale_options %}
-            <div class="icheck-primary">
-              <input type="checkbox" name="i18n_available_locales" value="{{ code }}" id="al_{{ code }}" {{ 'checked' if code in available }}>
-              <label for="al_{{ code }}">{{ _(label) }}（{{ code }}）</label>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="i18n_available_locales" value="{{ code }}" id="al_{{ code }}" {{ 'checked' if code in available }}>
+              <label class="form-check-label" for="al_{{ code }}">{{ _(label) }}（{{ code }}）</label>
             </div>
             {% endfor %}
             <small class="form-text text-muted">{{ _('至少保留一个语种；新增语种需先执行 pybabel init/compile 生成翻译。') }}</small>
           </div>
         </div>
         <div class="card-footer">
-          <button type="submit" class="btn btn-primary btn-block"><i class="fas fa-save"></i> {{ _('保存国际化配置') }}</button>
+          <button type="submit" class="btn btn-primary w-100"><i class="fas fa-save"></i> {{ _('保存国际化配置') }}</button>
         </div>
       </div>
     </div>

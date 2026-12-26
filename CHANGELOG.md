@@ -7,6 +7,39 @@
 
 > **许可证说明**：自 v3.2.7 起，本项目许可证由 Apache License 2.0 变更为木兰宽松许可证第2版（Mulan PSL v2），全文见 [LICENSE](./LICENSE)；v3.2.6 及之前版本仍按 Apache License 2.0 提供，全文见 [licenses/LICENSE-APACHE-2.0](./licenses/LICENSE-APACHE-2.0)。
 
+## [3.4.0] - 2026-12-26
+
+**前端技术栈升级（双栈并存）**：后台与 8 套官方主题迁移到 Bootstrap **5.3.9** + jQuery **4.1.0**（后台另用 AdminLTE **4.10.5**）；用户自制主题默认继续运行 Bootstrap 4.6.2 + jQuery 3.6.4，旧版资产保留在仓库，升级当天不会白屏。**无数据库迁移（仍为 `0021`），无新增 Python 依赖**（新增资产均为静态文件，随包分发）。
+
+### Added
+
+- **前端双栈基础设施**：新增 `ui_assets('frontend'/'admin')` 与 `asset_url()` 全局函数，按 `current_ui_stack` 输出对应 `<link>`/`<script>` 并附带 `?v={{ CMS_VERSION }}` 缓存破坏参数；栈判定顺序为「站点设置 `frontend_ui_stack` → 主题 `manifest.assets.ui` → 默认 legacy」。
+- **兼容层**：`app/static/vendor/compat/bs4-bridge.css/js`——旧类名（`.form-group`、`.jumbotron`、`.card-deck`、`.ml-*` 等）仅在 `body.zhycms-modern` 与 `.zhycms-user-content` 作用域内降级；`data-toggle/data-target/data-dismiss` 等属性自动改写；为 `$.fn` 补齐 modal/tooltip/dropdown 等插件桥。新增 `jquery-migrate 4.0.2` 与 `compat/jquery-legacy.js` 补丁。
+- **站点设置**：新增「前台前端栈」选项（`auto` / `legacy` / `modern`），按站点保存，可作为主题升级灰度与故障回退开关；页面缓存键纳入栈标识，切换即时生效。
+- **插件前台双栈宏**：新增 `app/frontend/templates/_ui/stack.html`，按栈输出 `form-group↔mb-3`、`btn-block↔w-100`、`badge-*↔text-bg-*`、`data-toggle↔data-bs-toggle` 等标记，供插件前台模板与构建器组件共用。
+- **兼容工具与门禁**：新增 `scripts/check_theme_compat.py`（主题栈报告，支持 `--theme` / `--path` / `--json`）与 `scripts/check_frontend_legacy.py`（CI 门禁：官方模板无 BS4 残留 + `ui_assets` 引用的 vendor 文件齐全）；CI 新增 `frontend-gate` job。
+- **后台短信验证插件（`admin_sms_2fa`）**：新增官方内置插件（默认不启用）。启用并在「后台短信验证」页绑定管理员手机号后，后台登录在密码校验通过后还需输入短信验证码；支持日志 / 阿里云短信 / 通用 HTTP 三种通道，可配置验证码有效期、发送间隔、每日上限、单码失败上限，以及未绑定手机号账号「跳过验证 / 禁止登录」策略；启用时自动创建 `admin_sms_2fa_bindings` / `admin_sms_2fa_codes` 两张表，核心无迁移。
+- **登录二次验证扩展点**：核心新增 `PluginBase.admin_login_challenge()` 与 `plugin_system.admin_login_challenge()`，并把登录收尾逻辑抽为 `finish_admin_login()`，插件验证通过后复用同一套会话、登录日志与审计写入。
+- **测试**：新增 `tests/test_frontend_ui_stack.py`、`test_frontend_legacy_render.py`、`test_admin_ui.py`、`test_plugin_templates_bs5.py`、`test_frontend_tools.py` 等，覆盖栈判定、双栈渲染、模板扫描与工具 CLI；新增 `tests/test_admin_sms_2fa.py` 覆盖登录拦截、验证码校验、失败上限、重发频控与绑定管理。
+
+### Changed
+
+- **后台（58 个模板）**：`admin/base.html` 重写为 AdminLTE 4 结构（`app-wrapper` / `app-header` / `app-sidebar` / `app-main`），新增 `admin/_ui/` 卡片、分页、消息闪现、布局宏；模板统一改 `data-bs-*`、BS5 表单结构、`text-bg-*`、`ms/me-*`、`text-end/start` 等；`login.html` 不再依赖 jQuery；`editor.js` 的 7 处 `$().modal(...)` 改为 `bootstrap.Modal` 原生 API。
+- **官方主题（8 套 / 147 个模板）**：全部迁移到 Bootstrap 5 标记与 `ui_assets('frontend')`，manifest 版本升 **3.0.0** 并声明 `"assets": {"ui": "bs5"}`；主题 CSS 去掉对 BS4 专属类名的依赖；`education`/`catering` 首页友情链接位置修正到 footer 上方。
+- **插件（43 个模板 / 11 个插件）**：后台插件模板改 BS5 原生标记；前台插件模板（会员、产品、招聘、教程、构建器组件）通过 `_ui/stack.html` 按栈输出；11 个插件版本升 **2.0.0**（`__init__.py` 与 `manifest.json` 同步）。
+- **页面构建器**：核心组件模板（carousel / alert / grid-row / video-embed / text / image / icon-box / article-* 等）改为双栈输出；轮播改 BS5 原生属性与结构；构建输出外层包裹 `.zhycms-user-content`，`.zbw-page-root` 契约不变。
+- **文档**：`THEME_TEMPLATE_API.md` 新增双栈契约与 manifest `assets` 字段；`PLUGIN_DEV.md`、`PAGE_BUILDER.md`、`CONTRIBUTING.md` 同步前端规范与门禁命令。
+
+### Security
+
+- 全部前端资产本地化，不引入 CDN；`ui_assets()` 输出路径经服务端固定白名单拼接，模板不再硬编码 vendor 版本路径。
+- CSP 策略保持不变（`script-src 'self' 'unsafe-inline'`）；兼容层脚本仅在本站点自有静态目录下加载。
+
+### Notes
+
+- **Bootstrap 4.6.2、jQuery 3.6.4、AdminLTE 3.2.0 文件全部保留**：legacy 前台主题与历史页面继续使用；AdminLTE 3 仅归档不再被引用。
+- 自制主题无需任何改动即可继续运行；如需升级到 BS5，按 [主题模板开发 API](docs/THEME_TEMPLATE_API.md) §2.1 迁移并用 `scripts/check_theme_compat.py` 验证。
+
 ## [3.3.7] - 2026-12-19
 
 **技术债清理**：清理 SQLAlchemy 2.0 遗留 API、新增 `SECRET_KEY` 强度校验、类型注解覆盖全仓。**无数据库迁移（仍为 `0021`），无新增运行依赖**。

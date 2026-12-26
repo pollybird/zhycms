@@ -13,7 +13,7 @@
   <div class="card-header">
     <h3 class="card-title">{{ _('已删除站点') }}</h3>
     <div class="card-tools">
-      <a href="{{ url_for('admin.site_index') }}" class="btn btn-sm btn-default">
+      <a href="{{ url_for('admin.site_index') }}" class="btn btn-sm btn-secondary">
         <i class="fas fa-arrow-left"></i> {{ _('返回站点列表') }}
       </a>
     </div>
@@ -42,12 +42,12 @@
           <td>{{ (r.purge_at - now).days }}</td>
           <td>
             <form method="post" action="{{ url_for('admin.site_recycle_restore', rid=r.id) }}" class="d-inline">
-              <button class="btn btn-xs btn-success"><i class="fas fa-undo"></i> {{ _('恢复') }}</button>
+              <button class="btn btn-xs btn-success" title="{{ _('恢复') }}"><i class="fas fa-undo"></i></button>
             </form>
             {% if current_user.is_super %}
             <form method="post" action="{{ url_for('admin.site_recycle_purge', rid=r.id) }}"
                   class="d-inline" onsubmit="return confirm('{{ _('彻底删除后不可恢复，且会先自动备份。确定继续？') }}');">
-              <button class="btn btn-xs btn-danger"><i class="fas fa-trash"></i> {{ _('彻底删除') }}</button>
+              <button class="btn btn-xs btn-danger" title="{{ _('彻底删除') }}"><i class="fas fa-trash"></i></button>
             </form>
             {% endif %}
           </td>

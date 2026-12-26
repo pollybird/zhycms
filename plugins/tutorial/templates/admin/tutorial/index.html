@@ -12,19 +12,19 @@
   <div class="card-header">
     <h3 class="card-title">{{ _('教程列表') }}</h3>
     <div class="card-tools">
-      <a href="{{ url_for('admin.tutorial_category_create') }}" class="btn btn-default btn-sm"><i class="fas fa-folder-plus"></i> {{ _('分类管理') }}</a>
+      <a href="{{ url_for('admin.tutorial_category_create') }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-folder-plus"></i> {{ _('分类管理') }}</a>
       <a href="{{ url_for('admin.tutorial_create') }}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> {{ _('新增教程') }}</a>
     </div>
   </div>
   <div class="card-body">
-    <form method="get" class="form-inline mb-3">
-      <select name="category" class="form-control form-control-sm mr-2" style="max-width:180px;">
+    <form method="get" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <select name="category" class="form-select form-select-sm me-2" style="max-width:180px;">
         <option value="">{{ _('全部分类') }}</option>
         {% for c in categories %}
         <option value="{{ c.id }}" {{ 'selected' if current_category == c.id|string else '' }}>{{ c.name }}</option>
         {% endfor %}
       </select>
-      <input type="text" name="keyword" value="{{ keyword }}" class="form-control form-control-sm mr-2" placeholder="{{ _('标题关键字') }}" style="max-width:200px;">
+      <input type="text" name="keyword" value="{{ keyword }}" class="form-control form-control-sm me-2" placeholder="{{ _('标题关键字') }}" style="max-width:200px;">
       <button class="btn btn-primary btn-sm"><i class="fas fa-search"></i> {{ _('筛选') }}</button>
     </form>
 
@@ -47,17 +47,17 @@
           <td>{{ t.id }}</td>
           <td>{{ t.title }}</td>
           <td>{{ t.category.name }}</td>
-          <td><span class="badge badge-{{ 'success' if t.difficulty=='beginner' else 'warning' if t.difficulty=='intermediate' else 'danger' }}">{{ t.difficulty_label }}</span></td>
+          <td><span class="badge {{ 'text-bg-success' if t.difficulty=='beginner' else 'text-bg-warning' if t.difficulty=='intermediate' else 'text-bg-danger' }}">{{ t.difficulty_label }}</span></td>
           <td>{{ t.duration }}{{ _('分钟') }}</td>
           <td>{{ t.view_count }}</td>
           <td>
-            {% if t.is_enabled %}<span class="badge badge-success">{{ _('启用') }}</span>
-            {% else %}<span class="badge badge-secondary">{{ _('停用') }}</span>{% endif %}
+            {% if t.is_enabled %}<span class="badge text-bg-success">{{ _('启用') }}</span>
+            {% else %}<span class="badge text-bg-secondary">{{ _('停用') }}</span>{% endif %}
           </td>
           <td>
             <div class="btn-group btn-group-sm">
-              <a href="{{ url_for('admin.tutorial_edit', tid=t.id) }}" class="btn btn-default" title="{{ _('编辑') }}"><i class="fas fa-edit"></i></a>
-              <a href="{{ url_for('tutorial_frontend.tutorial_detail', slug=t.slug) }}" target="_blank" class="btn btn-default" title="{{ _('预览') }}"><i class="fas fa-eye"></i></a>
+              <a href="{{ url_for('admin.tutorial_edit', tid=t.id) }}" class="btn btn-outline-secondary" title="{{ _('编辑') }}"><i class="fas fa-edit"></i></a>
+              <a href="{{ url_for('tutorial_frontend.tutorial_detail', slug=t.slug) }}" target="_blank" class="btn btn-outline-secondary" title="{{ _('预览') }}"><i class="fas fa-eye"></i></a>
               <form method="post" action="{{ url_for('admin.tutorial_delete', tid=t.id) }}" class="d-inline" onsubmit="return confirm('{{ _('确认删除？') }}')">
                 <button class="btn btn-danger" title="{{ _('删除') }}"><i class="fas fa-trash"></i></button>
               </form>

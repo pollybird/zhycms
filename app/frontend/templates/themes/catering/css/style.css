@@ -1,4 +1,4 @@
-/* ZhyCMS 餐饮行业主题样式（v2.6.3）— 暖红橙色调，激发食欲 */
+/* ZhyCMS 餐饮行业主题样式（v2.6.3）— 暖红橙色调，激发食欲（Bootstrap 5 原生栈） */
 body {
   font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
   color: #3e2723;
@@ -87,7 +87,6 @@ a:hover { color: #e67e22; }
 }
 
 /* 通用组件 */
-.nav-item.dropdown:hover > .dropdown-menu { display: block; }
 .dropdown-menu { border-radius: 0; }
 .breadcrumb { background: transparent; padding: 0; }
 .article-content img { max-width: 100%; height: auto; }

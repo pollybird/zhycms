@@ -13,7 +13,7 @@
   <div class="card-header">
     <h3 class="card-title">{{ _('Let\'s Encrypt 证书') }}</h3>
     <div class="card-tools">
-      <span class="badge badge-warning">{{ _('预警阈值 %(n)s 天', n=summary.warn_days) }}</span>
+      <span class="badge text-bg-warning">{{ _('预警阈值 %(n)s 天', n=summary.warn_days) }}</span>
     </div>
   </div>
   <div class="card-body p-0">
@@ -35,15 +35,15 @@
           <td><code>{{ r.host or '-' }}</code></td>
           <td>
             {% if r.status == 'ok' %}
-            <span class="badge badge-success">{{ _('正常') }}</span>
+            <span class="badge text-bg-success">{{ _('正常') }}</span>
             {% elif r.status == 'expiring' %}
-            <span class="badge badge-warning">{{ _('即将到期') }}</span>
+            <span class="badge text-bg-warning">{{ _('即将到期') }}</span>
             {% elif r.status == 'expired' %}
-            <span class="badge badge-danger">{{ _('已过期') }}</span>
+            <span class="badge text-bg-danger">{{ _('已过期') }}</span>
             {% elif r.status == 'invalid' %}
-            <span class="badge badge-danger">{{ _('解析失败') }}</span>
+            <span class="badge text-bg-danger">{{ _('解析失败') }}</span>
             {% else %}
-            <span class="badge badge-secondary">{{ _('未配置') }}</span>
+            <span class="badge text-bg-secondary">{{ _('未配置') }}</span>
             {% endif %}
           </td>
           <td>{{ r.expires_at or '-' }}</td>

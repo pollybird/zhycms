@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 
 class OSSStoragePlugin(PluginBase):
     slug = 'oss_storage'
-    version = '1.0.0'
+    version = '2.0.0'
     author = 'ZhyCMS 官方'
 
     permissions = [
@@ -54,7 +54,7 @@ class OSSStoragePlugin(PluginBase):
     def description(self) -> str:
         return self._(
             '阿里云 OSS / 腾讯云 COS / 七牛云 Kodo 云端对象存储支持，'
-            '本地与云端一键切换，支持历史文件批量迁移云端；v2.4.0 内置插件'
+            '本地与云端一键切换，支持历史文件批量迁移云端'
         )
 
     @property

@@ -1,0 +1,400 @@
+{#-
+  后台布局宏：顶栏、侧栏、面包屑首项、页脚、运行时告警横幅。
+
+  供 admin/base.html 调用（导入时需 with context）。宏内不使用 {% block %}，
+  页面级可覆盖区域（page_header / breadcrumb / content / css / js）仍保留在
+  base.html 中定义，业务模板无需感知这些宏。
+-#}
+
+{# 运行时告警横幅：加密不可用、国密配置不一致、多 worker 无 Redis、迁移未完成。
+   置于 app-main 顶部（app-wrapper 是命名网格，额外子节点会破坏布局）。 #}
+{% macro runtime_banners() %}
+  {% if zhycms_enc_unavailable %}
+  <div class="alert alert-danger mb-0 rounded-0 text-center" role="alert">
+    <i class="fas fa-exclamation-triangle"></i>
+    <strong>{{ _('安全警告') }}：</strong>{{ _('敏感配置加密未启用，敏感配置将以明文存储。请配置环境变量 ZHYCMS_ENC_KEY 或检查 instance/enc_key 文件。') }}
+  </div>
+  {% endif %}
+  {% if zhycms_crypto_mismatch %}
+  <div class="alert alert-danger mb-0 rounded-0 text-center" role="alert">
+    <i class="fas fa-exclamation-triangle"></i>
+    <strong>{{ _('安全警告') }}：</strong>{{ _('检测到国密密文但当前加密配置不是国密，敏感配置可能无法解密。请恢复 instance/crypto_profile.json 或设置 ZHYCMS_CRYPTO_PROFILE=gm。') }}
+  </div>
+  {% endif %}
+  {% if zhycms_runtime_warning %}
+  <div class="alert alert-danger mb-0 rounded-0 text-center" role="alert">
+    <i class="fas fa-exclamation-triangle"></i>
+    <strong>{{ _('运行形态告警') }}：</strong>{{ zhycms_runtime_warning }}{{ _('。请配置 REDIS_URL 后重启服务。') }}
+  </div>
+  {% endif %}
+  {% if zhycms_migration_failed %}
+  <div class="alert alert-danger mb-0 rounded-0 text-center" role="alert">
+    <i class="fas fa-exclamation-triangle"></i>
+    <strong>{{ _('数据库迁移未完成') }}：</strong>{{ _('部分结构与数据变更（含安全修复）可能尚未生效，请执行 flask db upgrade 后重启服务。') }}
+  </div>
+  {% endif %}
+{% endmacro %}
+
+{# 顶栏：侧栏开关、前台入口、站点切换、语言切换、用户菜单。
+   下拉菜单使用 BS5 的 data-bs-toggle（不依赖兼容桥）。 #}
+{% macro app_header() %}
+<nav class="app-header navbar navbar-expand bg-body">
+  <div class="container-fluid">
+    <ul class="navbar-nav">
+      <li class="nav-item">
+        <a class="nav-link" data-lte-toggle="sidebar" href="#" role="button" title="{{ _('收起/展开侧栏') }}">
+          <i class="fas fa-bars"></i>
+        </a>
+      </li>
+      <li class="nav-item d-none d-sm-inline-block">
+        <a href="{{ url_for('frontend.index') }}" target="_blank" rel="noopener" class="nav-link">
+          <i class="fas fa-globe"></i> {{ _('查看前台') }}
+        </a>
+      </li>
+    </ul>
+
+    <ul class="navbar-nav ms-auto">
+      {% if admin_sites and admin_sites|length > 1 %}
+      <li class="nav-item dropdown">
+        <a class="nav-link" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <i class="fas fa-building"></i> {{ current_site.name if current_site else _('默认站点') }}
+        </a>
+        <ul class="dropdown-menu dropdown-menu-end">
+          {% for s in admin_sites %}
+          <li>
+            <form method="post" action="{{ url_for('admin.site_switch') }}" class="m-0">
+              <input type="hidden" name="site_id" value="{{ s.id }}">
+              <button type="submit" class="dropdown-item {{ 'active' if s.id == current_site_id }}">
+                {{ s.name }}{% if s.is_default %} <span class="badge text-bg-info">{{ _('默认') }}</span>{% endif %}
+              </button>
+            </form>
+          </li>
+          {% endfor %}
+        </ul>
+      </li>
+      {% endif %}
+      {% set _locales = available_locales() %}
+      {% if _locales %}
+      <li class="nav-item dropdown">
+        <a class="nav-link" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <i class="fas fa-language"></i> {{ current_locale()|upper }}
+        </a>
+        <ul class="dropdown-menu dropdown-menu-end">
+          {% for loc in _locales %}
+          <li>
+            <a href="{{ url_for('admin.set_locale', lang=loc.code, next=request.path) }}" class="dropdown-item {{ 'active' if loc.active }}">{{ loc.label }}</a>
+          </li>
+          {% endfor %}
+        </ul>
+      </li>
+      {% endif %}
+      <li class="nav-item dropdown">
+        <a class="nav-link" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <i class="fas fa-user-circle"></i> {{ current_user.nickname or current_user.username }}
+        </a>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><a href="{{ url_for('admin.profile') }}" class="dropdown-item"><i class="fas fa-id-card me-2"></i>{{ _('个人资料') }}</a></li>
+          <li><a href="{{ url_for('admin.password') }}" class="dropdown-item"><i class="fas fa-key me-2"></i>{{ _('修改密码') }}</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li>
+            <form method="post" action="{{ url_for('admin_auth.logout') }}" class="m-0">
+              <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="dropdown-item"><i class="fas fa-sign-out-alt me-2"></i>{{ _('退出登录') }}</button>
+            </form>
+          </li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+</nav>
+{% endmacro %}
+
+{# 侧栏：品牌区 + 权限过滤后的多级菜单；当前项由 active_menu 决定高亮。 #}
+{% macro app_sidebar() %}
+<aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
+  <div class="sidebar-brand">
+    <a href="{{ url_for('admin.dashboard') }}" class="brand-link">
+      <img src="{{ site_settings.site_logo or url_for('static', filename='img/logo.png') }}" onerror="this.style.display='none'" alt="Logo" class="brand-image opacity-75 shadow" style="max-height:33px;">
+      <span class="brand-text fw-light">{{ cms_name }}</span>
+    </a>
+  </div>
+
+  <div class="sidebar-wrapper">
+    <nav class="mt-2">
+      <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" role="menu" data-accordion="false">
+        <li class="nav-item">
+          <a href="{{ url_for('admin.dashboard') }}" class="nav-link {{ 'active' if active_menu == 'dashboard' }}">
+            <i class="nav-icon fas fa-tachometer-alt"></i><p>{{ _('仪表盘') }}</p>
+          </a>
+        </li>
+
+        {% if current_user.has_any_permission('column:manage', 'content_manage:all_columns', 'content:create', 'content:edit', 'content:delete', 'content:submit_review', 'content:review', 'content:publish', 'content:archive', 'content:batch', 'content:rollback') %}
+        <li class="nav-item {{ 'menu-open' if active_menu and (active_menu.startswith('column') or active_menu.startswith('article')) }}">
+          <a href="#" class="nav-link {{ 'active' if active_menu and (active_menu.startswith('column') or active_menu.startswith('article')) }}">
+            <i class="nav-icon fas fa-sitemap"></i><p>{{ _('内容管理') }}<i class="nav-arrow fas fa-angle-right"></i></p>
+          </a>
+          <ul class="nav nav-treeview">
+            <li class="nav-item">
+              <a href="{{ url_for('admin.column_index') }}" class="nav-link {{ 'active' if active_menu == 'column' }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ _('栏目管理') }}</p>
+              </a>
+            </li>
+          </ul>
+        </li>
+        {% endif %}
+
+        {% if current_user.has_permission('system:settings') %}
+        <li class="nav-item {{ 'menu-open' if active_menu and active_menu.startswith('fragment') }}">
+          <a href="#" class="nav-link {{ 'active' if active_menu and active_menu.startswith('fragment') }}">
+            <i class="nav-icon fas fa-puzzle-piece"></i><p>{{ _('碎片管理') }}<i class="nav-arrow fas fa-angle-right"></i></p>
+          </a>
+          <ul class="nav nav-treeview">
+            <li class="nav-item">
+              <a href="{{ url_for('admin.fragment_group_index') }}" class="nav-link {{ 'active' if active_menu == 'fragment_group' }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ _('碎片分组') }}</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="{{ url_for('admin.fragment_index') }}" class="nav-link {{ 'active' if active_menu == 'fragment' }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ _('碎片字段') }}</p>
+              </a>
+            </li>
+          </ul>
+        </li>
+        {% endif %}
+
+        {# 可视化页面构建器：超管或具备 builder:manage 权限 #}
+        {% if current_user.is_super or current_user.has_permission('builder:manage') %}
+        <li class="nav-item">
+          <a href="{{ url_for('admin.builder_index') }}" class="nav-link {{ 'active' if active_menu == 'builder' }}">
+            <i class="nav-icon fas fa-shapes"></i><p>{{ _('页面构建') }}</p>
+          </a>
+        </li>
+        {% endif %}
+
+        {# 插件菜单：由插件注册，启用且当前用户有权限才下发 #}
+        {% for pm in plugin_admin_menus %}
+        <li class="nav-item {{ 'menu-open' if active_menu and active_menu.startswith(pm['slug']) }}">
+          <a href="#" class="nav-link {{ 'active' if active_menu and active_menu.startswith(pm['slug']) }}">
+            <i class="nav-icon fas {{ pm['icon'] }}"></i><p>{{ pm['name'] }}<i class="nav-arrow fas fa-angle-right"></i></p>
+          </a>
+          <ul class="nav nav-treeview">
+            {% for m in pm['items'] %}
+            <li class="nav-item">
+              <a href="{{ url_for(m.endpoint) }}" class="nav-link {{ 'active' if active_menu == m.active_prefix }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ m.label }}</p>
+              </a>
+            </li>
+            {% endfor %}
+          </ul>
+        </li>
+        {% endfor %}
+
+        {% if current_user.is_super or current_user.has_permission('system:user_manage') %}
+        <li class="nav-item {{ 'menu-open' if active_menu and active_menu.startswith('user') }}">
+          <a href="#" class="nav-link {{ 'active' if active_menu and active_menu.startswith('user') }}">
+            <i class="nav-icon fas fa-users-cog"></i><p>{{ _('用户权限') }}<i class="nav-arrow fas fa-angle-right"></i></p>
+          </a>
+          <ul class="nav nav-treeview">
+            <li class="nav-item">
+              <a href="{{ url_for('admin.user_index') }}" class="nav-link {{ 'active' if active_menu == 'user_list' }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ _('用户列表') }}</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="{{ url_for('admin.role_index') }}" class="nav-link {{ 'active' if active_menu == 'user_role' }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ _('角色与权限') }}</p>
+              </a>
+            </li>
+          </ul>
+        </li>
+        {% endif %}
+
+        {% if current_user.is_super or current_user.has_permission('system:audit_log') %}
+        {% set log_active = active_menu in ['audit', 'logs'] %}
+        <li class="nav-item {{ 'menu-open' if log_active }}">
+          <a href="#" class="nav-link {{ 'active' if log_active }}">
+            <i class="nav-icon fas fa-clipboard-list"></i><p>{{ _('日志审计') }}<i class="nav-arrow fas fa-angle-right"></i></p>
+          </a>
+          <ul class="nav nav-treeview">
+            <li class="nav-item">
+              <a href="{{ url_for('admin.audit_index') }}" class="nav-link {{ 'active' if active_menu == 'audit' }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ _('操作审计') }}</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="{{ url_for('admin.logs') }}" class="nav-link {{ 'active' if active_menu == 'logs' }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ _('登录日志') }}</p>
+              </a>
+            </li>
+          </ul>
+        </li>
+        {% endif %}
+
+        {% if current_user.is_super or current_user.has_permission('system:backup') %}
+        <li class="nav-item {{ 'menu-open' if active_menu and (active_menu.startswith('backup') or active_menu == 'monitor') }}">
+          <a href="#" class="nav-link {{ 'active' if active_menu and (active_menu.startswith('backup') or active_menu == 'monitor') }}">
+            <i class="nav-icon fas fa-database"></i><p>{{ _('备份运维') }}<i class="nav-arrow fas fa-angle-right"></i></p>
+          </a>
+          <ul class="nav nav-treeview">
+            <li class="nav-item">
+              <a href="{{ url_for('admin.backup_index') }}" class="nav-link {{ 'active' if active_menu == 'backup_list' }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ _('备份列表') }}</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="{{ url_for('admin.monitor_index') }}" class="nav-link {{ 'active' if active_menu == 'monitor' }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ _('系统监控') }}</p>
+              </a>
+            </li>
+          </ul>
+        </li>
+        {% endif %}
+
+        {# 设置分为「站点设置」与「全局设置」两组，避免站点级与平台级配置混排 #}
+        {% set site_setting_active = active_menu in ['setting_site', 'setting_seo', 'setting_seo_advanced', 'theme', 'setting_notify', 'setting_editor', 'setting_api'] %}
+        {% set global_setting_active = active_menu in ['site', 'site_metrics', 'site_webhooks', 'setting_upload', 'setting_upload_security', 'setting_security', 'plugin', 'setting_i18n', 'setting_search', 'setting_redis'] %}
+
+        {% if current_user.has_permission('system:settings') %}
+        <li class="nav-item {{ 'menu-open' if site_setting_active }}">
+          <a href="#" class="nav-link {{ 'active' if site_setting_active }}">
+            <i class="nav-icon fas fa-sliders-h"></i><p>{{ _('站点设置') }}<i class="nav-arrow fas fa-angle-right"></i></p>
+          </a>
+          <ul class="nav nav-treeview">
+            <li class="nav-item">
+              <a href="{{ url_for('admin.setting_site') }}" class="nav-link {{ 'active' if active_menu == 'setting_site' }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ _('网站设置') }}</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="{{ url_for('admin.setting_seo') }}" class="nav-link {{ 'active' if active_menu == 'setting_seo' }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ _('SEO 默认配置') }}</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="{{ url_for('admin.setting_seo_advanced') }}" class="nav-link {{ 'active' if active_menu == 'setting_seo_advanced' }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ _('SEO 高级') }}</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="{{ url_for('admin.theme_index') }}" class="nav-link {{ 'active' if active_menu == 'theme' }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ _('主题管理') }}</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="{{ url_for('admin.setting_notify') }}" class="nav-link {{ 'active' if active_menu == 'setting_notify' }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ _('消息通知') }}</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="{{ url_for('admin.setting_editor') }}" class="nav-link {{ 'active' if active_menu == 'setting_editor' }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ _('编辑设置') }}</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="{{ url_for('admin.setting_api') }}" class="nav-link {{ 'active' if active_menu == 'setting_api' }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ _('内容 API') }}</p>
+              </a>
+            </li>
+          </ul>
+        </li>
+        {% endif %}
+
+        {% if current_user.has_permission('system:settings') or current_user.has_permission('site:manage') %}
+        <li class="nav-item {{ 'menu-open' if global_setting_active }}">
+          <a href="#" class="nav-link {{ 'active' if global_setting_active }}">
+            <i class="nav-icon fas fa-cogs"></i><p>{{ _('全局设置') }}<i class="nav-arrow fas fa-angle-right"></i></p>
+          </a>
+          <ul class="nav nav-treeview">
+            {% if current_user.has_permission('site:manage') %}
+            <li class="nav-item">
+              <a href="{{ url_for('admin.site_index') }}" class="nav-link {{ 'active' if active_menu == 'site' }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ _('站点管理') }}</p>
+              </a>
+            </li>
+            {% endif %}
+            {% if current_user.has_permission('system:settings') or current_user.has_permission('site:manage') %}
+            <li class="nav-item">
+              <a href="{{ url_for('admin.site_metrics') }}" class="nav-link {{ 'active' if active_menu == 'site_metrics' }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ _('站点资源') }}</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="{{ url_for('admin.site_ssl_status') }}" class="nav-link {{ 'active' if active_menu == 'site_ssl' }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ _('证书状态') }}</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="{{ url_for('admin.site_webhooks') }}" class="nav-link {{ 'active' if active_menu == 'site_webhooks' }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ _('Webhook 集成') }}</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="{{ url_for('admin.site_recycle') }}" class="nav-link {{ 'active' if active_menu == 'site_recycle' }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ _('站点回收站') }}</p>
+              </a>
+            </li>
+            {% endif %}
+            {% if current_user.is_super or current_user.has_permission('site:manage') %}
+            <li class="nav-item">
+              <a href="{{ url_for('admin.plugin_index') }}" class="nav-link {{ 'active' if active_menu == 'plugin' }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ _('插件管理') }}</p>
+              </a>
+            </li>
+            {% endif %}
+            {% if current_user.has_permission('system:settings') %}
+            <li class="nav-item">
+              <a href="{{ url_for('admin.setting_upload') }}" class="nav-link {{ 'active' if active_menu == 'setting_upload' }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ _('上传配置') }}</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="{{ url_for('admin.setting_upload_security') }}" class="nav-link {{ 'active' if active_menu == 'setting_upload_security' }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ _('上传安全') }}</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="{{ url_for('admin.setting_security') }}" class="nav-link {{ 'active' if active_menu == 'setting_security' }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ _('后台安全') }}</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="{{ url_for('admin.setting_i18n') }}" class="nav-link {{ 'active' if active_menu == 'setting_i18n' }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ _('国际化') }}</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="{{ url_for('admin.setting_search') }}" class="nav-link {{ 'active' if active_menu == 'setting_search' }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ _('搜索设置') }}</p>
+              </a>
+            </li>
+            {% if current_user.is_super %}
+            <li class="nav-item">
+              <a href="{{ url_for('admin.setting_redis') }}" class="nav-link {{ 'active' if active_menu == 'setting_redis' }}">
+                <i class="nav-icon far fa-circle"></i><p>{{ _('Redis 缓存') }}</p>
+              </a>
+            </li>
+            {% endif %}
+            {% endif %}
+          </ul>
+        </li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+</aside>
+{% endmacro %}
+
+{# 面包屑首项：其余层级由页面模板在 base.html 的 breadcrumb 块中追加 <li>。 #}
+{% macro app_breadcrumb_home() %}
+<li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">{{ _('首页') }}</a></li>
+{% endmacro %}
+
+{# 页脚：版权、官网与版本号。 #}
+{% macro app_footer() %}
+<footer class="app-footer">
+  <div class="float-end d-none d-sm-inline-block"><b>{{ _('Version') }}</b> {{ cms_version }}</div>
+  <strong>{{ cms_copyright }}</strong>
+  <span class="ms-1">{{ _('官网') }}：<a href="https://www.tzzhy.cn/" target="_blank" rel="noopener">https://www.tzzhy.cn/</a></span>
+</footer>
+{% endmacro %}

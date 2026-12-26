@@ -6,7 +6,7 @@
     <tr>
       <td>{{ _('Python 版本') }}</td>
       <td>{{ env.python_version }}
-        <span class="badge badge-{{ 'success' if env.python_ok else 'danger' }}">
+        <span class="badge text-bg-{{ 'success' if env.python_ok else 'danger' }}">
           {{ 'OK' if env.python_ok else _('版本过低') }}
         </span>
       </td>
@@ -14,7 +14,7 @@
     <tr>
       <td>{{ _('instance 目录') }}</td>
       <td><code>{{ env.instance_dir }}</code>
-        <span class="badge badge-{{ 'success' if env.instance_writable else 'danger' }}">
+        <span class="badge text-bg-{{ 'success' if env.instance_writable else 'danger' }}">
           {{ _('可写') if env.instance_writable else _('不可写') }}
         </span>
       </td>
@@ -23,7 +23,7 @@
     <tr>
       <td>{{ name }}</td>
       <td>
-        <span class="badge badge-{{ 'success' if ok else ('warning' if not required else 'danger') }}">
+        <span class="badge text-bg-{{ 'success' if ok else ('warning' if not required else 'danger') }}">
           {{ _('已安装') if ok else (_('未安装（可选）') if not required else _('未安装')) }}
         </span>
       </td>

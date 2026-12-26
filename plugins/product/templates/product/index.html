@@ -20,27 +20,27 @@
       {{ _p('product', '产品列表') }}（{{ pagination.total }}）
       {% if column %}· {{ _p('product', '栏目') }}「{{ column.name }}」{% endif %}
       {% if can_create %}
-      <a href="{{ url_for('admin.product_create', cid=column.id if column else none) }}" class="btn btn-primary btn-sm ml-2">
+      <a href="{{ url_for('admin.product_create', cid=column.id if column else none) }}" class="btn btn-primary btn-sm ms-2">
         <i class="fas fa-plus"></i> {{ _p('product', '新增产品') }}
       </a>
       {% endif %}
     </h3>
   </div>
   <div class="card-body">
-    <form method="get" class="form-inline mb-3">
-      <select name="cid" class="form-control form-control-sm mr-2">
+    <form method="get" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <select name="cid" class="form-select form-select-sm me-2">
         <option value="">{{ _p('product', '全部栏目') }}</option>
         {% for c in list_columns %}
         <option value="{{ c.id }}" {{ 'selected' if column and column.id == c.id }}>{{ c.name }}（{{ c.slug }}）</option>
         {% endfor %}
       </select>
-      <input type="text" name="keyword" class="form-control form-control-sm mr-2" placeholder="{{ _p('product', '标题关键词') }}" value="{{ keyword }}">
-      <select name="status" class="form-control form-control-sm mr-2">
+      <input type="text" name="keyword" class="form-control form-control-sm me-2" placeholder="{{ _p('product', '标题关键词') }}" value="{{ keyword }}">
+      <select name="status" class="form-select form-select-sm me-2">
         <option value="">{{ _p('product', '全部状态') }}</option>
         <option value="enabled" {{ 'selected' if status == 'enabled' }}>{{ _p('product', '启用') }}</option>
         <option value="disabled" {{ 'selected' if status == 'disabled' }}>{{ _p('product', '停用') }}</option>
       </select>
-      <button type="submit" class="btn btn-default btn-sm"><i class="fas fa-search"></i> {{ _p('product', '筛选') }}</button>
+      <button type="submit" class="btn btn-outline-secondary btn-sm"><i class="fas fa-search"></i> {{ _p('product', '筛选') }}</button>
       <a href="{{ url_for('admin.product_index') }}" class="btn btn-link btn-sm">{{ _p('product', '重置') }}</a>
     </form>
 
@@ -72,20 +72,20 @@
             </td>
             <td>
               {{ p.title }}
-              {% if p.gallery_urls() %}<span class="badge badge-light border ml-1" title="{{ _p('product', '相册图片数') }}">{{ p.gallery_urls()|length }} {{ _p('product', '图') }}</span>{% endif %}
-              {% if p.specs %}<span class="badge badge-light border ml-1" title="{{ _p('product', '含规格参数') }}">{{ _p('product', '规格') }}</span>{% endif %}
+              {% if p.gallery_urls() %}<span class="badge text-bg-light border ms-1" title="{{ _p('product', '相册图片数') }}">{{ p.gallery_urls()|length }} {{ _p('product', '图') }}</span>{% endif %}
+              {% if p.specs %}<span class="badge text-bg-light border ms-1" title="{{ _p('product', '含规格参数') }}">{{ _p('product', '规格') }}</span>{% endif %}
             </td>
             <td class="text-muted">{{ p.column.name if p.column else '—' }}</td>
             <td>{{ p.sort_order }}</td>
             <td>
-              {% if p.is_enabled %}<span class="badge badge-success">{{ _p('product', '启用') }}</span>
-              {% else %}<span class="badge badge-secondary">{{ _p('product', '停用') }}</span>{% endif %}
+              {% if p.is_enabled %}<span class="badge text-bg-success">{{ _p('product', '启用') }}</span>
+              {% else %}<span class="badge text-bg-secondary">{{ _p('product', '停用') }}</span>{% endif %}
             </td>
             <td class="text-muted" style="font-size:12px;">{{ p.updated_at|datetime('%Y-%m-%d') }}</td>
             <td>
               <div class="btn-group btn-group-sm">
                 {% if can_edit %}
-                <a href="{{ url_for('admin.product_edit', pid=p.id) }}" class="btn btn-default" title="{{ _p('product', '编辑') }}"><i class="fas fa-edit"></i></a>
+                <a href="{{ url_for('admin.product_edit', pid=p.id) }}" class="btn btn-outline-secondary" title="{{ _p('product', '编辑') }}"><i class="fas fa-edit"></i></a>
                 {% endif %}
                 <a href="{{ frontend_product_url(p) }}" target="_blank" class="btn btn-info" title="{{ _p('product', '前台预览') }}"><i class="fas fa-eye"></i></a>
                 {% if can_delete %}
@@ -108,29 +108,27 @@
   {% if can_batch and products %}
   <div class="card-footer">
     <div class="d-flex flex-wrap align-items-center">
-      <button type="button" class="btn btn-sm btn-success mr-1 mb-1" onclick="batch('enable')">
+      <button type="button" class="btn btn-sm btn-success me-1 mb-1" onclick="batch('enable')">
         <i class="fas fa-check"></i> {{ _p('product', '批量启用') }}
       </button>
-      <button type="button" class="btn btn-sm btn-warning mr-1 mb-1" onclick="batch('disable')">
+      <button type="button" class="btn btn-sm btn-warning me-1 mb-1" onclick="batch('disable')">
         <i class="fas fa-pause"></i> {{ _p('product', '批量停用') }}
       </button>
-      <button type="button" class="btn btn-sm btn-danger mr-1 mb-1" onclick="batch('delete')">
+      <button type="button" class="btn btn-sm btn-danger me-1 mb-1" onclick="batch('delete')">
         <i class="fas fa-trash"></i> {{ _p('product', '批量删除') }}
       </button>
-      <div class="input-group input-group-sm mr-1 mb-1" style="width:220px;">
-        <select id="move-target" class="form-control">
+      <div class="input-group input-group-sm me-1 mb-1" style="width:220px;">
+        <select id="move-target" class="form-select">
           <option value="">{{ _p('product', '移动到栏目…') }}</option>
           {% for c in list_columns %}
           <option value="{{ c.id }}">{{ c.name }}</option>
           {% endfor %}
         </select>
-        <div class="input-group-append">
-          <button type="button" class="btn btn-outline-primary" onclick="batch_move()" title="{{ _p('product', '批量移动') }}">
-            <i class="fas fa-arrows-alt"></i> {{ _p('product', '移动') }}
-          </button>
-        </div>
+        <button type="button" class="btn btn-outline-primary" onclick="batch_move()" title="{{ _p('product', '批量移动') }}">
+          <i class="fas fa-arrows-alt"></i> {{ _p('product', '移动') }}
+        </button>
       </div>
-      <small class="text-muted ml-1">{{ _p('product', '未选择产品时操作无效') }}</small>
+      <small class="text-muted ms-1">{{ _p('product', '未选择产品时操作无效') }}</small>
     </div>
   </div>
   {% endif %}

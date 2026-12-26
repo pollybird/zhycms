@@ -26,13 +26,17 @@ Mulan PSL v2。若本文件或仓库根目录 LICENSE 中的表述与某个第�
   组件                  版本      许可证                              用途 / 随附文件
   --------------------  --------  ----------------------------------  --------------------------------------------------------------
   CKEditor 5            5.x       GPL-2.0-or-later 或商业许可         富文本编辑器；app/static/ckeditor5/
-  Bootstrap             4.6.2     MIT                                 响应式 UI 框架；app/static/vendor/bootstrap/4.6.2/
+  Bootstrap             4.6.2     MIT                                 响应式 UI 框架（legacy 前台）；app/static/vendor/bootstrap/4.6.2/
+  Bootstrap             5.3.9     MIT                                 响应式 UI 框架（modern 前台与后台）；app/static/vendor/bootstrap/5.3.9/
   Popper.js             1.16.1    MIT                                 Bootstrap 的定位引擎（打包于 bootstrap.bundle.min.js 内）
   Font Awesome Free     5.15.4    Icons: CC BY 4.0                   图标与字体；app/static/vendor/fontawesome/5.15.4/
                                   Fonts: SIL OFL 1.1
                                   Code: MIT
-  jQuery                3.6.4     MIT                                 DOM 操作与 AJAX；app/static/vendor/jquery/3.6.4/
-  AdminLTE              3.2.0     MIT                                 后台管理界面主题；app/static/vendor/adminlte/3.2.0/
+  jQuery                3.6.4     MIT                                 DOM 操作与 AJAX（legacy）；app/static/vendor/jquery/3.6.4/
+  jQuery                4.1.0     MIT                                 DOM 操作与 AJAX（modern）；app/static/vendor/jquery/4.1.0/
+  jQuery Migrate        4.0.2     MIT                                 jQuery 3.x 弃用 API 兼容层（modern）；app/static/vendor/jquery-migrate/4.0.2/
+  AdminLTE              3.2.0     MIT                                 后台管理界面主题（归档，不再引用）；app/static/vendor/adminlte/3.2.0/
+  AdminLTE              4.10.5    MIT                                 后台管理界面主题（modern）；app/static/vendor/adminlte/4.10.5/
   icheck-bootstrap      3.0.1     MIT                                 复选框/单选框样式；app/static/vendor/icheck-bootstrap/3.0.1/
   marked                12.0.2    MIT                                 Markdown 渲染；app/static/vendor/marked/marked.min.js
   Turndown              （未标注） MIT                                  HTML 转 Markdown；app/static/vendor/turndown/turndown.min.js
@@ -282,6 +286,112 @@ Mulan PSL v2。若本文件或仓库根目录 LICENSE 中的表述与某个第�
 
 许可证说明
     以 MIT 许可证分发，全文见附录 A。
+
+
+v3.4.0 双栈前端资产（新增）
+---------------------------
+
+v3.4.0 起前端支持 legacy（Bootstrap 4.6.2 / jQuery 3.6.4）与 modern
+（Bootstrap 5.3.9 / jQuery 4.1.0）双栈并存。下列产物按上游 dist 原样入库，
+未做代码修改；SHA256 为入库文件校验值，可用于核对发布产物一致性。
+
+10. Bootstrap 5.3.9
+-------------------
+
+版本
+    5.3.9
+
+许可证
+    MIT
+
+版权声明
+    Copyright 2011-2026 The Bootstrap Authors
+    Copyright 2011-2026 Twitter, Inc.
+
+随附文件
+    app/static/vendor/bootstrap/5.3.9/css/bootstrap.min.css
+        SHA256 9caac977a0af0c2229abd397eee3345899c4020da2a1a0b711c1cc543fe3719d
+    app/static/vendor/bootstrap/5.3.9/js/bootstrap.bundle.min.js
+        SHA256 4ad2ad30a7df1fa0a615c4cfeb1aeffbe92019a8dff0262c99464acbd56dca5c
+
+上游地址
+    https://github.com/twbs/bootstrap
+
+许可证说明
+    以 MIT 许可证分发，全文见附录 A。bundle 构建内含 Popper.js 2.x（MIT）。
+
+
+11. jQuery 4.1.0
+----------------
+
+版本
+    4.1.0
+
+许可证
+    MIT
+
+版权声明
+    Copyright OpenJS Foundation and other contributors, https://openjsf.org/
+
+随附文件
+    app/static/vendor/jquery/4.1.0/jquery.min.js
+        SHA256 86346f3e414b3b52466453171abcdda46e9396c1c3ca3a783d07aa2d645c3339
+
+上游地址
+    https://github.com/jquery/jquery
+
+许可证说明
+    以 MIT 许可证分发，全文见附录 A。
+
+
+12. jQuery Migrate 4.0.2
+------------------------
+
+版本
+    4.0.2
+
+许可证
+    MIT
+
+版权声明
+    Copyright OpenJS Foundation and other contributors, https://openjsf.org/
+
+随附文件
+    app/static/vendor/jquery-migrate/4.0.2/jquery-migrate.min.js
+        SHA256 3bf3d2b2fd7dd169fe1897f0e5eb18aff602e6d75b0318ad6dc598d98c07c7b8
+
+上游地址
+    https://github.com/jquery/jquery-migrate
+
+许可证说明
+    以 MIT 许可证分发，全文见附录 A。仅在 modern 栈随页面加载，用于恢复
+    jQuery 3.x 弃用 API 并输出迁移告警。
+
+
+13. AdminLTE 4.10.5
+-------------------
+
+版本
+    4.10.5
+
+许可证
+    MIT
+
+版权声明
+    Copyright 2014-2026 Colorlib (https://colorlib.com)
+
+随附文件
+    app/static/vendor/adminlte/4.10.5/css/adminlte.min.css
+        SHA256 e9aafeca34756b52df87c1ec4da200b43d410cf1e2c508588e03e60e98dfd301
+    app/static/vendor/adminlte/4.10.5/js/adminlte.min.js
+        SHA256 c9cc52c3d1457ad328babc179e1f83d7a7c199d4f0e5471297c6ba06343003ef
+
+上游地址
+    https://github.com/ColorlibHQ/AdminLTE
+
+许可证说明
+    以 MIT 许可证分发，全文见附录 A。AdminLTE 4 的 peer 依赖为
+    Bootstrap ^5.3.8，本仓库以本地 vendor 提供，不含 npm 运行时依赖。
 
 
 Python 运行时依赖

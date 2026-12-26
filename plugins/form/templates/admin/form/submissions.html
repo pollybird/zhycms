@@ -14,12 +14,12 @@
     <h3 class="card-title">{{ _p('form', '提交记录') }}（{{ pagination.total }}）</h3>
     <div class="card-tools">
       <a href="{{ url_for('admin.form_export', fid=form.id) }}" class="btn btn-success btn-sm"><i class="fas fa-file-export"></i> {{ _p('form', '导出 Excel') }}</a>
-      <a href="{{ url_for('admin.form_edit', fid=form.id) }}" class="btn btn-default btn-sm"><i class="fas fa-edit"></i> {{ _p('form', '表单配置') }}</a>
+      <a href="{{ url_for('admin.form_edit', fid=form.id) }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-edit"></i> {{ _p('form', '表单配置') }}</a>
     </div>
   </div>
   <div class="card-body">
-    <form method="get" class="form-inline mb-3">
-      <select name="is_read" class="form-control form-control-sm" onchange="this.form.submit()">
+    <form method="get" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <select name="is_read" class="form-select form-select-sm" onchange="this.form.submit()">
         <option value="">{{ _p('form', '全部状态') }}</option>
         <option value="unread" {{ 'selected' if is_read == 'unread' }}>{{ _p('form', '未读') }}</option>
         <option value="read" {{ 'selected' if is_read == 'read' }}>{{ _p('form', '已读') }}</option>
@@ -53,17 +53,17 @@
             {% endfor %}
             {% if fields|length > 3 %}<td><small class="text-muted">{{ _p('form', '详情查看') }}</small></td>{% endif %}
             <td>
-              {% if s.is_read %}<span class="badge badge-secondary">{{ _p('form', '已读') }}</span>
-              {% else %}<span class="badge badge-danger">{{ _p('form', '未读') }}</span>{% endif %}
+              {% if s.is_read %}<span class="badge text-bg-secondary">{{ _p('form', '已读') }}</span>
+              {% else %}<span class="badge text-bg-danger">{{ _p('form', '未读') }}</span>{% endif %}
             </td>
             <td>
               <div class="btn-group btn-group-sm">
-                <a href="{{ url_for('admin.form_submission_detail', fid=form.id, sid=s.id) }}" class="btn btn-info"><i class="fas fa-eye"></i> {{ _p('form', '详情') }}</a>
+                <a href="{{ url_for('admin.form_submission_detail', fid=form.id, sid=s.id) }}" class="btn btn-info" title="{{ _p('form', '查看详情') }}"><i class="fas fa-eye"></i></a>
                 <form method="post" action="{{ url_for('admin.form_submission_toggle_read', fid=form.id, sid=s.id) }}" class="d-inline">
-                  <button class="btn btn-default" title="{{ _p('form', '切换已读状态') }}"><i class="fas fa-check"></i></button>
+                  <button class="btn btn-outline-secondary" title="{{ _p('form', '切换已读状态') }}"><i class="fas fa-check"></i></button>
                 </form>
                 <form method="post" action="{{ url_for('admin.form_submission_delete', fid=form.id, sid=s.id) }}" class="d-inline" onsubmit="return confirm('{{ _p('form', '确认删除？') }}')">
-                  <button class="btn btn-danger"><i class="fas fa-trash"></i></button>
+                  <button class="btn btn-danger" title="{{ _p('form', '删除') }}"><i class="fas fa-trash"></i></button>
                 </form>
               </div>
             </td>

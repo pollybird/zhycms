@@ -2,7 +2,7 @@
 
 > 适用版本：ZhyCMS ≥ 2.6.4　|　配套参考：[插件开发手册](PLUGIN_DEV.md)、`docs/` 目录
 
-前台基于 **Jinja2 + Bootstrap 4.6**，采用「多主题 + 栏目级模板」双层机制。内置 8 套主题：`default` / `blue` / `manufacturing` / `service` / `default_en` / `manufacturing_en` / `education`（v2.6.3）/ `catering`（v2.6.3）。
+前台基于 **Jinja2 + Bootstrap 双栈**（v3.4.0 起：官方主题 Bootstrap 5.3，未声明新版栈的主题继续 Bootstrap 4.6），采用「多主题 + 栏目级模板」双层机制。内置 8 套主题：`default` / `blue` / `manufacturing` / `service` / `default_en` / `manufacturing_en` / `education`（v2.6.3）/ `catering`（v2.6.3），均已升级到 Bootstrap 5。
 
 ---
 
@@ -51,6 +51,9 @@ themes/<slug>/
 | `name` / `version` / `description` / `author` | 展示信息 |
 | `builtin` | `true` 为内置主题：禁止覆盖上传与删除 |
 | `template_required` | 追加必备模板声明（数组或逗号分隔字符串），与系统必备集合并 |
+| `assets.ui` | 前端栈声明：`bs5` 走 modern（Bootstrap 5.3 + jQuery 4），缺省/`bs4` 走 legacy（Bootstrap 4.6 + jQuery 3.6），见 §2.1 |
+| `assets.bootstrap` / `assets.jquery` | 展示用版本号（可选），实际加载由 `ui_assets()` 按栈决定 |
+| `min_core_version` | 可选：允许安装的最低核心版本 |
 
 系统必备模板（7 个）：`index.html list.html article.html page.html base.html 404.html 500.html`。上传/启用前强制检查，任一缺失拒绝启用。
 
@@ -72,13 +75,56 @@ themes/<slug>/
 
 | 要素 | 写法 |
 | --- | --- |
-| 样式 | Bootstrap 4.6.2、Font Awesome 5.15.4、主题 CSS（见 §6.4） |
+| 样式 | `{{ ui_assets('frontend') }}` 按当前栈输出 Bootstrap/jQuery/兼容桥，**不要硬编码 vendor 版本路径**（见 §2.1） |
 | SEO meta | `{{ seo.keywords }}` / `{{ seo.description }}` |
 | 导航 | 遍历 `nav`（结构见 §5.2），末尾 `{{ member_user_menu() }}` + locale_switcher |
 | 搜索框 | `action="{{ url_for('frontend.search') }}" method="get"`，参数名 `q` |
 | flash 消息 | `{% with messages = get_flashed_messages(with_categories=true) %}` |
 | 统计代码 | `<head>` 内 `{{ analytics_head()|safe }}`、`</body>` 前 `{{ analytics_body()|safe }}` |
 | 页脚 | `{{ site_settings.footer_copyright }}` + ICP 碎片（见 §5.3） |
+
+---
+
+### 2.1 前端栈声明与资产加载（v3.4.0）
+
+v3.4.0 起前台支持两套运行时栈，切换边界是**主题**（每个主题自带 base.html，页面内不混用）：
+
+| 栈 | Bootstrap | jQuery | 兼容桥 | 使用者 |
+| --- | --- | --- | --- | --- |
+| `modern` | 5.3.9 | 4.1.0 + jquery-migrate 4.0.2 | `compat/bs4-bridge.css/js` | 后台（固定）、8 套官方主题 |
+| `legacy` | 4.6.2 | 3.6.4 | 不加载 | 未声明 `assets.ui` 的主题（默认） |
+
+判定顺序：
+
+```
+站点设置 frontend_ui_stack（auto | legacy | modern）
+   └ legacy / modern 显式指定 → 直接采用（modern 需主题声明支持）
+   └ auto（默认）→ manifest.assets.ui（bs5 | bs4）
+        └ 无声明 → legacy（fail-safe，自制主题零改动可用）
+```
+
+使用方式：
+
+```jinja
+{# base.html 统一调用，禁止写死 vendor 路径 #}
+{{ ui_assets('frontend') }}
+
+{# 需要随栈切换标记时使用全局变量（值为 'modern' 或 'legacy'） #}
+<body class="{{ 'zhycms-modern' if current_ui_stack == 'modern' else '' }}">
+```
+
+- 官方主题使用 **BS5 原生标记**（`data-bs-*`、`form-select`、`text-bg-*`、`ms/me-*` 等）。
+- 自制主题保持 BS4 标记即可继续运行；如需升级：逐项替换标记 → 回归页面 → 在 manifest 增加 `"assets": {"ui": "bs5"}` → 用检测脚本确认无残留。
+- 兼容桥仅在 modern 页面加载，负责 `.zhycms-user-content` 作用域与 `body.zhycms-modern` 下的旧类名降级，以及 `data-toggle` 等属性改写；**不要依赖兼容桥长期承载主题自身的 BS4 写法**。
+- 检测工具：
+
+```bash
+python scripts/check_theme_compat.py                 # 全部主题的报告
+python scripts/check_theme_compat.py --theme default # 单个主题
+python scripts/check_theme_compat.py --path /tmp/my-theme --json
+```
+
+CI 会对 `builtin=true` 的官方主题与后台模板执行 `scripts/check_frontend_legacy.py`，残留 BS4 写法即失败。
 
 ---
 
@@ -93,6 +139,7 @@ themes/<slug>/
 | `current_user` | obj | Flask-Login 后台登录用户（前台一般为匿名） |
 | `current_theme` | str | 当前主题 slug |
 | `theme_base` | str | 当前主题 base.html 路径（`{% extends theme_base %}`） |
+| `current_ui_stack` | str | 当前页前端栈：`modern`（BS5）或 `legacy`（BS4），见 §2.1 |
 | `cms_name` / `cms_copyright` / `cms_version` | str | **CMS 自身标识**（固定常量，仅供后台模板；前台用 `site_settings`） |
 
 ---
@@ -242,7 +289,7 @@ themes/<slug>/
 <img src="{{ url_for('frontend.theme_asset', slug=current_theme, filename='images/logo.png') }}" alt="">
 ```
 
-服务端仅放行 `css/ js/ images/ fonts/` 四个子目录，拒绝路径穿越；响应带 1 天浏览器缓存。
+服务端仅放行 `css/ js/ images/ fonts/` 四个子目录，拒绝路径穿越；响应带 1 天浏览器缓存。主题 CSS/JS 由主题自己负责，但 Bootstrap/jQuery 等公共库必须通过 `ui_assets('frontend')` 加载，不得写死 `vendor/bootstrap/<版本>`。
 
 ---
 
@@ -297,13 +344,15 @@ themes/<slug>/
 - [ ] `closed.html` / `search.html` / `403.html` 已适配
 - [ ] 伪静态开关两种模式下列表/详情链接均正确
 - [ ] 静态资源仅放四个白名单目录
+- [ ] `manifest.json` 声明 `assets.ui`（新主题用 `bs5`；沿用 BS4 标记的旧主题可省略，自动 legacy）
+- [ ] `base.html` 用 `{{ ui_assets('frontend') }}` 加载公共库，未写死 vendor 版本路径
 - [ ] **官方主题必备** `builder/home.json`（镜像手写 index.html，仓库测试锁定）；第三方主题可省略（回退核心默认）；`page/list/article.json` 仅在结构与核心不同时覆写，所有 JSON 必须通过布局校验（§12）
 
 ## 12. 页面构建器兼容约定（v3.0.0）
 
 可视化页面构建器接管页面后，渲染壳 `builder/render.html` 仍然 `{% extends theme_base %}` 继承当前主题 base.html，导航/页脚/SEO 与手写模板完全一致。因此第三方主题要正确承载构建页面，须满足：
 
-1. **Bootstrap 4 栅格可用**：构建内容使用 `.container / .row / .col-md-*` 与 Bootstrap 工具类组织（与 §2 base.html 契约同一前提）；主题 CSS 不设破坏性的全局 `overflow` 即可。
+1. **Bootstrap 栅格可用**：构建内容使用 `.container / .row / .col-md-*` 与 Bootstrap 工具类组织（BS4/BS5 通用类，与 §2 base.html 契约同一前提）；主题 CSS 不设破坏性的全局 `overflow` 即可。构建输出统一包裹在 `.zhycms-user-content` 内，modern 栈由兼容桥对旧类名（`.form-group`、`.jumbotron`、`.card-deck` 等）做作用域内降级。
 2. **默认布局回退链**：新建构建页或点编辑器「默认布局」时，系统按**当前启用主题**解析初始布局：
 
    ```

@@ -11,11 +11,16 @@
 {% endblock %}
 
 {% block content %}
+{# v3.4.0 M6：构建器输出属用户内容，外层挂 .zhycms-user-content，
+   由 BS4→BS5 兼容桥对旧版表单/组件类名做作用域内降级。
+   内层保留 .zbw-page-root 作为构建节点的直接容器，不改变既有契约。 #}
+<div class="zhycms-user-content">
 {% if preview %}
 <div class="zbw-page-root" data-zbw-children="__root__" data-zbw-root="1">{{ builder_html }}</div>
 {% else %}
 <div class="zbw-page-root">{{ builder_html }}</div>
 {% endif %}
+</div>
 {% endblock %}
 
 {% block js %}

@@ -8,3 +8,5 @@ FormSubmission     # 表单提交随 Form 级联
 FormSubmissionValue # 提交值随 FormSubmission 级联
 MemberSmsCode      # 短信验证码随 Member 隔离
 RecruitApplication # 投递记录随 RecruitJob 隔离
+AdminSms2FABinding # 后台账号手机号绑定为平台级数据（后台账号不区分站点）
+AdminSms2FACode    # 后台登录验证码随后台账号隔离，与站点无关

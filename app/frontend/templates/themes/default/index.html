@@ -17,9 +17,9 @@
       </div>
     </div>
     {% else %}
-    <div class="jumbotron">
+    <div class="p-5 mb-4 bg-body-tertiary rounded-3">
       <h1 class="display-4">{{ site_settings.site_name }}</h1>
-      <p class="lead">{{ site_settings.site_subtitle }}</p>
+      <p class="lead mb-0">{{ site_settings.site_subtitle }}</p>
     </div>
     {% endif %}
 
@@ -37,7 +37,7 @@
       <a href="{{ url_for('frontend.article_detail', slug=col.slug, aid=a.id) }}" class="list-group-item list-group-item-action list-article d-flex justify-content-between">
         <div>
           <strong>{{ a.title }}</strong>
-          <small class="text-muted ml-2">[{{ col.name }}]</small>
+          <small class="text-muted ms-2">[{{ col.name }}]</small>
         </div>
         <small class="text-muted">{{ a.published_at|date }}</small>
       </a>
@@ -51,7 +51,7 @@
     {# 侧边栏：联系方式碎片 #}
     {% if site_fragments.contact_phone and site_fragments.contact_phone.value %}
     <div class="card mb-3">
-      <div class="card-header bg-primary text-white"><i class="fas fa-phone"></i> 联系我们</div>
+      <div class="card-header text-bg-primary"><i class="fas fa-phone"></i> 联系我们</div>
       <div class="card-body">
         <p class="mb-1"><i class="fas fa-phone-square text-primary"></i> {{ site_fragments.contact_phone.value }}</p>
         {% if site_fragments.contact_email and site_fragments.contact_email.value %}
@@ -73,21 +73,21 @@
       </div>
     </div>
     {% endif %}
-
-    {# 友情链接（friend_link 插件提供，插件未启用时自动隐藏） #}
-    {% set friend_links = friend_links() %}
-    {% if friend_links %}
-    <div class="card">
-      <div class="card-header"><i class="fas fa-link"></i> 友情链接</div>
-      <div class="card-body p-2">
-        {% for l in friend_links %}
-        <a href="{{ l.url }}" target="{{ l.target }}" class="d-block mb-1 text-truncate" title="{{ t(l, 'name') }}">
-          {% if l.logo %}<img src="{{ l.logo }}" class="friend-link" alt="{{ t(l, 'name') }}">{% else %}{{ t(l, 'name') }}{% endif %}
-        </a>
-        {% endfor %}
-      </div>
-    </div>
-    {% endif %}
   </div>
 </div>
+
+{# 友情链接（friend_link 插件提供，插件未启用时自动隐藏）：固定在首页最底部、footer 上方 #}
+{% set friend_links = friend_links() %}
+{% if friend_links %}
+<div class="card mt-4">
+  <div class="card-header"><i class="fas fa-link"></i> 友情链接</div>
+  <div class="card-body d-flex flex-wrap align-items-center column-gap-3 row-gap-2 p-3">
+    {% for l in friend_links %}
+    <a href="{{ l.url }}" target="{{ l.target }}" class="text-decoration-none" title="{{ t(l, 'name') }}">
+      {% if l.logo %}<img src="{{ l.logo }}" class="friend-link" alt="{{ t(l, 'name') }}">{% else %}{{ t(l, 'name') }}{% endif %}
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
 {% endblock %}

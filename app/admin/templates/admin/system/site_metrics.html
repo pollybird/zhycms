@@ -8,27 +8,27 @@
 {% block content %}
 <div class="row">
   <div class="col-md-3 col-6">
-    <div class="small-box bg-info">
+    <div class="small-box text-bg-info">
       <div class="inner"><h3>{{ site_count }}</h3><p>{{ _('站点数') }}</p></div>
-      <div class="icon"><i class="fas fa-sitemap"></i></div>
+      <i class="small-box-icon fas fa-sitemap"></i>
     </div>
   </div>
   <div class="col-md-3 col-6">
-    <div class="small-box bg-success">
+    <div class="small-box text-bg-success">
       <div class="inner"><h3>{{ total_articles }}</h3><p>{{ _('文章总数') }}</p></div>
-      <div class="icon"><i class="fas fa-file-alt"></i></div>
+      <i class="small-box-icon fas fa-file-alt"></i>
     </div>
   </div>
   <div class="col-md-3 col-6">
-    <div class="small-box bg-primary">
+    <div class="small-box text-bg-primary">
       <div class="inner"><h3>{{ total_disk }}</h3><p>{{ _('磁盘占用') }}</p></div>
-      <div class="icon"><i class="fas fa-hdd"></i></div>
+      <i class="small-box-icon fas fa-hdd"></i>
     </div>
   </div>
   <div class="col-md-3 col-6">
-    <div class="small-box bg-warning">
+    <div class="small-box text-bg-warning">
       <div class="inner"><h3>{{ warn_sites }}</h3><p>{{ _('告警站点') }}</p></div>
-      <div class="icon"><i class="fas fa-exclamation-triangle"></i></div>
+      <i class="small-box-icon fas fa-exclamation-triangle"></i>
     </div>
   </div>
 </div>
@@ -47,11 +47,11 @@
       <thead>
         <tr>
           <th>{{ _('站点') }}</th>
-          <th class="text-right">{{ _('文章') }}</th>
-          <th class="text-right">{{ _('浏览量') }}</th>
-          <th class="text-right">{{ _('缓存条目') }}</th>
-          <th class="text-right">{{ _('磁盘') }}</th>
-          <th class="text-right">{{ _('占比') }}</th>
+          <th class="text-end">{{ _('文章') }}</th>
+          <th class="text-end">{{ _('浏览量') }}</th>
+          <th class="text-end">{{ _('缓存条目') }}</th>
+          <th class="text-end">{{ _('磁盘') }}</th>
+          <th class="text-end">{{ _('占比') }}</th>
           <th>{{ _('状态') }}</th>
         </tr>
       </thead>
@@ -60,22 +60,22 @@
         <tr class="{{ row.row_class }}">
           <td>
             {{ row.site.name }}
-            {% if row.site.is_default %}<span class="badge badge-info ml-1">{{ _('默认') }}</span>{% endif %}
+            {% if row.site.is_default %}<span class="badge text-bg-info ms-1">{{ _('默认') }}</span>{% endif %}
             <div class="text-muted small"><code>{{ row.site.slug }}</code></div>
           </td>
-          <td class="text-right">{{ row.article_count }}</td>
-          <td class="text-right">{{ row.view_count }}</td>
-          <td class="text-right">{{ row.cache_entries }}</td>
-          <td class="text-right">{{ row.disk }}</td>
-          <td class="text-right">{{ row.percent }}</td>
+          <td class="text-end">{{ row.article_count }}</td>
+          <td class="text-end">{{ row.view_count }}</td>
+          <td class="text-end">{{ row.cache_entries }}</td>
+          <td class="text-end">{{ row.disk }}</td>
+          <td class="text-end">{{ row.percent }}</td>
           <td>
             {% if row.danger %}
-            <span class="badge badge-danger">{{ _('超出硬上限') }}</span>
+            <span class="badge text-bg-danger">{{ _('超出硬上限') }}</span>
             {% elif row.reasons %}
-            <span class="badge badge-warning">{{ _('告警') }}</span>
+            <span class="badge text-bg-warning">{{ _('告警') }}</span>
             <div class="small">{{ row.reasons|join('、') }}</div>
             {% else %}
-            <span class="badge badge-success">{{ _('正常') }}</span>
+            <span class="badge text-bg-success">{{ _('正常') }}</span>
             {% endif %}
           </td>
         </tr>
@@ -84,7 +84,7 @@
           <td colspan="7" class="text-center text-muted py-4">
             {{ _('暂无站点，请先到站点管理创建站点。') }}
             {% if current_user.has_permission('site:manage') %}
-            <a href="{{ url_for('admin.site_create') }}" class="ml-1">{{ _('去创建') }}</a>
+            <a href="{{ url_for('admin.site_create') }}" class="ms-1">{{ _('去创建') }}</a>
             {% endif %}
           </td>
         </tr>

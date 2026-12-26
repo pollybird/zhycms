@@ -53,8 +53,8 @@
           <tr><th>{{ _('数据库名') }}</th><td>{{ db_info.name }}</td></tr>
           <tr><th>{{ _('大小') }}</th><td>{{ db_info.size }}</td></tr>
           <tr><th>{{ _('连接状态') }}</th><td>
-            {% if db_info.ok %}<span class="badge badge-success">{{ _('正常') }}</span>
-            {% else %}<span class="badge badge-danger">{{ _('异常') }}</span>{% endif %}
+            {% if db_info.ok %}<span class="badge text-bg-success">{{ _('正常') }}</span>
+            {% else %}<span class="badge text-bg-danger">{{ _('异常') }}</span>{% endif %}
           </td></tr>
         </table>
       </div>

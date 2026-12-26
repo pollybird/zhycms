@@ -43,7 +43,7 @@ class Setting(db.Model):
     CMS_NAME = '钟毓企业网站CMS'
     CMS_COPYRIGHT = '版权所有：泰州姜堰钟毓信息技术有限公司'
     # 全站显示的版本号（后台页脚等），改版本只动这里
-    CMS_VERSION = '3.3.7'
+    CMS_VERSION = '3.4.0'
 
     DEFAULTS = {
         # site_name 为“网站名称”，前台展示企业名称，可在网站设置中修改，演示数据会写入企业名
@@ -64,6 +64,9 @@ class Setting(db.Model):
         # 显式开启后允许上传，且会做内容嗅探拒绝危险片段并施加大小上限。
         'upload_allow_svg': 'off',
         'site_theme': 'default',  # 前台主题
+        # v3.4.0：前台前端栈（auto=跟随主题 manifest.assets.ui，legacy=BS4/jQuery3，
+        # modern=BS5/jQuery4）。默认 auto，未声明 assets 的主题一律走 legacy。
+        'frontend_ui_stack': 'auto',
         # v3.3.5：加密配置（只读展示，权威来源为 instance/crypto_profile.json）
         'crypto_profile': 'intl',
 
@@ -240,6 +243,8 @@ class Setting(db.Model):
         'site_metric_',
         # 证书巡检与站点级备份属于平台运维配置，所有站点共用一套。
         'ssl_', 'site_backup_',
+        # 后台登录短信二次验证属于平台级安全配置，所有站点共用一套。
+        'admin_sms_2fa_',
     )
 
     @classmethod

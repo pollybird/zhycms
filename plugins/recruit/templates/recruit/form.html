@@ -12,34 +12,34 @@
   </div>
   <form method="post" id="job-form" autocomplete="off">
     <div class="card-body">
-      <div class="form-group">
+      <div class="mb-3">
         <label>{{ _p('recruit', '岗位名称') }} <span class="text-danger">*</span></label>
         <input type="text" name="title" class="form-control" required maxlength="200"
                value="{{ job.title if job else '' }}" placeholder="{{ _p('recruit', '如：机械设计工程师') }}">
       </div>
       <div class="row">
-        <div class="col-md-3 form-group">
+        <div class="col-md-3 mb-3">
           <label>{{ _p('recruit', '所属部门') }}</label>
           <input type="text" name="department" class="form-control" maxlength="100"
                  value="{{ job.department if job and job.department else '' }}" placeholder="{{ _p('recruit', '如：技术部') }}">
         </div>
-        <div class="col-md-3 form-group">
+        <div class="col-md-3 mb-3">
           <label>{{ _p('recruit', '工作地点') }}</label>
           <input type="text" name="location" class="form-control" maxlength="200"
                  value="{{ job.location if job and job.location else '' }}" placeholder="{{ _p('recruit', '如：江苏泰州') }}">
         </div>
-        <div class="col-md-3 form-group">
+        <div class="col-md-3 mb-3">
           <label>{{ _p('recruit', '招聘人数') }}</label>
           <input type="number" name="headcount" min="0" class="form-control"
                  value="{{ job.headcount if job and job.headcount else 1 }}" placeholder="{{ _p('recruit', '0 表示若干') }}">
         </div>
-        <div class="col-md-3 form-group">
+        <div class="col-md-3 mb-3">
           <label>{{ _p('recruit', '薪资待遇') }}</label>
           <input type="text" name="salary" class="form-control" maxlength="100"
                  value="{{ job.salary if job and job.salary else '' }}" placeholder="{{ _p('recruit', '如：6000-9000 元/月') }}">
         </div>
       </div>
-      <div class="form-group">
+      <div class="mb-3">
         <label>{{ _p('recruit', '招聘截止时间') }}
           <span class="text-muted" style="font-size:12px;">
             {{ _p('recruit', '（留空表示长期有效；超过该时间后前台关闭投递入口，仅展示「已截止」提示）') }}
@@ -48,7 +48,7 @@
         <input type="datetime-local" name="deadline" class="form-control" style="max-width:280px;"
                value="{{ job.deadline.strftime('%Y-%m-%dT%H:%M') if job and job.deadline else '' }}">
       </div>
-      <div class="form-group">
+      <div class="mb-3">
         <label>{{ _p('recruit', '岗位介绍（岗位职责、任职要求等）') }}</label>
         <textarea name="description" id="content" rows="4">{{ job.description if job and job.description else '' }}</textarea>
       </div>
@@ -57,12 +57,12 @@
       <div class="border rounded p-3 mb-3">
         <div class="d-flex align-items-center mb-2">
           <b><i class="fas fa-language"></i> {{ _p('recruit', '多语言版本') }}</b>
-          <small class="text-muted ml-2">{{ _('留空则前台回退显示默认语言（%(loc)s）内容', loc=default_locale) }}</small>
+          <small class="text-muted ms-2">{{ _('留空则前台回退显示默认语言（%(loc)s）内容', loc=default_locale) }}</small>
         </div>
         <ul class="nav nav-tabs" id="i18n-tabs" role="tablist">
           {% for loc in trans_locales %}
           <li class="nav-item">
-            <a class="nav-link {% if loop.first %}active{% endif %}" data-toggle="pill" href="#i18n-{{ loc }}" role="tab">{{ loc|upper }}</a>
+            <a class="nav-link {% if loop.first %}active{% endif %}" data-bs-toggle="pill" href="#i18n-{{ loc }}" role="tab">{{ loc|upper }}</a>
           </li>
           {% endfor %}
         </ul>
@@ -70,28 +70,28 @@
           {% for loc in trans_locales %}
           {% set tr = job.translations|selectattr('locale', 'equalto', loc)|list|first if job else none %}
           <div class="tab-pane fade {% if loop.first %}show active{% endif %}" id="i18n-{{ loc }}" role="tabpanel">
-            <div class="form-group">
+            <div class="mb-3">
               <label>{{ _p('recruit', '岗位名称') }} ({{ loc|upper }})</label>
               <input type="text" name="title_{{ loc }}" class="form-control" maxlength="200" value="{{ tr.title if tr else '' }}">
             </div>
             <div class="row">
-              <div class="col-md-4 form-group">
+              <div class="col-md-4 mb-3">
                 <label>{{ _p('recruit', '所属部门') }} ({{ loc|upper }})</label>
                 <input type="text" name="department_{{ loc }}" class="form-control" maxlength="100"
                        value="{{ tr.department if tr and tr.department else '' }}">
               </div>
-              <div class="col-md-4 form-group">
+              <div class="col-md-4 mb-3">
                 <label>{{ _p('recruit', '工作地点') }} ({{ loc|upper }})</label>
                 <input type="text" name="location_{{ loc }}" class="form-control" maxlength="200"
                        value="{{ tr.location if tr and tr.location else '' }}">
               </div>
-              <div class="col-md-4 form-group">
+              <div class="col-md-4 mb-3">
                 <label>{{ _p('recruit', '薪资待遇') }} ({{ loc|upper }})</label>
                 <input type="text" name="salary_{{ loc }}" class="form-control" maxlength="100"
                        value="{{ tr.salary if tr and tr.salary else '' }}">
               </div>
             </div>
-            <div class="form-group mb-0">
+            <div class="mb-0">
               <label>{{ _p('recruit', '岗位介绍') }} ({{ loc|upper }})</label>
               <textarea name="description_{{ loc }}" rows="4" class="form-control richtext">{{ tr.description if tr and tr.description else '' }}</textarea>
             </div>
@@ -102,17 +102,17 @@
       {% endif %}
 
       <div class="row">
-        <div class="col-md-3 form-group">
+        <div class="col-md-3 mb-3">
           <label>{{ _p('recruit', '排序（大值靠前）') }}</label>
           <input type="number" name="sort_order" class="form-control"
                  value="{{ job.sort_order if job and job.sort_order else 0 }}">
         </div>
-        <div class="col-md-9 form-group">
+        <div class="col-md-9 mb-3">
           <label class="d-block">&nbsp;</label>
-          <div class="custom-control custom-switch">
-            <input type="checkbox" class="custom-control-input" id="is_enabled" name="is_enabled"
+          <div class="form-check form-switch">
+            <input type="checkbox" class="form-check-input" id="is_enabled" name="is_enabled"
                    {{ 'checked' if not job or job.is_enabled }}>
-            <label class="custom-control-label" for="is_enabled">{{ _p('recruit', '启用（前台展示该岗位）') }}</label>
+            <label class="form-check-label" for="is_enabled">{{ _p('recruit', '启用（前台展示该岗位）') }}</label>
           </div>
         </div>
       </div>

@@ -16,22 +16,22 @@
   <div class="card card-outline card-primary">
     <div class="card-header"><h3 class="card-title"><i class="fas fa-hdd"></i> {{ _p('oss_storage', '存储驱动') }}</h3></div>
     <div class="card-body">
-      <div class="form-group mb-0">
-        <div class="icheck-primary d-block mb-2">
-          <input type="radio" name="storage_driver" id="drv-local" value="local" {{ 'checked' if current_driver == 'local' }}>
-          <label for="drv-local"><i class="fas fa-server"></i> {{ _p('oss_storage', '本地磁盘存储（默认，文件保存在服务器 app/static/uploads/）') }}</label>
+      <div class="mb-0">
+        <div class="form-check d-block mb-2">
+          <input type="radio" class="form-check-input" name="storage_driver" id="drv-local" value="local" {{ 'checked' if current_driver == 'local' }}>
+          <label class="form-check-label" for="drv-local"><i class="fas fa-server"></i> {{ _p('oss_storage', '本地磁盘存储（默认，文件保存在服务器 app/static/uploads/）') }}</label>
         </div>
-        <div class="icheck-primary d-block mb-2">
-          <input type="radio" name="storage_driver" id="drv-aliyun" value="aliyun" {{ 'checked' if current_driver == 'aliyun' }}>
-          <label for="drv-aliyun"><i class="fas fa-cloud"></i> {{ _p('oss_storage', '阿里云 OSS') }}</label>
+        <div class="form-check d-block mb-2">
+          <input type="radio" class="form-check-input" name="storage_driver" id="drv-aliyun" value="aliyun" {{ 'checked' if current_driver == 'aliyun' }}>
+          <label class="form-check-label" for="drv-aliyun"><i class="fas fa-cloud"></i> {{ _p('oss_storage', '阿里云 OSS') }}</label>
         </div>
-        <div class="icheck-primary d-block mb-2">
-          <input type="radio" name="storage_driver" id="drv-tencent" value="tencent" {{ 'checked' if current_driver == 'tencent' }}>
-          <label for="drv-tencent"><i class="fas fa-cloud"></i> {{ _p('oss_storage', '腾讯云 COS') }}</label>
+        <div class="form-check d-block mb-2">
+          <input type="radio" class="form-check-input" name="storage_driver" id="drv-tencent" value="tencent" {{ 'checked' if current_driver == 'tencent' }}>
+          <label class="form-check-label" for="drv-tencent"><i class="fas fa-cloud"></i> {{ _p('oss_storage', '腾讯云 COS') }}</label>
         </div>
-        <div class="icheck-primary d-block">
-          <input type="radio" name="storage_driver" id="drv-qiniu" value="qiniu" {{ 'checked' if current_driver == 'qiniu' }}>
-          <label for="drv-qiniu"><i class="fas fa-cloud"></i> {{ _p('oss_storage', '七牛云 Kodo') }}</label>
+        <div class="form-check d-block">
+          <input type="radio" class="form-check-input" name="storage_driver" id="drv-qiniu" value="qiniu" {{ 'checked' if current_driver == 'qiniu' }}>
+          <label class="form-check-label" for="drv-qiniu"><i class="fas fa-cloud"></i> {{ _p('oss_storage', '七牛云 Kodo') }}</label>
         </div>
       </div>
       <div class="alert alert-info mb-0 mt-3">
@@ -58,23 +58,23 @@
           {% else %}
           <div class="alert alert-success py-1"><small><i class="fas fa-check-circle"></i> oss2 {{ _p('oss_storage', '已安装') }}</small></div>
           {% endif %}
-          <div class="form-group">
+          <div class="mb-3">
             <label>AccessKey ID</label>
             <input type="text" name="oss_aliyun_access_key_id" class="form-control form-control-sm" value="{{ settings.oss_aliyun_access_key_id or '' }}">
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>AccessKey Secret</label>
             <input type="password" name="oss_aliyun_access_key_secret" class="form-control form-control-sm" placeholder="{{ _p('oss_storage', '留空表示不修改') }}" autocomplete="new-password">
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _p('oss_storage', 'Endpoint（地域节点）') }}</label>
             <input type="text" name="oss_aliyun_endpoint" class="form-control form-control-sm" placeholder="oss-cn-hangzhou.aliyuncs.com" value="{{ settings.oss_aliyun_endpoint or '' }}">
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>Bucket</label>
             <input type="text" name="oss_aliyun_bucket" class="form-control form-control-sm" value="{{ settings.oss_aliyun_bucket or '' }}">
           </div>
-          <div class="form-group mb-0">
+          <div class="mb-0">
             <label>{{ _p('oss_storage', 'CDN / 绑定域名（可空）') }}</label>
             <input type="text" name="oss_aliyun_cdn_domain" class="form-control form-control-sm" placeholder="https://cdn.example.com" value="{{ settings.oss_aliyun_cdn_domain or '' }}">
           </div>
@@ -98,23 +98,23 @@
           {% else %}
           <div class="alert alert-success py-1"><small><i class="fas fa-check-circle"></i> cos-python-sdk-v5 {{ _p('oss_storage', '已安装') }}</small></div>
           {% endif %}
-          <div class="form-group">
+          <div class="mb-3">
             <label>SecretId</label>
             <input type="text" name="oss_tencent_secret_id" class="form-control form-control-sm" value="{{ settings.oss_tencent_secret_id or '' }}">
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>SecretKey</label>
             <input type="password" name="oss_tencent_secret_key" class="form-control form-control-sm" placeholder="{{ _p('oss_storage', '留空表示不修改') }}" autocomplete="new-password">
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _p('oss_storage', '地域 Region') }}</label>
             <input type="text" name="oss_tencent_region" class="form-control form-control-sm" placeholder="ap-shanghai" value="{{ settings.oss_tencent_region or '' }}">
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _p('oss_storage', 'Bucket（含 APPID 后缀）') }}</label>
             <input type="text" name="oss_tencent_bucket" class="form-control form-control-sm" placeholder="zhycms-1250000000" value="{{ settings.oss_tencent_bucket or '' }}">
           </div>
-          <div class="form-group mb-0">
+          <div class="mb-0">
             <label>{{ _p('oss_storage', 'CDN / 绑定域名（可空）') }}</label>
             <input type="text" name="oss_tencent_cdn_domain" class="form-control form-control-sm" placeholder="https://cdn.example.com" value="{{ settings.oss_tencent_cdn_domain or '' }}">
           </div>
@@ -138,19 +138,19 @@
           {% else %}
           <div class="alert alert-success py-1"><small><i class="fas fa-check-circle"></i> qiniu {{ _p('oss_storage', '已安装') }}</small></div>
           {% endif %}
-          <div class="form-group">
+          <div class="mb-3">
             <label>AccessKey</label>
             <input type="text" name="oss_qiniu_access_key" class="form-control form-control-sm" value="{{ settings.oss_qiniu_access_key or '' }}">
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>SecretKey</label>
             <input type="password" name="oss_qiniu_secret_key" class="form-control form-control-sm" placeholder="{{ _p('oss_storage', '留空表示不修改') }}" autocomplete="new-password">
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _p('oss_storage', '空间名称 Bucket') }}</label>
             <input type="text" name="oss_qiniu_bucket" class="form-control form-control-sm" value="{{ settings.oss_qiniu_bucket or '' }}">
           </div>
-          <div class="form-group mb-0">
+          <div class="mb-0">
             <label>{{ _p('oss_storage', '绑定 CDN 域名（必填）') }}</label>
             <input type="text" name="oss_qiniu_cdn_domain" class="form-control form-control-sm" placeholder="https://cdn.example.com" value="{{ settings.oss_qiniu_cdn_domain or '' }}">
             <small class="form-text text-muted">{{ _p('oss_storage', '七牛对象存储无默认下载域名，必须配置绑定域名。') }}</small>
@@ -172,12 +172,12 @@
   <div class="card card-outline card-secondary">
     <div class="card-header"><h3 class="card-title"><i class="fas fa-stethoscope"></i> {{ _p('oss_storage', '连接测试') }}</h3></div>
     <div class="card-body d-flex align-items-center">
-      <select name="driver" class="form-control form-control-sm" style="width:auto;">
+      <select name="driver" class="form-select form-select-sm" style="width:auto;">
         <option value="aliyun">{{ _p('oss_storage', '阿里云 OSS') }}</option>
         <option value="tencent">{{ _p('oss_storage', '腾讯云 COS') }}</option>
         <option value="qiniu">{{ _p('oss_storage', '七牛云 Kodo') }}</option>
       </select>
-      <button type="submit" class="btn btn-outline-secondary btn-sm ml-2"><i class="fas fa-plug"></i> {{ _p('oss_storage', '测试连接（需先保存凭证）') }}</button>
+      <button type="submit" class="btn btn-outline-secondary btn-sm ms-2"><i class="fas fa-plug"></i> {{ _p('oss_storage', '测试连接（需先保存凭证）') }}</button>
     </div>
   </div>
 </form>

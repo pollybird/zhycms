@@ -11,35 +11,35 @@
 {% block content %}
 <form method="post">
 <div class="alert alert-light border">
-  <i class="fas fa-info-circle mr-1"></i>{{ _('该配置仅对当前站点生效：开关、鉴权方式、API Token 与 JWT 密钥均可按站点分别设置。') }}
+  <i class="fas fa-info-circle me-1"></i>{{ _('该配置仅对当前站点生效：开关、鉴权方式、API Token 与 JWT 密钥均可按站点分别设置。') }}
 </div>
 <div class="row">
   <div class="col-md-6">
     <div class="card card-outline card-primary">
       <div class="card-header"><h3 class="card-title">{{ _('访问控制') }}</h3></div>
       <div class="card-body">
-        <div class="form-group">
-          <div class="icheck-primary">
-            <input type="checkbox" name="api_enable" value="on" id="api_enable" {{ 'checked' if settings.api_enable != 'off' }}>
-            <label for="api_enable">{{ _('启用内容 API（关闭后 /api/v1/* 全部返回 404）') }}</label>
+        <div class="mb-3">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="api_enable" value="on" id="api_enable" {{ 'checked' if settings.api_enable != 'off' }}>
+            <label class="form-check-label" for="api_enable">{{ _('启用内容 API（关闭后 /api/v1/* 全部返回 404）') }}</label>
           </div>
         </div>
-        <div class="form-group">
+        <div class="mb-3">
           <label>{{ _('鉴权模式') }}</label>
           <select name="api_auth_mode" class="form-control">
-            <option value="both" {{ 'selected' if settings.api_auth_mode == 'both' }}>{{ _('双轨兼容（默认）：JWT + 旧 Token，平滑过渡') }}</option>
+            <option value="both" {{ 'selected' if settings.api_auth_mode == 'both' }}>{{ _('双轨兼容（默认）：JWT + 旧 Token') }}</option>
             <option value="jwt" {{ 'selected' if settings.api_auth_mode == 'jwt' }}>{{ _('仅 JWT：强制 Bearer Token 鉴权') }}</option>
             <option value="token" {{ 'selected' if settings.api_auth_mode == 'token' }}>{{ _('仅旧 Token：X-API-Token 静态令牌') }}</option>
           </select>
-          <small class="form-text text-muted">{{ _('v2.6.3 起支持 JWT 无状态鉴权，适合 Headless 与多实例部署。双轨模式下优先 JWT，回退旧 Token。') }}</small>
+          <small class="form-text text-muted">{{ _('支持 JWT 无状态鉴权，适合 Headless 与多实例部署。双轨模式下优先 JWT，回退旧 Token。') }}</small>
         </div>
-        <div class="form-group">
+        <div class="mb-3">
           <label>{{ _('API Token（旧鉴权方式，留空 = 公开只读）') }}</label>
           <input type="text" name="api_token" class="form-control" value="{{ settings.api_token or '' }}"
                  placeholder="{{ _('留空则任何人都可只读访问') }}" autocomplete="new-password">
           <small class="form-text text-muted">{{ _('仅当鉴权模式为「双轨」或「仅旧 Token」时生效。请求须携带 X-API-Token 头。') }}</small>
         </div>
-        <div class="form-group">
+        <div class="mb-3">
           <label>{{ _('跨域白名单（CORS）') }}</label>
           <input type="text" name="api_cors_origins" class="form-control" value="{{ settings.api_cors_origins or '' }}"
                  placeholder="{{ _('如 https://mini.example.com,https://m.example.com') }}">
@@ -56,31 +56,29 @@
     </div>
 
     <div class="card card-outline card-warning">
-      <div class="card-header"><h3 class="card-title">{{ _('JWT 鉴权（v2.6.3）') }}</h3></div>
+      <div class="card-header"><h3 class="card-title">{{ _('JWT 鉴权') }}</h3></div>
       <div class="card-body">
-        <div class="form-group">
+        <div class="mb-3">
           <label>{{ _('JWT 签名密钥') }}</label>
           <div class="input-group">
             <input type="text" name="jwt_secret_key" class="form-control" value="{{ settings.jwt_secret_key or '' }}"
                    placeholder="{{ _('留空则复用 SECRET_KEY') }}" autocomplete="new-password">
-            <div class="input-group-append">
-              <button type="button" class="btn btn-outline-secondary" onclick="document.querySelector('input[name=jwt_regenerate]').value='1';this.form.submit();">
-                <i class="fas fa-sync-alt"></i> {{ _('重新生成') }}
-              </button>
-            </div>
+            <button type="button" class="btn btn-outline-secondary" onclick="document.querySelector('input[name=jwt_regenerate]').value='1';this.form.submit();">
+              <i class="fas fa-sync-alt"></i> {{ _('重新生成') }}
+            </button>
           </div>
           <input type="hidden" name="jwt_regenerate" value="0">
           <small class="form-text text-muted">{{ _('用于当前站点签发与校验 JWT。更换后该站点已签发的 token 立即失效；留空时依次回退到默认站点密钥与 SECRET_KEY。') }}</small>
         </div>
         <div class="row">
           <div class="col-6">
-            <div class="form-group">
+            <div class="mb-3">
               <label>{{ _('Access Token 过期（分钟）') }}</label>
               <input type="number" name="jwt_access_expires_minutes" class="form-control" min="1" max="1440" value="{{ settings.jwt_access_expires_minutes }}">
             </div>
           </div>
           <div class="col-6">
-            <div class="form-group">
+            <div class="mb-3">
               <label>{{ _('Refresh Token 过期（天）') }}</label>
               <input type="number" name="jwt_refresh_expires_days" class="form-control" min="1" max="365" value="{{ settings.jwt_refresh_expires_days }}">
             </div>
@@ -94,7 +92,7 @@
     <div class="card card-outline card-info">
       <div class="card-header"><h3 class="card-title">{{ _('缓存') }}</h3></div>
       <div class="card-body">
-        <div class="form-group">
+        <div class="mb-3">
           <label>{{ _('接口缓存 TTL（秒）') }}</label>
           <input type="number" name="api_cache_ttl" class="form-control" min="0" value="{{ settings.api_cache_ttl }}">
           <small class="form-text text-muted">{{ _('接口响应缓存时长，0 = 不缓存。内容更新后最长延迟该时长同步。') }}</small>
@@ -103,25 +101,25 @@
     </div>
 
     <div class="card card-outline card-danger">
-      <div class="card-header"><h3 class="card-title">{{ _('速率限制（v2.6.3）') }}</h3></div>
+      <div class="card-header"><h3 class="card-title">{{ _('速率限制') }}</h3></div>
       <div class="card-body">
-        <div class="form-group">
-          <div class="icheck-primary">
-            <input type="checkbox" name="api_rate_limit_enable" value="on" id="api_rate_limit_enable" {{ 'checked' if settings.api_rate_limit_enable != 'off' }}>
-            <label for="api_rate_limit_enable">{{ _('启用速率限制（防暴力调用）') }}</label>
+        <div class="mb-3">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="api_rate_limit_enable" value="on" id="api_rate_limit_enable" {{ 'checked' if settings.api_rate_limit_enable != 'off' }}>
+            <label class="form-check-label" for="api_rate_limit_enable">{{ _('启用速率限制（防暴力调用）') }}</label>
           </div>
           <small class="form-text text-muted">{{ _('按 IP 限流。未配置 Redis 时使用内存计数器，多实例下不精确但可用。') }}</small>
         </div>
         <div class="row">
           <div class="col-6">
-            <div class="form-group">
+            <div class="mb-3">
               <label>{{ _('登录端点（次/分钟）') }}</label>
               <input type="number" name="api_rate_limit_login" class="form-control" min="1" max="1000" value="{{ settings.api_rate_limit_login }}">
               <small class="form-text text-muted">{{ _('POST /api/v1/auth/login，防暴力破解') }}</small>
             </div>
           </div>
           <div class="col-6">
-            <div class="form-group">
+            <div class="mb-3">
               <label>{{ _('只读端点（次/分钟）') }}</label>
               <input type="number" name="api_rate_limit_read" class="form-control" min="1" max="10000" value="{{ settings.api_rate_limit_read }}">
               <small class="form-text text-muted">{{ _('所有 GET /api/v1/* 端点') }}</small>
@@ -132,16 +130,16 @@
     </div>
 
     <div class="card card-outline card-warning">
-      <div class="card-header"><h3 class="card-title">{{ _('内容写端点（v3.2.11）') }}</h3></div>
+      <div class="card-header"><h3 class="card-title">{{ _('内容写端点') }}</h3></div>
       <div class="card-body">
-        <div class="form-group">
-          <div class="icheck-primary">
-            <input type="checkbox" name="api_write_enable" value="on" id="api_write_enable" {{ 'checked' if settings.api_write_enable == 'on' }}>
-            <label for="api_write_enable">{{ _('启用写端点（文章 / 栏目 / 碎片）') }}</label>
+        <div class="mb-3">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="api_write_enable" value="on" id="api_write_enable" {{ 'checked' if settings.api_write_enable == 'on' }}>
+            <label class="form-check-label" for="api_write_enable">{{ _('启用写端点（文章 / 栏目 / 碎片）') }}</label>
           </div>
           <small class="form-text text-muted">{{ _('默认关闭。开启后写端点仅接受 Bearer JWT，仍按角色与栏目授权校验。') }}</small>
         </div>
-        <div class="form-group">
+        <div class="mb-3">
           <label>{{ _('写端点限流（次/分钟）') }}</label>
           <input type="number" name="api_rate_limit_write" class="form-control" min="1" max="10000" value="{{ settings.api_rate_limit_write }}">
           <small class="form-text text-muted">{{ _('按账号 + IP 限流，作用于 POST/PUT/DELETE 写请求') }}</small>

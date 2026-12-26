@@ -1,4 +1,5 @@
 {% extends theme_base %}
+{% from '_ui/stack.html' import form_group, btn_block, attr_toggle, input_group_prepend, input_group_append with context %}
 {% block title %}{{ _('登录') }} - {{ site_settings.site_name }}{% endblock %}
 
 {% block content %}
@@ -10,11 +11,11 @@
 
         <ul class="nav nav-pills justify-content-center mb-3" id="loginTabs">
           <li class="nav-item">
-            <a class="nav-link active" href="#pwd" data-toggle="tab">{{ _('密码登录') }}</a>
+            <a class="nav-link active" href="#pwd" {{ attr_toggle('tab') }}>{{ _('密码登录') }}</a>
           </li>
           {% if member_cfg('member_login_sms_enable') == 'on' %}
           <li class="nav-item">
-            <a class="nav-link" href="#sms" data-toggle="tab">{{ _('短信登录') }}</a>
+            <a class="nav-link" href="#sms" {{ attr_toggle('tab') }}>{{ _('短信登录') }}</a>
           </li>
           {% endif %}
         </ul>
@@ -25,15 +26,15 @@
             <form method="post">
               <input type="hidden" name="login_type" value="password">
               <input type="hidden" name="next" value="{{ request.args.get('next','') }}">
-              <div class="form-group">
+              <div class="{{ form_group() }}">
                 <div class="input-group">
-                  <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-user"></i></span></div>
+                  {% call input_group_prepend() %}<span class="input-group-text"><i class="fas fa-user"></i></span>{% endcall %}
                   <input type="text" name="identifier" class="form-control" placeholder="{{ _('用户名 / 手机号 / 邮箱') }}" required>
                 </div>
               </div>
-              <div class="form-group">
+              <div class="{{ form_group() }}">
                 <div class="input-group">
-                  <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-lock"></i></span></div>
+                  {% call input_group_prepend() %}<span class="input-group-text"><i class="fas fa-lock"></i></span>{% endcall %}
                   <input type="password" name="password" class="form-control" placeholder="{{ _('密码') }}" required>
                 </div>
               </div>
@@ -41,7 +42,7 @@
                 <label class="small"><input type="checkbox" name="remember"> {{ _('记住我') }}</label>
                 <a href="{{ url_for('member_frontend.forgot_password') }}" class="small">{{ _('忘记密码？') }}</a>
               </div>
-              <button type="submit" class="btn btn-primary btn-block">{{ _('登 录') }}</button>
+              <button type="submit" class="btn btn-primary {{ btn_block() }}">{{ _('登 录') }}</button>
             </form>
           </div>
 
@@ -51,18 +52,18 @@
             <form method="post" id="smsLoginForm">
               <input type="hidden" name="login_type" value="sms">
               <input type="hidden" name="next" value="{{ request.args.get('next','') }}">
-              <div class="form-group">
+              <div class="{{ form_group() }}">
                 <input type="tel" name="phone" class="form-control" maxlength="11" placeholder="{{ _('手机号') }}" required>
               </div>
-              <div class="form-group">
+              <div class="{{ form_group() }}">
                 <div class="input-group">
                   <input type="text" name="code" class="form-control" maxlength="6" placeholder="{{ _('短信验证码') }}" required>
-                  <div class="input-group-append">
+                  {% call input_group_append() %}
                     <button type="button" class="btn btn-outline-primary" id="sendSmsBtn" data-purpose="login">{{ _('获取验证码') }}</button>
-                  </div>
+                  {% endcall %}
                 </div>
               </div>
-              <button type="submit" class="btn btn-primary btn-block">{{ _('登 录') }}</button>
+              <button type="submit" class="btn btn-primary {{ btn_block() }}">{{ _('登 录') }}</button>
             </form>
           </div>
           {% endif %}

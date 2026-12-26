@@ -1,6 +1,7 @@
 {# 教程插件内置详情模板：当前主题未提供 tutorial_detail.html 时回退使用。
-   仅依赖 Bootstrap4 通用类与 theme_base，任何主题均可渲染。 #}
+   通过 _ui/stack.html 宏按当前主题栈输出 Bootstrap 5 / 4 标记，任何主题均可渲染。 #}
 {% extends theme_base %}
+{% from '_ui/stack.html' import badge, space, s, text_align with context %}
 {% block title %}{{ tutorial.title }} - {{ site_settings.site_name }}{% endblock %}
 
 {% block content %}
@@ -20,10 +21,10 @@
       <div class="card-body">
         <h1 class="h3 mb-3">{{ tutorial.title }}</h1>
         <div class="d-flex flex-wrap gap-3 text-muted small mb-3">
-          <span class="mr-3"><i class="fas fa-folder"></i> {{ tutorial.category.name }}</span>
-          <span class="mr-3"><span class="badge badge-{{ 'success' if tutorial.difficulty=='beginner' else 'warning' if tutorial.difficulty=='intermediate' else 'danger' }}">{{ tutorial.difficulty_label }}</span></span>
-          <span class="mr-3"><i class="fas fa-clock"></i> {{ tutorial.duration }}{{ _('分钟') }}</span>
-          <span class="mr-3"><i class="fas fa-eye"></i> {{ tutorial.view_count }}{{ _('次浏览') }}</span>
+          <span class="{{ space('end', 3) }}"><i class="fas fa-folder"></i> {{ tutorial.category.name }}</span>
+          <span class="{{ space('end', 3) }}"><span class="badge {{ badge('success' if tutorial.difficulty=='beginner' else 'warning' if tutorial.difficulty=='intermediate' else 'danger') }}">{{ tutorial.difficulty_label }}</span></span>
+          <span class="{{ space('end', 3) }}"><i class="fas fa-clock"></i> {{ tutorial.duration }}{{ _('分钟') }}</span>
+          <span class="{{ space('end', 3) }}"><i class="fas fa-eye"></i> {{ tutorial.view_count }}{{ _('次浏览') }}</span>
           <span><i class="fas fa-calendar"></i> {{ tutorial.created_at|date }}</span>
         </div>
 
@@ -48,17 +49,17 @@
         <a href="{{ url_for('tutorial_frontend.tutorial_detail', slug=prev_tutorial.slug) }}" class="card text-decoration-none">
           <div class="card-body">
             <small class="text-muted">{{ _('上一篇') }}</small>
-            <div class="font-weight-bold text-truncate">{{ prev_tutorial.title }}</div>
+            <div class="{{ s('fw-bold', 'font-weight-bold') }} text-truncate">{{ prev_tutorial.title }}</div>
           </div>
         </a>
         {% endif %}
       </div>
-      <div class="col-6 text-right">
+      <div class="col-6 {{ text_align('end') }}">
         {% if next_tutorial %}
         <a href="{{ url_for('tutorial_frontend.tutorial_detail', slug=next_tutorial.slug) }}" class="card text-decoration-none">
           <div class="card-body">
             <small class="text-muted">{{ _('下一篇') }}</small>
-            <div class="font-weight-bold text-truncate">{{ next_tutorial.title }}</div>
+            <div class="{{ s('fw-bold', 'font-weight-bold') }} text-truncate">{{ next_tutorial.title }}</div>
           </div>
         </a>
         {% endif %}
@@ -73,7 +74,7 @@
       <div class="list-group list-group-flush">
         {% for r in related %}
         <a href="{{ url_for('tutorial_frontend.tutorial_detail', slug=r.slug) }}" class="list-group-item list-group-item-action">
-          <div class="font-weight-bold text-truncate">{{ r.title }}</div>
+          <div class="{{ s('fw-bold', 'font-weight-bold') }} text-truncate">{{ r.title }}</div>
           <small class="text-muted"><i class="fas fa-eye"></i> {{ r.view_count }} · {{ r.difficulty_label }}</small>
         </a>
         {% else %}

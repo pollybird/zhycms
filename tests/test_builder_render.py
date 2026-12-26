@@ -115,6 +115,9 @@ class TestDualTrack:
         assert ('构建测试栏目-' + slug).encode() in resp.data
         assert b'zbw-list-title' in resp.data
         assert b'zbw-article-row' in resp.data
+        # BS5 已移除 .media / .media-body，行式布局必须走 flex 工具类
+        assert b'd-flex zbw-article-row' in resp.data
+        assert b'media-body' not in resp.data
         assert b'zbw-article-card' not in resp.data
 
     def test_published_page_scope(self, app, client):
@@ -359,6 +362,30 @@ class TestRendererUnit:
                 'children': [], 'visibility': {}}
         assert self._html(app, [node]) == ''
 
+    def test_friend_links_always_rendered_last(self, app, monkeypatch):
+        """友情链接是页脚型组件：无论布局放在哪一层，都渲染到内容末尾。"""
+        from markupsafe import Markup
+        import app.builder.renderer as renderer
+
+        def fake_render(node: Any, ctx: Any, depth: int = 0) -> Any:
+            inner = ''.join(
+                fake_render(c, ctx, depth + 1) for c in node.get('children') or [])
+            return Markup(f"<{node.get('type')}>{inner}</{node.get('type')}>")
+
+        monkeypatch.setattr(renderer, 'render_node', fake_render)
+        root = [
+            {'id': 's1', 'type': 'section', 'children': [
+                {'id': 'c1', 'type': 'contact-card', 'children': []},
+                {'id': 'f1', 'type': 'friend-links', 'children': []},
+            ]},
+            {'id': 't1', 'type': 'text', 'children': []},
+        ]
+        html = self._html(app, root)
+        # 从栅格中被摘出，追加到内容末尾（主题 footer 之前）
+        assert html.endswith('<friend-links></friend-links>')
+        assert html.index('<contact-card>') < html.index('<friend-links>')
+        assert html.count('<friend-links>') == 1
+
     def test_disabled_plugin_placeholder(self, app, monkeypatch):
         from app.builder.registry import (
             Widget, register_widget, unregister_owner)
@@ -466,8 +493,9 @@ class TestGlobalStylesRender:
         assert 'data-zbw-global-styles="1"' in html
         assert 'body { background-color: #f8f8f8; }' in html
         assert '#34495e !important' in html
-        # 生产内容被 .zbw-page-root 包裹
+        # 生产内容被 .zbw-page-root 包裹，外层为 .zhycms-user-content
         assert 'class="zbw-page-root"' in html
+        assert 'class="zhycms-user-content"' in html
 
     def test_no_style_tag_when_unset(self, app, client):
         cid, slug = _page_column(app)

@@ -1,22 +1,23 @@
 {# 招聘插件：构建器 job-list 组件 #}
+{% from '_ui/stack.html' import space with context %}
 <div class="zbw-job-list" {{ node_attrs() }}>
   {% if job_items %}
   <ul class="list-group">
     {% for j in job_items %}
     <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center zbw-job-row">
       <a href="{{ j.url }}" class="zbw-job-title">
-        <i class="fas fa-briefcase mr-1 text-muted"></i>{{ j.title }}
-        {% if j.department %}<small class="text-muted ml-2">{{ j.department }}</small>{% endif %}
+        <i class="fas fa-briefcase {{ space('end', 1) }} text-muted"></i>{{ j.title }}
+        {% if j.department %}<small class="text-muted {{ space('start', 2) }}">{{ j.department }}</small>{% endif %}
       </a>
       <span class="small text-muted">
         {% if zbw_p('show_location', True) and j.location %}
-        <span class="mr-3"><i class="fas fa-map-marker-alt"></i> {{ j.location }}</span>
+        <span class="{{ space('end', 3) }}"><i class="fas fa-map-marker-alt"></i> {{ j.location }}</span>
         {% endif %}
         {% if zbw_p('show_salary', True) and j.salary %}
-        <span class="mr-3 text-danger">{{ j.salary }}</span>
+        <span class="{{ space('end', 3) }} text-danger">{{ j.salary }}</span>
         {% endif %}
         {% if zbw_p('show_deadline', False) and j.deadline %}
-        <span class="mr-3">截止 {{ j.deadline }}</span>
+        <span class="{{ space('end', 3) }}">截止 {{ j.deadline }}</span>
         {% endif %}
         <a href="{{ j.url }}" class="btn btn-outline-primary btn-sm">详情</a>
       </span>

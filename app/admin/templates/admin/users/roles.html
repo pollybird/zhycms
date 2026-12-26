@@ -11,7 +11,7 @@
     <h3 class="card-title">{{ _('角色列表') }}</h3>
     <div class="card-tools">
       <a href="{{ url_for('admin.role_create') }}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> {{ _('新增角色') }}</a>
-      <a href="{{ url_for('admin.user_index') }}" class="btn btn-default btn-sm">{{ _('返回账号列表') }}</a>
+      <a href="{{ url_for('admin.user_index') }}" class="btn btn-secondary btn-sm">{{ _('返回账号列表') }}</a>
     </div>
   </div>
   <div class="card-body p-0">
@@ -25,15 +25,15 @@
           <td>{{ r.id }}</td>
           <td>
             <strong>{{ r.name }}</strong>
-            {% if r.is_preset %}<span class="badge badge-info ml-1">{{ _('预设') }}</span>{% endif %}
+            {% if r.is_preset %}<span class="badge text-bg-info ms-1">{{ _('预设') }}</span>{% endif %}
           </td>
           <td>{{ r.remark or '-' }}</td>
           <td>{{ r.users.count() }}</td>
           <td>
-            <a href="{{ url_for('admin.role_edit', rid=r.id) }}" class="btn btn-default btn-sm"><i class="fas fa-edit"></i> {{ _('编辑') }}</a>
+            <a href="{{ url_for('admin.role_edit', rid=r.id) }}" class="btn btn-secondary btn-sm" title="{{ _('编辑') }}"><i class="fas fa-edit"></i></a>
             {% if not r.is_preset %}
             <form method="post" action="{{ url_for('admin.role_delete', rid=r.id) }}" class="d-inline" onsubmit="return confirm('{{ _('确认删除该角色？该角色下的用户将被移至"无角色"状态。') }}');">
-              <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i> {{ _('删除') }}</button>
+              <button class="btn btn-danger btn-sm" title="{{ _('删除') }}"><i class="fas fa-trash"></i></button>
             </form>
             {% endif %}
           </td>

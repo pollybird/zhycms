@@ -28,7 +28,7 @@ from .frontend import banner_items
 
 class BannerPlugin(PluginBase):
     slug = 'banner'
-    version = '1.0.0'
+    version = '2.0.0'
     author = 'ZhyCMS 官方'
 
     # ---- 声明式注册 ----

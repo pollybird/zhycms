@@ -1,6 +1,9 @@
 /* v3.0.0 页面构建器编辑器布局 */
-#zbw-app { display: flex; flex-direction: column; height: calc(100vh - 57px); min-height: 600px; }
-.content-wrapper { padding: 0 !important; }
+/* 占满后台内容区：app-main 纵向撑满，内容容器去掉内边距后交给构建器自行排版 */
+.app-main { display: flex; flex-direction: column; }
+.app-content { flex: 1 1 auto; padding: 0; min-height: 0; }
+.app-content > .container-fluid { height: 100%; }
+#zbw-app { display: flex; flex-direction: column; height: 100%; min-height: 600px; }
 
 .zbw-toolbar {
   display: flex; align-items: center; justify-content: space-between;

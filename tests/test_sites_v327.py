@@ -445,10 +445,11 @@ def test_plugin_audit_builtin_results():
 
     report = audit_plugins()
     statuses = {p['slug']: p['status'] for p in report['plugins']}
-    assert len(statuses) == 11
+    assert len(statuses) == 12
     assert statuses['product'] == 'adapted'
     assert statuses['recruit'] == 'adapted'
     assert statuses['analytics'] == 'no_tables'
+    assert statuses['admin_sms_2fa'] == 'adapted'
     assert 'unadapted' not in statuses.values()
 
 

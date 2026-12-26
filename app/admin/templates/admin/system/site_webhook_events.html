@@ -11,22 +11,22 @@
 {% block content %}
 <div class="card">
   <div class="card-header">
-    <form method="get" class="form-inline">
+    <form method="get" class="d-flex flex-wrap align-items-center">
       {% if subscription_id %}<input type="hidden" name="subscription_id" value="{{ subscription_id }}">{% endif %}
-      <select name="status" class="form-control form-control-sm mr-2">
+      <select name="status" class="form-control form-control-sm me-2">
         <option value="">{{ _('全部状态') }}</option>
         {% for st in ['pending', 'delivering', 'success', 'failed'] %}
         <option value="{{ st }}" {{ 'selected' if status == st }}>{{ st }}</option>
         {% endfor %}
       </select>
-      <select name="event_type" class="form-control form-control-sm mr-2">
+      <select name="event_type" class="form-control form-control-sm me-2">
         <option value="">{{ _('全部事件') }}</option>
         {% for code in event_types %}
         <option value="{{ code }}" {{ 'selected' if event_type == code }}>{{ code }}</option>
         {% endfor %}
       </select>
       <button type="submit" class="btn btn-sm btn-outline-primary">{{ _('筛选') }}</button>
-      <a href="{{ url_for('admin.site_webhooks') }}" class="btn btn-sm btn-outline-secondary ml-2">{{ _('返回订阅') }}</a>
+      <a href="{{ url_for('admin.site_webhooks') }}" class="btn btn-sm btn-outline-secondary ms-2">{{ _('返回订阅') }}</a>
     </form>
   </div>
   <div class="card-body p-0">
@@ -50,9 +50,9 @@
           <td>{{ e.id }}</td>
           <td><code>{{ e.event_type }}</code><br><small class="text-muted">{{ e.replay_id[:12] }}…</small></td>
           <td>
-            {% if e.status == 'success' %}<span class="badge badge-success">{{ _('成功') }}</span>
-            {% elif e.status == 'failed' %}<span class="badge badge-danger">{{ _('失败') }}</span>
-            {% else %}<span class="badge badge-warning">{{ e.status }}</span>{% endif %}
+            {% if e.status == 'success' %}<span class="badge text-bg-success">{{ _('成功') }}</span>
+            {% elif e.status == 'failed' %}<span class="badge text-bg-danger">{{ _('失败') }}</span>
+            {% else %}<span class="badge text-bg-warning">{{ e.status }}</span>{% endif %}
           </td>
           <td>{{ e.attempts }}</td>
           <td>{{ e.last_status_code or '—' }}</td>
@@ -62,7 +62,7 @@
           <td>
             {% if e.status == 'failed' %}
             <form method="post" action="{{ url_for('admin.site_webhook_event_retry', eid=e.id) }}">
-              <button type="submit" class="btn btn-sm btn-outline-warning">{{ _('重试') }}</button>
+              <button type="submit" class="btn btn-sm btn-outline-warning" title="{{ _('重试') }}"><i class="fas fa-redo"></i></button>
             </form>
             {% endif %}
           </td>

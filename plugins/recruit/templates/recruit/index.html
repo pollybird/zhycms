@@ -12,10 +12,10 @@
   </div>
 
   <div class="card-body">
-    <form method="get" class="form-inline mb-2">
-      <input type="text" name="keyword" value="{{ keyword }}" class="form-control form-control-sm mr-2"
+    <form method="get" class="d-flex flex-wrap align-items-center gap-2 mb-2">
+      <input type="text" name="keyword" value="{{ keyword }}" class="form-control form-control-sm me-2"
              placeholder="{{ _p('recruit', '岗位名称关键词') }}" style="width:200px;">
-      <select name="status" class="form-control form-control-sm mr-2" style="width:140px;">
+      <select name="status" class="form-select form-select-sm me-2" style="width:140px;">
         <option value="">{{ _p('recruit', '全部状态') }}</option>
         <option value="open" {{ 'selected' if status == 'open' }}>{{ _p('recruit', '招聘中') }}</option>
         <option value="expired" {{ 'selected' if status == 'expired' }}>{{ _p('recruit', '已截止') }}</option>
@@ -45,8 +45,8 @@
             <td>
               <b>{{ j.title }}</b>
               <div class="text-muted" style="font-size:12px;">
-                {% if j.department %}<span class="mr-2"><i class="fas fa-sitemap"></i> {{ j.department }}</span>{% endif %}
-                {% if j.location %}<span class="mr-2"><i class="fas fa-map-marker-alt"></i> {{ j.location }}</span>{% endif %}
+                {% if j.department %}<span class="me-2"><i class="fas fa-sitemap"></i> {{ j.department }}</span>{% endif %}
+                {% if j.location %}<span class="me-2"><i class="fas fa-map-marker-alt"></i> {{ j.location }}</span>{% endif %}
                 {% if j.salary %}<span><i class="fas fa-yen-sign"></i> {{ j.salary }}</span>{% endif %}
               </div>
             </td>
@@ -55,7 +55,7 @@
               {% if j.deadline %}
                 {{ j.deadline.strftime('%Y-%m-%d %H:%M') }}
                 {% if expired %}
-                  <span class="badge badge-secondary">{{ _p('recruit', '已截止') }}</span>
+                  <span class="badge text-bg-secondary">{{ _p('recruit', '已截止') }}</span>
                 {% else %}
                   <span class="text-muted" style="font-size:12px;">{{ _p('recruit', '招聘中') }}</span>
                 {% endif %}
@@ -65,21 +65,21 @@
             </td>
             <td>
               <a href="{{ url_for('admin.recruit_application_index', job_id=j.id) }}"
-                 class="badge badge-info" title="{{ _p('recruit', '查看该岗位申请') }}">{{ j.applications_count() }}</a>
+                 class="badge text-bg-info" title="{{ _p('recruit', '查看该岗位申请') }}">{{ j.applications_count() }}</a>
             </td>
             <td>
               {% if j.is_enabled %}
-              <span class="badge badge-success">{{ _p('recruit', '启用') }}</span>
+              <span class="badge text-bg-success">{{ _p('recruit', '启用') }}</span>
               {% else %}
-              <span class="badge badge-secondary">{{ _p('recruit', '停用') }}</span>
+              <span class="badge text-bg-secondary">{{ _p('recruit', '停用') }}</span>
               {% endif %}
             </td>
             <td>
-              <a href="{{ url_for('admin.recruit_job_edit', jid=j.id) }}" class="btn btn-outline-primary btn-sm">
-                <i class="fas fa-edit"></i> {{ _p('recruit', '编辑') }}</a>
+              <a href="{{ url_for('admin.recruit_job_edit', jid=j.id) }}" class="btn btn-outline-primary btn-sm" title="{{ _p('recruit', '编辑') }}">
+                <i class="fas fa-edit"></i></a>
               <form method="post" action="{{ url_for('admin.recruit_job_delete', jid=j.id) }}" class="d-inline"
                     onsubmit="return confirm('{{ _p('recruit', '确认删除岗位「{title}」？删除后前台不再展示（申请记录保留）。').format(title=j.title) }}')">
-                <button class="btn btn-outline-danger btn-sm"><i class="fas fa-trash"></i></button>
+                <button class="btn btn-outline-danger btn-sm" title="{{ _p('recruit', '删除') }}"><i class="fas fa-trash"></i></button>
               </form>
             </td>
           </tr>

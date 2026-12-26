@@ -1,4 +1,4 @@
-/* ZhyCMS 教育行业主题样式（v2.6.3）— 明亮天蓝色调，展现青少年朝气 */
+/* ZhyCMS 教育行业主题样式（v2.6.3）— 明亮天蓝色调，展现青少年朝气（Bootstrap 5 原生栈） */
 body {
   font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
   color: #2c3e50;
@@ -92,7 +92,6 @@ a:hover { color: #ff9800; }
 }
 
 /* 通用组件 */
-.nav-item.dropdown:hover > .dropdown-menu { display: block; }
 .dropdown-menu { border-radius: 0; }
 .breadcrumb { background: transparent; padding: 0; }
 .article-content img { max-width: 100%; height: auto; }

@@ -31,7 +31,9 @@ python run.py
 
 ### 模板与前端
 
-- 后台基于 AdminLTE 3（Bootstrap 4），模板位于 `app/admin/templates/admin/`。
+- 后台基于 **AdminLTE 4 + Bootstrap 5**（v3.4.0 起固定 modern 栈），模板位于 `app/admin/templates/admin/`；弹窗/下拉等交互用 `data-bs-*` 与 `bootstrap.*` 原生 API。
+- 前台为**双栈**：官方主题（`manifest.assets.ui=bs5`）走 Bootstrap 5，未声明或声明 `bs4` 的主题走 Bootstrap 4.6；公共库统一由 `{{ ui_assets('frontend') }}` 输出，不写死 vendor 版本路径。
+- 插件前台模板（`{% extends theme_base %}`）必须用 `app/frontend/templates/_ui/stack.html` 的宏按 `current_ui_stack` 输出两栈不同的标记；插件后台模板固定 BS5。
 - 前台主题位于 `app/frontend/templates/themes/<主题>/`，主题的 CSS、字体等资源随主题目录存放。
 - 列表模板分页请使用全局助手 `frontend_pager_url`（兼容伪静态开关）。
 - 后台菜单新增项**必须同步加权限过滤**（参考 `app/admin/templates/admin/base.html` 的 `current_user.has_permission` / `has_any_permission` 判据）。
@@ -68,7 +70,14 @@ python run.py
 .venv/bin/python -m pytest tests/ -q
 .venv/bin/python scripts/check_excepts.py
 .venv/bin/python scripts/check_constants.py
+.venv/bin/python scripts/check_frontend_legacy.py   # 官方模板无 BS4 残留 + vendor 资产齐全
 .venv/bin/python scripts/check_release.py --version <当前版本>
+```
+
+需要排查某个主题的栈状态时，用检测工具：
+
+```bash
+.venv/bin/python scripts/check_theme_compat.py --theme <slug>
 ```
 
 `app` 与 `plugins` 已全量开启 `disallow_untyped_defs`：新增或修改的业务函数必须补齐参数与返回类型注解；测试函数本体不强制，但 fixture 与 helper 需要注解。

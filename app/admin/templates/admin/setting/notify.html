@@ -11,30 +11,30 @@
 {% block content %}
 <form method="post">
 <div class="alert alert-light border">
-  <i class="fas fa-info-circle mr-1"></i>{{ _('该配置仅对当前站点生效。不同站点可分别设置收件人与推送渠道，前台表单通知会发送到所属站点的配置。') }}
+  <i class="fas fa-info-circle me-1"></i>{{ _('该配置仅对当前站点生效。不同站点可分别设置收件人与推送渠道，前台表单通知会发送到所属站点的配置。') }}
 </div>
 <div class="row">
   <div class="col-md-5">
     <div class="card card-outline card-primary">
       <div class="card-header"><h3 class="card-title"><i class="fas fa-bell"></i> {{ _('通知总开关') }}</h3></div>
       <div class="card-body">
-        <div class="form-group">
-          <div class="icheck-primary">
-            <input type="checkbox" name="form_notify_enable" value="on" id="fne" {{ 'checked' if settings.form_notify_enable == 'on' }}>
-            <label for="fne">{{ _('开启前台表单提交通知（访客成功提交任意前台表单后推送）') }}</label>
+        <div class="mb-3">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="form_notify_enable" value="on" id="fne" {{ 'checked' if settings.form_notify_enable == 'on' }}>
+            <label class="form-check-label" for="fne">{{ _('开启前台表单提交通知（访客成功提交任意前台表单后推送）') }}</label>
           </div>
         </div>
-        <div class="form-group">
+        <div class="mb-3">
           <label>{{ _('推送渠道（可多选）') }}</label>
           <div>
             {% set channels = (settings.form_notify_channels or '').split(',') if settings.form_notify_channels else [] %}
-            <div class="icheck-primary d-inline mr-4">
-              <input type="checkbox" name="channels" value="email" id="ch-email" {{ 'checked' if 'email' in channels }}>
-              <label for="ch-email"><i class="fas fa-envelope"></i> {{ _('邮件通知') }}</label>
+            <div class="form-check d-inline me-4">
+              <input class="form-check-input" type="checkbox" name="channels" value="email" id="ch-email" {{ 'checked' if 'email' in channels }}>
+              <label class="form-check-label" for="ch-email"><i class="fas fa-envelope"></i> {{ _('邮件通知') }}</label>
             </div>
-            <div class="icheck-primary d-inline">
-              <input type="checkbox" name="channels" value="wework" id="ch-wework" {{ 'checked' if 'wework' in channels }}>
-              <label for="ch-wework"><i class="fab fa-weixin"></i> {{ _('企业微信 Webhook') }}</label>
+            <div class="form-check d-inline">
+              <input class="form-check-input" type="checkbox" name="channels" value="wework" id="ch-wework" {{ 'checked' if 'wework' in channels }}>
+              <label class="form-check-label" for="ch-wework"><i class="fab fa-weixin"></i> {{ _('企业微信 Webhook') }}</label>
             </div>
           </div>
         </div>
@@ -47,13 +47,13 @@
     <div class="card card-outline card-success">
       <div class="card-header"><h3 class="card-title"><i class="fab fa-weixin"></i> {{ _('企业微信 Webhook') }}</h3></div>
       <div class="card-body">
-        <div class="form-group">
+        <div class="mb-3">
           <label>{{ _('Webhook 地址（完整 URL）') }}</label>
           <input type="text" name="notify_wework_webhook" class="form-control"
             placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=xxx"
             value="{{ settings.notify_wework_webhook or '' }}">
         </div>
-        <div class="form-group">
+        <div class="mb-3">
           <label>{{ _('@ 手机号（多个用英文逗号分隔，可选）') }}</label>
           <input type="text" name="notify_wework_mobiles" class="form-control" placeholder="13800138000,13900139000"
             value="{{ settings.notify_wework_mobiles or '' }}">
@@ -67,55 +67,55 @@
     <div class="card card-outline card-warning">
       <div class="card-header"><h3 class="card-title"><i class="fas fa-envelope"></i> {{ _('邮件 SMTP 配置') }}</h3></div>
       <div class="card-body">
-        <div class="form-row">
-          <div class="form-group col-md-8">
+        <div class="row g-2">
+          <div class="mb-3 col-md-8">
             <label>{{ _('SMTP 服务器') }}</label>
             <input type="text" name="notify_email_smtp_host" class="form-control" placeholder="{{ _('如 smtp.qq.com') }}"
               value="{{ settings.notify_email_smtp_host or '' }}">
           </div>
-          <div class="form-group col-md-4">
+          <div class="mb-3 col-md-4">
             <label>{{ _('端口') }}</label>
             <input type="number" name="notify_email_smtp_port" class="form-control" placeholder="{{ _('465 / 587 / 25') }}"
               value="{{ settings.notify_email_smtp_port or 465 }}">
           </div>
         </div>
-        <div class="form-group">
-          <div class="icheck-primary">
-            <input type="checkbox" name="notify_email_smtp_ssl" value="on" id="ssl" {{ 'checked' if settings.notify_email_smtp_ssl == 'on' }}>
-            <label for="ssl">{{ _('使用 SSL/TLS（465 端口勾选；587 端口请取消勾选改用 STARTTLS）') }}</label>
+        <div class="mb-3">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="notify_email_smtp_ssl" value="on" id="ssl" {{ 'checked' if settings.notify_email_smtp_ssl == 'on' }}>
+            <label class="form-check-label" for="ssl">{{ _('使用 SSL/TLS（465 端口勾选；587 端口请取消勾选改用 STARTTLS）') }}</label>
           </div>
         </div>
-        <div class="form-group">
+        <div class="mb-3">
           <label>{{ _('SMTP 登录用户名') }}</label>
           <input type="text" name="notify_email_smtp_user" class="form-control" placeholder="{{ _('如 no-reply@example.com') }}"
             value="{{ settings.notify_email_smtp_user or '' }}">
         </div>
-        <div class="form-group">
+        <div class="mb-3">
           <label>{{ _('SMTP 登录密码 / 授权码') }}</label>
           <input type="password" name="notify_email_smtp_password" class="form-control" autocomplete="new-password"
             placeholder="{{ _('已配置（留空保持不变）') if settings.notify_email_smtp_password else _('尚未配置') }}">
           <small class="form-text text-muted">{{ _('QQ/163 等邮箱需使用「授权码」而非常规登录密码；保存后密码不回显。') }}</small>
         </div>
-        <div class="form-row">
-          <div class="form-group col-md-6">
+        <div class="row g-2">
+          <div class="mb-3 col-md-6">
             <label>{{ _('发件人邮箱') }}</label>
             <input type="email" name="notify_email_sender" class="form-control" placeholder="no-reply@example.com"
               value="{{ settings.notify_email_sender or '' }}">
           </div>
-          <div class="form-group col-md-6">
+          <div class="mb-3 col-md-6">
             <label>{{ _('发件人显示名') }}</label>
             <input type="text" name="notify_email_sender_name" class="form-control" placeholder="{{ _('企业官网线索中心') }}"
               value="{{ settings.notify_email_sender_name or '' }}">
           </div>
         </div>
-        <div class="form-group">
+        <div class="mb-3">
           <label>{{ _('接收人邮箱（多个用英文逗号分隔）') }}</label>
           <input type="text" name="notify_email_receivers" class="form-control" placeholder="admin@example.com,sales@example.com"
             value="{{ settings.notify_email_receivers or '' }}">
         </div>
       </div>
       <div class="card-footer">
-        <button type="submit" class="btn btn-primary btn-block"><i class="fas fa-save"></i> {{ _('保存通知配置') }}</button>
+        <button type="submit" class="btn btn-primary w-100"><i class="fas fa-save"></i> {{ _('保存通知配置') }}</button>
       </div>
     </div>
   </div>

@@ -1,4 +1,5 @@
 {% extends theme_base %}
+{% from '_ui/stack.html' import badge, text_align, space with context %}
 {% block title %}{{ _('会员中心') }} - {{ site_settings.site_name }}{% endblock %}
 
 {% block content %}
@@ -24,15 +25,15 @@
           {% endif %}
           <h5 class="mb-1">{{ member.display_name }}</h5>
           <small class="text-muted">@{{ member.username }}</small>
-          <div class="list-group list-group-flush text-left mt-3">
+          <div class="list-group list-group-flush {{ text_align('start') }} mt-3">
             <a href="{{ url_for('member_frontend.center') }}" class="list-group-item list-group-item-action active">
-              <i class="fas fa-tachometer-alt mr-2"></i>{{ _('会员中心') }}</a>
+              <i class="fas fa-tachometer-alt {{ space('end', 2) }}"></i>{{ _('会员中心') }}</a>
             <a href="{{ url_for('member_frontend.profile') }}" class="list-group-item list-group-item-action">
-              <i class="fas fa-user-edit mr-2"></i>{{ _('资料编辑') }}</a>
+              <i class="fas fa-user-edit {{ space('end', 2) }}"></i>{{ _('资料编辑') }}</a>
             <a href="{{ url_for('member_frontend.change_password') }}" class="list-group-item list-group-item-action">
-              <i class="fas fa-key mr-2"></i>{{ _('修改密码') }}</a>
+              <i class="fas fa-key {{ space('end', 2) }}"></i>{{ _('修改密码') }}</a>
             <a href="{{ url_for('member_frontend.logout') }}" class="list-group-item list-group-item-action text-danger">
-              <i class="fas fa-sign-out-alt mr-2"></i>{{ _('退出登录') }}</a>
+              <i class="fas fa-sign-out-alt {{ space('end', 2) }}"></i>{{ _('退出登录') }}</a>
           </div>
         </div>
       </div>
@@ -63,7 +64,7 @@
             <tr>
               <td style="width:120px;"><i class="fab fa-weixin text-success"></i> {{ _('微信') }}</td>
               <td>
-                {% if 'wechat' in bindings %}<span class="badge badge-success">{{ _('已绑定') }}</span>
+                {% if 'wechat' in bindings %}<span class="badge {{ badge('success') }}">{{ _('已绑定') }}</span>
                 {% else %}<a class="btn btn-sm btn-outline-success" href="{{ url_for('member_frontend.oauth_start', provider='wechat') }}">{{ _('去绑定') }}</a>{% endif %}
               </td>
             </tr>
@@ -72,7 +73,7 @@
             <tr>
               <td><i class="fab fa-qq text-primary"></i> QQ</td>
               <td>
-                {% if 'qq' in bindings %}<span class="badge badge-success">{{ _('已绑定') }}</span>
+                {% if 'qq' in bindings %}<span class="badge {{ badge('success') }}">{{ _('已绑定') }}</span>
                 {% else %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('member_frontend.oauth_start', provider='qq') }}">{{ _('去绑定') }}</a>{% endif %}
               </td>
             </tr>

@@ -105,51 +105,71 @@ def login() -> BaseResponse | str:
             log_login(username, 'failed', '账号或密码错误', user_id=user.id if user else None)
             return render_template('admin/login.html', username=username)
 
-        # 登录成功
-        # v3.1.9 VULN-008：登录前清空会话，丢弃攻击者预置的 session（会话固定）
-        session.clear()
-        login_user(user, remember=False)
-        user.reset_login_fail()
+        # v3.4.0：插件后台登录二次验证（如短信验证码）。
+        # 仅在密码校验通过后调用；返回响应则中断登录，由插件验证通过后
+        # 调用 finish_admin_login() 完成会话、登录日志与审计写入。
+        from .. import plugin_system
+        challenge = plugin_system.admin_login_challenge(user)
+        if challenge is not None:
+            audit_log(OP_LOGIN, MODULE_USER, target_id=user.id, target_name=username,
+                      detail={'ip': request.remote_addr or '',
+                              'stage': 'password_ok_second_factor'})
+            return challenge
 
-        # IP / 城市 + 异地提醒
-        ip = request.remote_addr or ''
-        last_ip = user.last_login_ip or ''
-        try:
-            city = locate_city(ip)
-        except Exception as exc:
-            # 归属地查询失败不阻断登录，城市留空
-            current_app.logger.warning('登录 IP 归属地查询失败（%s）：%s', ip, exc)
-            city = ''
-        abnormal = (Setting.get('login_abnormal_city_alert') == 'on'
-                    and is_abnormal_login(ip, last_ip))
-        if abnormal:
-            session['login_abnormal_alert'] = {
-                'city': city or '未知',
-                'ip': ip,
-                'time': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
-            }
-
-        user.last_login_at = datetime.now()
-        user.last_login_ip = ip
-        if city:
-            user.last_login_city = city
-        db.session.commit()
-
-        log_login(username, 'success', user_id=user.id, city=city)
-        audit_log(OP_LOGIN, MODULE_USER, target_id=user.id, target_name=username,
-                  detail={'ip': ip, 'city': city, 'abnormal': abnormal})
-
-        # 安全修复（v2.4.1）：拒绝协议相对 URL（如 //evil.com），
-        # 只允许站内相对路径，杜绝开放重定向钓鱼
-        next_url = request.args.get('next') or ''
-        if (not next_url
-                or not next_url.startswith('/')
-                or next_url.startswith('//')
-                or next_url.startswith('/\\')):
-            next_url = url_for('admin.dashboard')
-        return redirect(next_url)
+        return redirect(finish_admin_login(user, request.args.get('next') or ''))
 
     return render_template('admin/login.html')
+
+
+def _safe_next_url(raw: str) -> str:
+    """安全跳转地址：仅允许站内相对路径（v2.4.1 防开放重定向）。"""
+    if (not raw
+            or not raw.startswith('/')
+            or raw.startswith('//')
+            or raw.startswith('/\\')):
+        return url_for('admin.dashboard')
+    return raw
+
+
+def finish_admin_login(user: User, next_url: str = '') -> str:
+    """完成登录：写会话、更新最近登录信息、记录登录日志与审计。
+
+    二次验证插件在验证码校验通过后调用；无二次验证时由 login() 直接调用。
+    返回安全跳转地址（默认后台首页）。
+    """
+    # v3.1.9 VULN-008：登录前清空会话，丢弃攻击者预置的 session（会话固定）
+    session.clear()
+    login_user(user, remember=False)
+    user.reset_login_fail()
+
+    # IP / 城市 + 异地提醒
+    ip = request.remote_addr or ''
+    last_ip = user.last_login_ip or ''
+    try:
+        city = locate_city(ip)
+    except Exception as exc:
+        # 归属地查询失败不阻断登录，城市留空
+        current_app.logger.warning('登录 IP 归属地查询失败（%s）：%s', ip, exc)
+        city = ''
+    abnormal = (Setting.get('login_abnormal_city_alert') == 'on'
+                and is_abnormal_login(ip, last_ip))
+    if abnormal:
+        session['login_abnormal_alert'] = {
+            'city': city or '未知',
+            'ip': ip,
+            'time': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+        }
+
+    user.last_login_at = datetime.now()
+    user.last_login_ip = ip
+    if city:
+        user.last_login_city = city
+    db.session.commit()
+
+    log_login(user.username, 'success', user_id=user.id, city=city)
+    audit_log(OP_LOGIN, MODULE_USER, target_id=user.id, target_name=user.username,
+              detail={'ip': ip, 'city': city, 'abnormal': abnormal})
+    return _safe_next_url(next_url)
 
 
 def divmax(a: int, b: int) -> tuple[int, int]:

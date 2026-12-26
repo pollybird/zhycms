@@ -35,9 +35,9 @@
           <dt class="col-sm-4">{{ _('状态') }}</dt>
           <dd class="col-sm-8">
             {% if site.status == 'open' %}
-            <span class="badge badge-success">{{ _('开放') }}</span>
+            <span class="badge text-bg-success">{{ _('开放') }}</span>
             {% else %}
-            <span class="badge badge-secondary">{{ _('维护中') }}</span>
+            <span class="badge text-bg-secondary">{{ _('维护中') }}</span>
             {% endif %}
           </dd>
           <dt class="col-sm-4">{{ _('server_name') }}</dt>
@@ -56,23 +56,23 @@
         {% if certificate.configured %}
         <p class="mb-1">
           {% if certificate.status == 'expired' %}
-          <span class="badge badge-danger">{{ _('已过期') }}</span>
+          <span class="badge text-bg-danger">{{ _('已过期') }}</span>
           {% elif certificate.status == 'invalid' %}
-          <span class="badge badge-danger">{{ _('证书解析失败') }}</span>
+          <span class="badge text-bg-danger">{{ _('证书解析失败') }}</span>
           {% elif certificate.status == 'expiring' %}
-          <span class="badge badge-warning">{{ _('即将到期') }}</span>
+          <span class="badge text-bg-warning">{{ _('即将到期') }}</span>
           {% else %}
-          <span class="badge badge-success">{{ _('已配置') }}</span>
+          <span class="badge text-bg-success">{{ _('已配置') }}</span>
           {% endif %}
           {% if certificate.days_left is not none %}
-          <span class="ml-2">{{ _('剩余 %(days)s 天', days=certificate.days_left) }}</span>
+          <span class="ms-2">{{ _('剩余 %(days)s 天', days=certificate.days_left) }}</span>
           {% endif %}
         </p>
         <p class="text-muted small mb-0">
           {{ _('到期时间') }}：{{ certificate.expires_at or '-' }}
         </p>
         {% else %}
-        <p class="mb-0"><span class="badge badge-secondary">{{ _('未配置') }}</span></p>
+        <p class="mb-0"><span class="badge text-bg-secondary">{{ _('未配置') }}</span></p>
         <p class="text-muted small mb-0">{{ _('未找到该域名的 Let\'s Encrypt 证书，可先按 HTTP 部署。') }}</p>
         {% endif %}
       </div>

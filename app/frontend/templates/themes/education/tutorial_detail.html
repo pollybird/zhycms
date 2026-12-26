@@ -19,7 +19,7 @@
         <h1 class="h3 mb-3">{{ tutorial.title }}</h1>
         <div class="d-flex flex-wrap gap-3 text-muted small mb-3">
           <span><i class="fas fa-folder"></i> {{ tutorial.category.name }}</span>
-          <span><span class="badge badge-{{ 'success' if tutorial.difficulty=='beginner' else 'warning' if tutorial.difficulty=='intermediate' else 'danger' }}">{{ tutorial.difficulty_label }}</span></span>
+          <span><span class="badge text-bg-{{ 'success' if tutorial.difficulty=='beginner' else 'warning' if tutorial.difficulty=='intermediate' else 'danger' }}">{{ tutorial.difficulty_label }}</span></span>
           <span><i class="fas fa-clock"></i> {{ tutorial.duration }}{{ _('分钟') }}</span>
           <span><i class="fas fa-eye"></i> {{ tutorial.view_count }}{{ _('次浏览') }}</span>
           <span><i class="fas fa-calendar"></i> {{ tutorial.created_at|date }}</span>
@@ -51,7 +51,7 @@
         </a>
         {% endif %}
       </div>
-      <div class="col-6 text-right">
+      <div class="col-6 text-end">
         {% if next_tutorial %}
         <a href="{{ url_for('tutorial_frontend.tutorial_detail', slug=next_tutorial.slug) }}" class="card text-decoration-none">
           <div class="card-body">

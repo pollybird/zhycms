@@ -11,9 +11,9 @@
     <h3 class="card-title">{{ _('碎片分组列表') }}</h3>
   </div>
   <div class="card-body">
-    <form method="post" action="{{ url_for('admin.fragment_group_create') }}" class="form-inline mb-3">
-      <input type="text" name="name" class="form-control form-control-sm mr-2" placeholder="{{ _('分组名称') }}" required>
-      <input type="number" name="sort_order" class="form-control form-control-sm mr-2" placeholder="{{ _('排序') }}" value="0" style="width:90px;">
+    <form method="post" action="{{ url_for('admin.fragment_group_create') }}" class="d-flex flex-wrap align-items-center mb-3">
+      <input type="text" name="name" class="form-control form-control-sm me-2" placeholder="{{ _('分组名称') }}" required>
+      <input type="number" name="sort_order" class="form-control form-control-sm me-2" placeholder="{{ _('排序') }}" value="0" style="width:90px;">
       <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> {{ _('新增分组') }}</button>
     </form>
 
@@ -26,11 +26,13 @@
           <td>{{ g.sort_order }}</td>
           <td>{{ g.fragments.filter_by(is_deleted=False).count() }}</td>
           <td>
-            <a href="{{ url_for('admin.fragment_index', gid=g.id) }}" class="btn btn-info btn-sm">{{ _('查看碎片') }}</a>
-            <button type="button" class="btn btn-default btn-sm" onclick="edit_group({{ g.id }}, '{{ g.name }}', {{ g.sort_order }})"><i class="fas fa-edit"></i> {{ _('编辑') }}</button>
-            <form method="post" action="{{ url_for('admin.fragment_group_delete', gid=g.id) }}" class="d-inline" onsubmit="return confirm('{{ _('确认删除？') }}')">
-              <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i> {{ _('删除') }}</button>
-            </form>
+            <div class="btn-group btn-group-sm">
+              <a href="{{ url_for('admin.fragment_index', gid=g.id) }}" class="btn btn-info" title="{{ _('查看碎片') }}"><i class="fas fa-list"></i></a>
+              <button type="button" class="btn btn-secondary" onclick="edit_group({{ g.id }}, '{{ g.name }}', {{ g.sort_order }})" title="{{ _('编辑') }}"><i class="fas fa-edit"></i></button>
+              <form method="post" action="{{ url_for('admin.fragment_group_delete', gid=g.id) }}" class="d-inline" onsubmit="return confirm('{{ _('确认删除？') }}')">
+                <button class="btn btn-danger" title="{{ _('删除') }}"><i class="fas fa-trash"></i></button>
+              </form>
+            </div>
           </td>
         </tr>
         {% else %}
@@ -44,11 +46,11 @@
 <div class="modal fade" id="edit-modal" tabindex="-1">
   <div class="modal-dialog"><div class="modal-content">
     <form method="post" id="edit-form">
-      <div class="modal-header"><h5 class="modal-title">{{ _('编辑分组') }}</h5><button type="button" class="close" data-dismiss="modal">&times;</button></div>
+      <div class="modal-header"><h5 class="modal-title">{{ _('编辑分组') }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('关闭') }}"></button></div>
       <div class="modal-body">
         <input type="hidden" name="id" id="edit-id">
-        <div class="form-group"><label>{{ _('名称') }}</label><input type="text" name="name" id="edit-name" class="form-control" required></div>
-        <div class="form-group"><label>{{ _('排序') }}</label><input type="number" name="sort_order" id="edit-sort" class="form-control"></div>
+        <div class="mb-3"><label>{{ _('名称') }}</label><input type="text" name="name" id="edit-name" class="form-control" required></div>
+        <div class="mb-3"><label>{{ _('排序') }}</label><input type="number" name="sort_order" id="edit-sort" class="form-control"></div>
       </div>
       <div class="modal-footer"><button class="btn btn-primary">{{ _('保存') }}</button></div>
     </form>
@@ -63,7 +65,7 @@ function edit_group(id, name, sort){
   $('#edit-name').val(name);
   $('#edit-sort').val(sort);
   $('#edit-form').attr('action', '{{ url_for("admin.fragment_group_edit", gid=0) }}'.replace('/0', '/' + id));
-  $('#edit-modal').modal('show');
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('edit-modal')).show();
 }
 </script>
 {% endblock %}

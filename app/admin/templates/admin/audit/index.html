@@ -11,7 +11,7 @@
     <h3 class="card-title">{{ _('筛选') }}</h3>
   </div>
   <div class="card-body">
-    <form method="get" class="form-row">
+    <form method="get" class="row g-2">
       <div class="col-md-3">
         <label class="small">{{ _('关键词') }}</label>
         <input type="text" name="keyword" class="form-control form-control-sm" value="{{ keyword or '' }}" placeholder="{{ _('详情/目标/账号/IP') }}">
@@ -57,9 +57,9 @@
       </div>
       <div class="col-md-8 pt-4">
         <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-search"></i> {{ _('筛选') }}</button>
-        <a href="{{ url_for('admin.audit_index') }}" class="btn btn-default btn-sm">{{ _('重置') }}</a>
+        <a href="{{ url_for('admin.audit_index') }}" class="btn btn-secondary btn-sm">{{ _('重置') }}</a>
         <a href="{{ url_for('admin.audit_export', **request.args) }}" class="btn btn-success btn-sm"><i class="fas fa-file-export"></i> {{ _('导出') }}</a>
-        <button type="button" class="btn btn-danger btn-sm" data-toggle="modal" data-target="#clean-modal"><i class="fas fa-broom"></i> {{ _('清理') }}</button>
+        <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#clean-modal"><i class="fas fa-broom"></i> {{ _('清理') }}</button>
       </div>
     </form>
   </div>
@@ -94,10 +94,10 @@
           </td>
           <td>
             {% if log.username %}<span>{{ log.nickname or log.username }}</span>
-            {% if log.user_id and log.user and log.user.is_super %}<span class="badge badge-danger ml-1" style="font-size:10px;">{{ _('超管') }}</span>{% endif %}
+            {% if log.user_id and log.user and log.user.is_super %}<span class="badge text-bg-danger ms-1" style="font-size:10px;">{{ _('超管') }}</span>{% endif %}
             {% else %}<span class="text-muted">{{ _('系统') }}</span>{% endif %}
           </td>
-          <td><span class="badge badge-info">{{ op_labels.get(log.op_type, log.op_type or '') }}</span></td>
+          <td><span class="badge text-bg-info">{{ op_labels.get(log.op_type, log.op_type or '') }}</span></td>
           <td>{{ module_labels.get(log.module, log.module or '') }}</td>
           <td>{{ log.target_id or '-' }}</td>
           <td>{{ log.target_name or '' }}{% if log.detail %} <span class="text-muted small">{{ log.detail }}</span>{% endif %}</td>
@@ -120,7 +120,7 @@
 <div class="modal fade" id="clean-modal" tabindex="-1">
   <div class="modal-dialog"><div class="modal-content">
     <form method="post" action="{{ url_for('admin.audit_clean') }}">
-      <div class="modal-header bg-danger text-white"><h5 class="modal-title">{{ _('清理审计记录') }}</h5><button type="button" class="close" data-dismiss="modal">&times;</button></div>
+      <div class="modal-header bg-danger text-white"><h5 class="modal-title">{{ _('清理审计记录') }}</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{{ _('关闭') }}"></button></div>
       <div class="modal-body">
         <label>{{ _('清理范围') }}</label>
         <select name="days" class="form-control">
@@ -131,7 +131,7 @@
         </select>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-default" data-dismiss="modal">{{ _('取消') }}</button>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ _('取消') }}</button>
         <button type="submit" class="btn btn-danger"><i class="fas fa-broom"></i> {{ _('确认清理') }}</button>
       </div>
     </form>

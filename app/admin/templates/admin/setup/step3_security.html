@@ -3,7 +3,7 @@
 <h5 class="mb-3"><i class="fas fa-shield-alt"></i> {{ _('安全与管理员') }}</h5>
 
 <form method="post" action="{{ url_for('setup.save_step', step=3) }}" autocomplete="off">
-  <div class="form-group">
+  <div class="mb-3">
     <label><strong>{{ _('敏感配置加密算法') }}</strong></label>
     <small class="text-muted d-block mb-2">
       {{ _('仅在新安装时选择，安装完成后不可更改。') }}
@@ -20,7 +20,7 @@
       <input type="radio" id="crypto_gm" name="crypto_profile" value="gm"
              {{ 'checked' if crypto_profile == 'gm' else '' }} {{ 'disabled' if not gm_available else '' }}>
       <strong>{{ _('国密算法') }}</strong>
-      <span class="badge badge-{{ 'success' if gm_available else 'warning' }}">
+      <span class="badge text-bg-{{ 'success' if gm_available else 'warning' }}">
         {{ _('可用') if gm_available else _('依赖不可用') }}
       </span>
       <small class="text-muted d-block">
@@ -31,22 +31,22 @@
   </div>
 
   <hr>
-  <div class="form-group">
+  <div class="mb-3">
     <label>{{ _('管理员账号') }} <span class="text-danger">*</span></label>
     <input type="text" name="username" class="form-control" minlength="3" required
            value="{{ security.username or '' }}" placeholder="{{ _('至少 3 个字符') }}" autofocus>
   </div>
-  <div class="form-group">
+  <div class="mb-3">
     <label>{{ _('管理员昵称') }}</label>
     <input type="text" name="nickname" class="form-control"
            value="{{ security.nickname or '' }}" placeholder="{{ _('显示在后台，如：超级管理员') }}">
   </div>
-  <div class="form-group">
+  <div class="mb-3">
     <label>{{ _('登录密码') }} <span class="text-danger">*</span></label>
     <input type="password" name="password" class="form-control" required
            minlength="{{ password_policy.min_length }}" placeholder="{{ password_policy_hint() }}">
   </div>
-  <div class="form-group">
+  <div class="mb-3">
     <label>{{ _('确认密码') }} <span class="text-danger">*</span></label>
     <input type="password" name="password_confirm" class="form-control" required
            minlength="{{ password_policy.min_length }}" placeholder="{{ _('再次输入密码') }}">
