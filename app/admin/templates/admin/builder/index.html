@@ -41,12 +41,12 @@
         </td>
         <td>{{ p.published_at.strftime('%Y-%m-%d %H:%M') if p.published_at else '—' }}</td>
         <td>
-          <a href="{{ url_for('admin.builder_editor', pid=p.id) }}" class="btn btn-primary btn-sm">
-            <i class="fas fa-edit"></i> 可视化编辑</a>
+          <a href="{{ url_for('admin.builder_editor', pid=p.id) }}" class="btn btn-primary btn-sm" title="可视化编辑">
+            <i class="fas fa-edit"></i></a>
           {% if scope != 'home' %}
           <form method="post" action="{{ url_for('admin.builder_page_delete', pid=p.id) }}"
                 class="d-inline" onsubmit="return confirm('删除后该页面将回退到主题手写模板，确定？')">
-            <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+            <button class="btn btn-danger btn-sm" title="删除"><i class="fas fa-trash"></i></button>
           </form>
           {% endif %}
         </td>
@@ -80,7 +80,7 @@
             <form method="post" action="{{ url_for('admin.builder_page_create') }}" class="d-inline">
               <input type="hidden" name="scope" value="{{ scope }}">
               <input type="hidden" name="column_id" value="{{ col.id }}">
-              <button class="btn btn-outline-primary btn-sm"><i class="fas fa-plus"></i> 可视化构建</button>
+              <button class="btn btn-outline-primary btn-sm" title="可视化构建"><i class="fas fa-plus"></i></button>
             </form>
           </td>
         </tr>

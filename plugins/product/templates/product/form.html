@@ -22,7 +22,7 @@
         <tr class="spec-row">
           <td><input type="text" class="form-control form-control-sm spec-name" value="{{ it.name }}" placeholder="{{ _p('product', '如：型号') }}"></td>
           <td><input type="text" class="form-control form-control-sm spec-value" value="{{ it.value }}"></td>
-          <td><button type="button" class="btn btn-outline-danger btn-sm py-0" onclick="removeRow(this)"><i class="fas fa-times"></i></button></td>
+          <td><button type="button" class="btn btn-outline-danger btn-sm py-0" onclick="removeRow(this)" title="{{ _p('product', '删除该行') }}"><i class="fas fa-times"></i></button></td>
         </tr>
         {% endfor %}
       </tbody>
@@ -359,7 +359,7 @@
     tr.innerHTML =
       '<td><input type="text" class="form-control form-control-sm spec-name" placeholder="{{ _p('product', '如：型号') }}"></td>' +
       '<td><input type="text" class="form-control form-control-sm spec-value"></td>' +
-      '<td><button type="button" class="btn btn-outline-danger btn-sm py-0" onclick="removeRow(this)"><i class="fas fa-times"></i></button></td>';
+      '<td><button type="button" class="btn btn-outline-danger btn-sm py-0" onclick="removeRow(this)" title="{{ _p('product', '删除该行') }}"><i class="fas fa-times"></i></button></td>';
     tbody.appendChild(tr);
     tr.querySelector('.spec-name').focus();
   }

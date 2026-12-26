@@ -80,7 +80,7 @@
             </form>
             <form method="post" action="{{ url_for('admin.recruit_application_delete', aid=a.id) }}" class="d-inline"
                   onsubmit="return confirm('{{ _p('recruit', '确认删除「{name}」的申请记录？（简历文件保留在上传目录）').format(name=a.name) }}')">
-              <button class="btn btn-outline-danger btn-sm"><i class="fas fa-trash"></i></button>
+              <button class="btn btn-outline-danger btn-sm" title="{{ _p('recruit', '删除申请记录') }}"><i class="fas fa-trash"></i></button>
             </form>
           </td>
         </tr>

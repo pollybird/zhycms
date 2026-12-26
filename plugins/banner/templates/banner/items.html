@@ -53,16 +53,18 @@
               {% else %}<span class="badge text-bg-secondary">{{ _p('banner', '停用') }}</span>{% endif %}
             </td>
             <td>
-              <a href="{{ url_for('admin.banner_item_edit', gid=group.id, bid=b.id) }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-edit"></i> {{ _p('banner', '编辑') }}</a>
-              <form method="post" action="{{ url_for('admin.banner_item_toggle', gid=group.id, bid=b.id) }}" class="d-inline">
-                <button class="btn btn-{{ 'warning' if b.is_enabled else 'success' }} btn-sm">
-                  <i class="fas fa-toggle-{{ 'on' if b.is_enabled else 'off' }}"></i> {{ _p('banner', '停用') if b.is_enabled else _p('banner', '启用') }}
-                </button>
-              </form>
-              <form method="post" action="{{ url_for('admin.banner_item_delete', gid=group.id, bid=b.id) }}" class="d-inline"
-                    onsubmit="return confirm('{{ _p('banner', '确认删除该图片？') }}')">
-                <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i> {{ _p('banner', '删除') }}</button>
-              </form>
+              <div class="btn-group btn-group-sm">
+                <a href="{{ url_for('admin.banner_item_edit', gid=group.id, bid=b.id) }}" class="btn btn-outline-secondary" title="{{ _p('banner', '编辑') }}"><i class="fas fa-edit"></i></a>
+                <form method="post" action="{{ url_for('admin.banner_item_toggle', gid=group.id, bid=b.id) }}" class="d-inline">
+                  <button class="btn btn-{{ 'warning' if b.is_enabled else 'success' }}" title="{{ _p('banner', '停用') if b.is_enabled else _p('banner', '启用') }}">
+                    <i class="fas fa-toggle-{{ 'on' if b.is_enabled else 'off' }}"></i>
+                  </button>
+                </form>
+                <form method="post" action="{{ url_for('admin.banner_item_delete', gid=group.id, bid=b.id) }}" class="d-inline"
+                      onsubmit="return confirm('{{ _p('banner', '确认删除该图片？') }}')">
+                  <button class="btn btn-danger" title="{{ _p('banner', '删除') }}"><i class="fas fa-trash"></i></button>
+                </form>
+              </div>
             </td>
           </tr>
           {% else %}

@@ -147,10 +147,10 @@
           </td>
           <td>
             <div class="btn-group btn-group-sm">
-              <a href="{{ url_for('admin.backup_download', bid=b.id) }}" class="btn btn-secondary"><i class="fas fa-download"></i> {{ _('下载') }}</a>
-              <button type="button" class="btn btn-warning" data-bid="{{ b.id }}" data-filename="{{ b.filename }}" onclick="confirm_restore(this)"><i class="fas fa-undo"></i> {{ _('恢复') }}</button>
+              <a href="{{ url_for('admin.backup_download', bid=b.id) }}" class="btn btn-secondary" title="{{ _('下载') }}"><i class="fas fa-download"></i></a>
+              <button type="button" class="btn btn-warning" data-bid="{{ b.id }}" data-filename="{{ b.filename }}" onclick="confirm_restore(this)" title="{{ _('恢复') }}"><i class="fas fa-undo"></i></button>
               <form method="post" action="{{ url_for('admin.backup_delete', bid=b.id) }}" class="d-inline" onsubmit="return confirm('{{ _('确认删除该备份？') }}');">
-                <button class="btn btn-danger"><i class="fas fa-trash"></i></button>
+                <button class="btn btn-danger" title="{{ _('删除') }}"><i class="fas fa-trash"></i></button>
               </form>
             </div>
           </td>

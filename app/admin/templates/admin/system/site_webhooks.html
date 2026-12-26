@@ -55,19 +55,21 @@
           </td>
           <td>{{ s.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
           <td>
-            <a href="{{ url_for('admin.site_webhook_edit', sid=s.id) }}" class="btn btn-sm btn-outline-primary">{{ _('编辑') }}</a>
-            <a href="{{ url_for('admin.site_webhook_events', subscription_id=s.id) }}" class="btn btn-sm btn-outline-secondary">{{ _('记录') }}</a>
-            <form method="post" action="{{ url_for('admin.site_webhook_test', sid=s.id) }}" class="d-inline">
-              <button type="submit" class="btn btn-sm btn-outline-info">{{ _('发送测试') }}</button>
-            </form>
-            <form method="post" action="{{ url_for('admin.site_webhook_rotate', sid=s.id) }}" class="d-inline"
-                  onsubmit="return confirm('{{ _('确定轮换密钥？旧密钥将立即失效。') }}')">
-              <button type="submit" class="btn btn-sm btn-outline-warning">{{ _('轮换密钥') }}</button>
-            </form>
-            <form method="post" action="{{ url_for('admin.site_webhook_delete', sid=s.id) }}" class="d-inline"
-                  onsubmit="return confirm('{{ _('确定删除该订阅及其投递记录？') }}')">
-              <button type="submit" class="btn btn-sm btn-outline-danger">{{ _('删除') }}</button>
-            </form>
+            <div class="btn-group btn-group-sm">
+              <a href="{{ url_for('admin.site_webhook_edit', sid=s.id) }}" class="btn btn-outline-primary" title="{{ _('编辑') }}"><i class="fas fa-edit"></i></a>
+              <a href="{{ url_for('admin.site_webhook_events', subscription_id=s.id) }}" class="btn btn-outline-secondary" title="{{ _('投递记录') }}"><i class="fas fa-list"></i></a>
+              <form method="post" action="{{ url_for('admin.site_webhook_test', sid=s.id) }}" class="d-inline">
+                <button type="submit" class="btn btn-outline-info" title="{{ _('发送测试') }}"><i class="fas fa-paper-plane"></i></button>
+              </form>
+              <form method="post" action="{{ url_for('admin.site_webhook_rotate', sid=s.id) }}" class="d-inline"
+                    onsubmit="return confirm('{{ _('确定轮换密钥？旧密钥将立即失效。') }}')">
+                <button type="submit" class="btn btn-outline-warning" title="{{ _('轮换密钥') }}"><i class="fas fa-key"></i></button>
+              </form>
+              <form method="post" action="{{ url_for('admin.site_webhook_delete', sid=s.id) }}" class="d-inline"
+                    onsubmit="return confirm('{{ _('确定删除该订阅及其投递记录？') }}')">
+                <button type="submit" class="btn btn-outline-danger" title="{{ _('删除') }}"><i class="fas fa-trash"></i></button>
+              </form>
+            </div>
           </td>
         </tr>
         {% else %}

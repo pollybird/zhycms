@@ -26,11 +26,13 @@
           <td>{{ g.sort_order }}</td>
           <td>{{ g.fragments.filter_by(is_deleted=False).count() }}</td>
           <td>
-            <a href="{{ url_for('admin.fragment_index', gid=g.id) }}" class="btn btn-info btn-sm">{{ _('查看碎片') }}</a>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="edit_group({{ g.id }}, '{{ g.name }}', {{ g.sort_order }})"><i class="fas fa-edit"></i> {{ _('编辑') }}</button>
-            <form method="post" action="{{ url_for('admin.fragment_group_delete', gid=g.id) }}" class="d-inline" onsubmit="return confirm('{{ _('确认删除？') }}')">
-              <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i> {{ _('删除') }}</button>
-            </form>
+            <div class="btn-group btn-group-sm">
+              <a href="{{ url_for('admin.fragment_index', gid=g.id) }}" class="btn btn-info" title="{{ _('查看碎片') }}"><i class="fas fa-list"></i></a>
+              <button type="button" class="btn btn-secondary" onclick="edit_group({{ g.id }}, '{{ g.name }}', {{ g.sort_order }})" title="{{ _('编辑') }}"><i class="fas fa-edit"></i></button>
+              <form method="post" action="{{ url_for('admin.fragment_group_delete', gid=g.id) }}" class="d-inline" onsubmit="return confirm('{{ _('确认删除？') }}')">
+                <button class="btn btn-danger" title="{{ _('删除') }}"><i class="fas fa-trash"></i></button>
+              </form>
+            </div>
           </td>
         </tr>
         {% else %}

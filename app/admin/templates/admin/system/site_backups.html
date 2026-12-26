@@ -62,13 +62,13 @@
               <td>{{ b.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
               <td>
                 <a class="btn btn-xs btn-info"
-                   href="{{ url_for('admin.site_backup_download', token=b.download_token) }}">
-                  <i class="fas fa-download"></i> {{ _('下载') }}
+                   href="{{ url_for('admin.site_backup_download', token=b.download_token) }}" title="{{ _('下载') }}">
+                  <i class="fas fa-download"></i>
                 </a>
                 <form method="post" action="{{ url_for('admin.site_backup_delete', sid=site.id) }}"
                       class="d-inline" onsubmit="return confirm('{{ _('确定删除该备份？') }}');">
                   <input type="hidden" name="filename" value="{{ b.filename }}">
-                  <button class="btn btn-xs btn-danger"><i class="fas fa-trash"></i></button>
+                  <button class="btn btn-xs btn-danger" title="{{ _('删除') }}"><i class="fas fa-trash"></i></button>
                 </form>
               </td>
             </tr>
