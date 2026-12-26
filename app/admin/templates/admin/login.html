@@ -1,5 +1,16 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+{# 登录页背景预设：低饱和渐变，白卡片对比度稳定；无 cookie 时每次随机，选中后写 cookie 沿用 #}
+{% set _bg_presets = {
+  'mist':   (_('雾蓝'), 'linear-gradient(135deg, #9db4c8 0%, #6d8ba6 100%)'),
+  'sage':   (_('灰绿'), 'linear-gradient(135deg, #a3b8a8 0%, #76907d 100%)'),
+  'sand':   (_('暖沙'), 'linear-gradient(135deg, #cbb49a 0%, #a68a6d 100%)'),
+  'indigo': (_('靛青'), 'linear-gradient(135deg, #8e9bb5 0%, #5f708f 100%)'),
+  'violet': (_('紫灰'), 'linear-gradient(135deg, #a89bbd 0%, #7e7196 100%)'),
+  'slate':  (_('炭灰'), 'linear-gradient(135deg, #9aa1a8 0%, #6c747b 100%)'),
+} %}
+{% set _saved_bg = request.cookies.get('zhycms_login_bg') %}
+{% set _bg = _saved_bg if _saved_bg in _bg_presets else _bg_presets.keys() | list | random %}
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
@@ -10,12 +21,31 @@
   {# 登录页只取 modern 样式，不加载后台 JS 包（无需 jQuery / Bootstrap 脚本） #}
   {{ ui_assets('admin').css }}
   <style>
-    body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
     .login-box { width: 380px; }
     .login-card-body { border-radius: 4px; }
+    .login-logo { color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
+    /* 背景色选择：右上角色点，选中项加白边标记 */
+    .login-bg-picker { position: fixed; top: 16px; right: 16px; display: flex; gap: 8px; z-index: 10; }
+    .login-bg-dot {
+      width: 22px; height: 22px; padding: 0; cursor: pointer;
+      border: 2px solid rgba(255, 255, 255, .65); border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+      transition: transform .15s ease, border-color .15s ease;
+    }
+    .login-bg-dot:hover { transform: scale(1.12); }
+    .login-bg-dot.active { border-color: #fff; box-shadow: 0 0 0 2px rgba(255, 255, 255, .55); }
   </style>
 </head>
-<body class="login-page zhycms-modern">
+<body class="login-page zhycms-modern" style="background: {{ _bg_presets[_bg][1] }};">
+<div class="login-bg-picker" id="login-bg-picker" role="group" aria-label="{{ _('登录页背景色') }}">
+  {% for key, preset in _bg_presets.items() %}
+  <button type="button" class="login-bg-dot {{ 'active' if key == _bg }}"
+          data-bg-key="{{ key }}" data-bg-css="{{ preset[1] }}"
+          title="{{ preset[0] }}" aria-label="{{ preset[0] }}"
+          aria-pressed="{{ 'true' if key == _bg else 'false' }}"
+          style="background: {{ preset[1] }};"></button>
+  {% endfor %}
+</div>
 <div class="login-box">
   <div class="login-logo"><b>{{ cms_name }}</b></div>
   <div class="card">
@@ -66,6 +96,25 @@
     if (!img) return;
     img.addEventListener('click', function () {
       img.src = "{{ url_for('admin_auth.captcha') }}?t=" + Date.now();
+    });
+  })();
+
+  // 背景色切换：即时生效并写入一年期 cookie（纯外观偏好，非敏感数据）
+  (function () {
+    var picker = document.getElementById('login-bg-picker');
+    if (!picker) return;
+    picker.addEventListener('click', function (ev) {
+      var dot = ev.target.closest('.login-bg-dot');
+      if (!dot) return;
+      document.body.style.background = dot.getAttribute('data-bg-css');
+      var dots = picker.querySelectorAll('.login-bg-dot');
+      Array.prototype.forEach.call(dots, function (el) {
+        var on = el === dot;
+        el.classList.toggle('active', on);
+        el.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      document.cookie = 'zhycms_login_bg=' + encodeURIComponent(dot.getAttribute('data-bg-key')) +
+        '; path=/; max-age=31536000; samesite=lax';
     });
   })();
 </script>

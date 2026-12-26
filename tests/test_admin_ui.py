@@ -57,6 +57,33 @@ def test_login_captcha_refresh_is_native(client) -> None:
     assert '$(' not in html
 
 
+def test_login_background_picker_renders_presets(client) -> None:
+    """登录页渲染全部背景预设，默认选中其中一个并写入 cookie 的脚本。"""
+    html = _html(client.get('/admin/login'))
+    assert 'id="login-bg-picker"' in html
+    assert html.count('class="login-bg-dot') == 6
+    assert html.count('class="login-bg-dot active') == 1
+    assert 'zhycms_login_bg' in html
+
+
+def test_login_background_uses_saved_cookie(client) -> None:
+    """cookie 指定的背景在服务端直接生效，避免页面加载后闪烁。"""
+    client.set_cookie('zhycms_login_bg', 'sage')
+    html = _html(client.get('/admin/login'))
+    assert 'linear-gradient(135deg, #a3b8a8 0%, #76907d 100%)' in html
+    assert html.count('class="login-bg-dot active') == 1
+
+
+def test_login_background_invalid_cookie_falls_back(client) -> None:
+    """cookie 值非法时回退到预设（随机），页面仍正常渲染。"""
+    client.set_cookie('zhycms_login_bg', 'not-a-preset')
+    resp = client.get('/admin/login')
+    assert resp.status_code == 200
+    html = _html(resp)
+    assert 'style="background: linear-gradient(135deg,' in html
+    assert html.count('class="login-bg-dot active') == 1
+
+
 def test_admin_layout_uses_adminlte4_structure(admin_client) -> None:
     resp = admin_client.get('/admin/')
     assert resp.status_code == 200
