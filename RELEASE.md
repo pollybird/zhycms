@@ -1,6 +1,6 @@
 # 发布流程（RELEASE Checklist）
 
-本文件是 ZhyCMS 每次版本发布的标准操作清单。逐项确认后再提交 tag。
+本文件是 ZhyCMS 每次版本发布的标准操作清单。**先在 `dev` 分支完成清单并人工验收，确认无问题后再合并到 `main` 并创建 tag**（`dev` 上不打 tag）。
 
 ## 一、版本号一致性
 
@@ -35,6 +35,8 @@
 
 - [ ] `pytest` 全绿
 - [ ] `python scripts/check_constants.py` 零违规
+- [ ] `python scripts/check_excepts.py` 零违规
+- [ ] `python scripts/check_frontend_legacy.py` 零残留（v3.4.0+）
 - [ ] 手工冒烟清单：
   - [ ] 安装向导走通（全新库）
   - [ ] 建站 → 文章 CRUD → 搜索 → 插件启停 → 备份恢复
@@ -44,8 +46,11 @@
 
 ## 六、提交与标签
 
+- [ ] `dev` 分支完成上述清单并推送三平台（origin / github / gitcode），CI 全绿
 - [ ] commit 消息含版本号
-- [ ] `git tag vX.Y.Z`
+- [ ] **人工确认 `dev` 分支无问题**
+- [ ] 合并 `dev` → `main` 并推送
+- [ ] 在 `main` 上创建 tag：`git tag vX.Y.Z`
 - [ ] `git push origin main --tags`
 - [ ] `git push github main --tags`（GitHub 如需代理：`git -c http.https://github.com/.proxy= push github main --tags`）
 - [ ] `git push gitcode main --tags`（GitCode 镜像：https://gitcode.com/pollybird/ZhyCMS）

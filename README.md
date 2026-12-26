@@ -3,7 +3,7 @@
 一个基于 Flask 的轻量级企业内容管理系统，内置多主题模板引擎、栏目级模板选择、自定义字段、表单收集、SEO 优化、全文搜索、对象存储等能力，适合搭建企业官网、资讯门户、产品展示站等。
 
 <p>
-  <img alt="Version" src="https://img.shields.io/badge/version-3.3.7-2e6df6?style=flat-square">
+  <img alt="Version" src="https://img.shields.io/badge/version-3.4.0-2e6df6?style=flat-square">
   <img alt="License" src="https://img.shields.io/badge/license-MulanPSL--2.0-blue?style=flat-square">
   <img alt="Python" src="https://img.shields.io/badge/python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white">
   <img alt="Docker" src="https://img.shields.io/badge/docker-ready-2496ED?style=flat-square&logo=docker&logoColor=white">
@@ -11,7 +11,7 @@
   <a href="https://github.com/pollybird/zhycms/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/pollybird/zhycms?style=flat-square&logo=github&label=star"></a>
 </p>
 
-**当前版本：v3.3.7**（技术债清理：SQLAlchemy 2.0 遗留 API 全量迁移并固化告警门禁，新增 `SECRET_KEY` 强度校验——弱密钥将拒绝启动，类型注解覆盖 `app` 与 `plugins` 且 mypy 转为 CI 必过。无数据库迁移（仍为 `0021`），无新增运行依赖，详见 [CHANGELOG](CHANGELOG.md)、[UPGRADE](UPGRADE.md)）
+**当前版本：v3.4.0**（前端技术栈升级：后台与 8 套官方主题迁移到 Bootstrap 5.3 + jQuery 4 + AdminLTE 4，用户自制主题默认继续运行 Bootstrap 4.6 + jQuery 3.6，旧资产保留、零改动可用。无数据库迁移（仍为 `0021`），无新增 Python 依赖，详见 [CHANGELOG](CHANGELOG.md)、[UPGRADE](UPGRADE.md)）
 
 > **授权声明（人大金仓 KingbaseES / 达梦 DM8）**：本项目**仅实现对上述数据库的适配支持**。
 > KingbaseES 与达梦 DM8 均为商业软件，其安装包、客户端工具与授权文件（license）
@@ -118,7 +118,7 @@ ZhyCMS 采用 **Flask + SQLAlchemy + Jinja2** 技术栈，以「插件优先、�
 | **备份恢复** | MySQL/PostgreSQL/JSON 三种方式，一键备份与恢复 | v2.0 |
 | **前台会员体系** | 社区插件 `member`：注册/登录/资料/改密/找回密码、微信/QQ 一键登录、短信验证码登录、注册协议、栏目会员可见性 | v2.6.4 |
 | **插件依赖治理** | `manifest.json` 支持 `requires`/`extends`/`min_core_version`，启用强校验 + 禁用反向依赖校验 | v2.6.4 |
-| **可视化页面构建器** | 自研轻量拖拽构建器：24 个 Bootstrap4 组件、四页面类型（首页/单页/列表/文章详情）、草稿/发布/修订回滚、中英双语与会员可见性、iframe 内服务端真实渲染；插件可注册自有组件并贡献默认布局片段（启用即开箱即用） | v3.0.0 |
+| **可视化页面构建器** | 自研轻量拖拽构建器：24 个 Bootstrap 组件（BS5/BS4 双栈）、四页面类型（首页/单页/列表/文章详情）、草稿/发布/修订回滚、中英双语与会员可见性、iframe 内服务端真实渲染；插件可注册自有组件并贡献默认布局片段（启用即开箱即用） | v3.0.0 |
 | **站群模式（多站点）** | 一个后端实例 + 一个库按站点切分内容：独立域名 / 泛解析子域解析、后台站点 CRUD 与切换、站点级配置/主题/SEO、搜索与缓存按站隔离、会员共享或独立、插件站群 SDK；默认站点 0 单站点部署零感知 | v3.2.0 |
 | **数据库迁移插件** | 内置插件 `db_migrator`（默认不启用）：后台一键把 SQLite 开发库迁移到 MySQL/PostgreSQL，建表+数据复制+序列重置，目标库非空保护，支持迁移后免重启热切换 | v3.1.0 |
 | **信创适配** | 数据库新增 **openGauss 7.0**（内置方言、向导可选、备份恢复适配），缓存新增 **openAMDC 1.0.0**（协议零改动、运行态自动识别），提供信创镜像与 Compose 编排 | v3.3.0 |
@@ -129,6 +129,15 @@ ZhyCMS 采用 **Flask + SQLAlchemy + Jinja2** 技术栈，以「插件优先、�
 ---
 
 ## 版本速览
+
+### v3.4.0（2026-12-26）
+
+- **前端双栈**：后台固定 **Bootstrap 5.3.9 + jQuery 4.1.0 + AdminLTE 4.10.5**；8 套官方主题全部迁移到 Bootstrap 5；未声明新版栈的用户自制主题继续运行 **Bootstrap 4.6.2 + jQuery 3.6.4**，旧资产保留、零改动可用。
+- **兼容层**：新增 `compat/bs4-bridge.css/js`（旧类名作用域降级 + `data-*` 属性改写 + jQuery 插件桥）与 `jquery-migrate 4.0.2`；页面缓存键纳入栈标识，切换设置即时生效。
+- **统一资产与开关**：`ui_assets('frontend'/'admin')` 按栈输出资产并带 `?v={{ CMS_VERSION }}`；站点设置新增「前台前端栈」（auto / legacy / modern），可作为主题升级灰度与故障回退开关。
+- **后台 / 主题 / 插件 / 构建器迁移**：后台 58 个模板改 AdminLTE 4 结构；官方主题 manifest 升 3.0.0 并声明 `assets.ui=bs5`；插件 43 个模板迁移（11 个插件升 2.0.0，前台模板通过 `_ui/stack.html` 按栈输出）；构建器组件与编辑器改用 BS5 原生 API。
+- **工具与门禁**：新增 `scripts/check_theme_compat.py`（主题栈检测，支持 `--json`）与 `scripts/check_frontend_legacy.py`（CI 门禁：官方模板无 BS4 残留 + vendor 资产齐全）。
+- **无数据库迁移（仍为 `0021`）、无新增 Python 依赖**。详见 [CHANGELOG](CHANGELOG.md) 与 [UPGRADE](UPGRADE.md)。
 
 ### v3.3.7（2026-12-19）
 
@@ -393,7 +402,7 @@ python run.py
 
 ### Docker 部署
 
-官方镜像已发布到 **Docker Hub**（`pollybird/zhycms`）、**GitHub Container Registry**（`ghcr.io/pollybird/zhycms`）和 **阿里云 ACR**（`crpi-9u7ztjb0thx22k1a.cn-hangzhou.personal.cr.aliyuncs.com/pollybird/zhycms`），当前版本 **v3.3.7**，全部提供 x86_64 / aarch64 多架构，开箱即用，无需本地构建：
+官方镜像已发布到 **Docker Hub**（`pollybird/zhycms`）、**GitHub Container Registry**（`ghcr.io/pollybird/zhycms`）和 **阿里云 ACR**（`crpi-9u7ztjb0thx22k1a.cn-hangzhou.personal.cr.aliyuncs.com/pollybird/zhycms`），当前版本 **v3.4.0**，全部提供 x86_64 / aarch64 多架构，开箱即用，无需本地构建：
 
 ```bash
 # 1. 配置环境变量
@@ -412,11 +421,11 @@ docker compose -f docker-compose.postgresql.yml up -d
 > 编排文件会自动注入 `ZHYCMS_DB_URI`，初始化向导第 2 步将显示「由部署环境统一配置（数据库类型）」，无需手工填写连接信息；数据库密码只需在 `.env` 中维护。
 
 > 也可直接拉取镜像：
-> - Docker Hub：`docker pull pollybird/zhycms:mysql`（或 `:postgresql` / `:latest` / `:v3.3.7` / `:opengauss` / `:polardb`）
-> - GitHub GHCR：`docker pull ghcr.io/pollybird/zhycms:mysql`（或 `:postgresql` / `:latest` / `:v3.3.7` / `:opengauss` / `:polardb`）
-> - 阿里云 ACR（国内推荐，速度快）：`docker pull crpi-9u7ztjb0thx22k1a.cn-hangzhou.personal.cr.aliyuncs.com/pollybird/zhycms:mysql`（或 `:postgresql` / `:latest` / `:v3.3.7` / `:opengauss` / `:polardb`）
+> - Docker Hub：`docker pull pollybird/zhycms:mysql`（或 `:postgresql` / `:latest` / `:v3.4.0` / `:opengauss` / `:polardb`）
+> - GitHub GHCR：`docker pull ghcr.io/pollybird/zhycms:mysql`（或 `:postgresql` / `:latest` / `:v3.4.0` / `:opengauss` / `:polardb`）
+> - 阿里云 ACR（国内推荐，速度快）：`docker pull crpi-9u7ztjb0thx22k1a.cn-hangzhou.personal.cr.aliyuncs.com/pollybird/zhycms:mysql`（或 `:postgresql` / `:latest` / `:v3.4.0` / `:opengauss` / `:polardb`）
 >
-> `mysql` / `postgresql` / `latest` / `v3.3.7` 指向同一多架构镜像（x86_64 / aarch64），内置 MySQL / PostgreSQL 驱动，通过 `ZHYCMS_DB_URI` 切换数据库；`opengauss` / `polardb` 为内置对应驱动与客户端的变体镜像。GHCR 镜像默认与 GitHub 账号关联，如需匿名拉取请到 GitHub Packages 页面将可见性改为 Public。
+> `mysql` / `postgresql` / `latest` / `v3.4.0` 指向同一多架构镜像（x86_64 / aarch64），内置 MySQL / PostgreSQL 驱动，通过 `ZHYCMS_DB_URI` 切换数据库；`opengauss` / `polardb` 为内置对应驱动与客户端的变体镜像。GHCR 镜像默认与 GitHub 账号关联，如需匿名拉取请到 GitHub Packages 页面将可见性改为 Public。
 
 #### 信创部署（openGauss + openAMDC）
 
