@@ -9,13 +9,14 @@
   <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='img/favicon.ico') }}">
   <meta name="keywords" content="{{ seo.keywords }}">
   <meta name="description" content="{{ seo.description }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/4.6.2/css/bootstrap.min.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome/5.15.4/css/all.min.css') }}">
-  <link rel="stylesheet" href="{{ url_for('frontend.theme_asset', slug=current_theme, filename='css/style.css') }}">
+  {# Official theme declares bs5 (manifest.assets.ui); assets are emitted by ui_assets per runtime stack #}
+  {{ ui_assets('frontend').css }}
+  <link rel="stylesheet" href="{{ url_for('frontend.theme_asset', slug=current_theme, filename='css/style.css') }}?v={{ cms_version }}">
   {% block css %}{% endblock %}
   {{ analytics_head()|safe }}
 </head>
-<body>
+{# zhycms-modern is emitted only on the modern stack; the compat bridge is scoped to it #}
+<body{% if current_ui_stack == 'modern' %} class="zhycms-modern"{% endif %}>
 
 <div class="topbar py-2 d-none d-md-block">
   <div class="container d-flex justify-content-between">
@@ -34,12 +35,13 @@
       {% if site_settings.site_logo %}<img src="{{ site_settings.site_logo }}" alt="{{ site_settings.site_name }}">{% endif %}
       <span>{{ site_settings.site_name }}</span>
     </a>
-    <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#mainNav">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+            aria-controls="mainNav" aria-expanded="false" aria-label="{{ _('Toggle navigation') }}">
       <span class="navbar-toggler-icon"></span>
     </button>
 
     <div class="collapse navbar-collapse" id="mainNav">
-      <ul class="navbar-nav mr-auto">
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
         <li class="nav-item">
           <a class="nav-link" href="{{ url_for('frontend.index') }}">{{ _('Home') }}</a>
         </li>
@@ -51,7 +53,8 @@
             </li>
           {% elif node.children %}
             <li class="nav-item dropdown">
-              <a class="nav-link dropdown-toggle" href="{{ url_for('frontend.column_detail', slug=col.slug) }}" data-toggle="dropdown">
+              <a class="nav-link dropdown-toggle" href="{{ url_for('frontend.column_detail', slug=col.slug) }}"
+                 data-bs-toggle="dropdown" aria-expanded="false">
                 {{ col.name }}
               </a>
               <ul class="dropdown-menu">
@@ -77,11 +80,12 @@
       {% block locale_switcher %}
       {% set _locales = available_locales() %}
       {% if _locales %}
-      <div class="dropdown d-inline-block ml-2 mb-2 mb-lg-0">
-        <button class="btn btn-outline-light btn-sm dropdown-toggle" type="button" data-toggle="dropdown">
+      <div class="dropdown d-inline-block ms-2 mb-2 mb-lg-0">
+        <button class="btn btn-outline-light btn-sm dropdown-toggle" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false">
           <i class="fas fa-language"></i> {{ current_locale()|upper }}
         </button>
-        <div class="dropdown-menu dropdown-menu-right">
+        <div class="dropdown-menu dropdown-menu-end">
           {% for loc in _locales %}
           <a class="dropdown-item {{ 'active' if loc.active }}" href="{{ request.path }}?lang={{ loc.code }}">{{ loc.label }}</a>
           {% endfor %}
@@ -90,9 +94,9 @@
       {% endif %}
       {% endblock %}
 
-      <form class="form-inline my-2 my-lg-0" action="{{ url_for('frontend.search') }}" method="get">
-        <input class="form-control mr-sm-2" type="search" name="q" placeholder="{{ _('Search products/news') }}" value="{{ keyword|default('') }}">
-        <button class="btn btn-accent my-2 my-sm-0" type="submit"><i class="fas fa-search"></i></button>
+      <form class="d-flex my-2 my-lg-0" action="{{ url_for('frontend.search') }}" method="get">
+        <input class="form-control me-2" type="search" name="q" placeholder="{{ _('Search products/news') }}" value="{{ keyword|default('') }}">
+        <button class="btn btn-accent" type="submit"><i class="fas fa-search"></i></button>
       </form>
     </div>
   </div>
@@ -104,9 +108,9 @@
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
       {% for category, msg in messages %}
-        <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show">
+        <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
           {{ msg }}
-          <button type="button" class="close" data-dismiss="alert">&times;</button>
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ _('Close') }}"></button>
         </div>
       {% endfor %}
     {% endif %}
@@ -134,7 +138,7 @@
           <p class="mb-0"><i class="fas fa-map-marker-alt"></i> {{ site_fragments.contact_address.value }}</p>
         {% endif %}
       </div>
-      <div class="col-md-3 text-md-right">
+      <div class="col-md-3 text-md-end">
         <p class="mb-1">{{ site_settings.footer_copyright }}</p>
         {% if site_fragments.icp and site_fragments.icp.value %}
           <p class="mb-0"><a href="https://beian.miit.gov.cn/" target="_blank">{{ site_fragments.icp.value }}</a></p>
@@ -149,8 +153,7 @@
   </div>
 </footer>
 
-<script src="{{ url_for('static', filename='vendor/jquery/3.6.4/jquery.min.js') }}"></script>
-<script src="{{ url_for('static', filename='vendor/bootstrap/4.6.2/js/bootstrap.bundle.min.js') }}"></script>
+{{ ui_assets('frontend').js }}
 {% block js %}{% endblock %}
 {{ analytics_body()|safe }}
 </body>

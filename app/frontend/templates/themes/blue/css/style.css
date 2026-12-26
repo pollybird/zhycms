@@ -1,11 +1,10 @@
-/* ZhyCMS 科技蓝主题样式（base.html 外置） */
+/* ZhyCMS 科技蓝主题样式（base.html 外置，Bootstrap 5 原生栈） */
 body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: #333; background:#f5f8fc; }
 .navbar-brand img { max-height: 40px; }
 .navbar { box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
 .footer { background: linear-gradient(135deg, #1565c0 0%, #0d47a1 100%); color: #e3f2fd; padding: 36px 0; margin-top: 50px; }
 .footer a { color: #bbdefb; }
 .footer a:hover { color: #fff; }
-.nav-item.dropdown:hover > .dropdown-menu { display: block; }
 .dropdown-menu { border-radius: 6px; border:none; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
 .dropdown-item:hover { background:#e3f2fd; color:#1565c0; }
 .breadcrumb { background: transparent; padding: 0; }

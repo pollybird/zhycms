@@ -1,4 +1,4 @@
-"""官方主题 manifest 资产声明测试（v3.4.0 M3）。
+"""官方主题 manifest 资产声明测试（v3.4.0 M3/M4）。
 
 官方主题升级到 Bootstrap 5 后必须：
 
@@ -6,7 +6,7 @@
 - 声明的版本在 ``app/static/vendor`` 中真实存在（避免线上 404 白屏）；
 - 模板与主题样式不再残留 Bootstrap 4 专属属性/类名与旧版资产路径。
 
-M3 覆盖试点主题 default / default_en；M4 完成后把其余 6 套追加到 ``BS5_THEMES``。
+M3 覆盖试点主题 default / default_en，M4 覆盖其余 6 套，至此全部官方主题均为 BS5。
 """
 from __future__ import annotations
 
@@ -21,8 +21,11 @@ ROOT = Path(__file__).resolve().parent.parent
 THEMES_DIR = ROOT / 'app' / 'frontend' / 'templates' / 'themes'
 VENDOR_DIR = ROOT / 'app' / 'static' / 'vendor'
 
-# 已迁移到 BS5 的官方主题（M4 逐批追加 blue/manufacturing 等）
-BS5_THEMES = ('default', 'default_en')
+# 已迁移到 BS5 的官方主题（M3 试点两套 + M4 其余六套）
+BS5_THEMES = (
+    'default', 'default_en',
+    'blue', 'service', 'manufacturing', 'manufacturing_en', 'education', 'catering',
+)
 
 # 主题模板中禁止残留的 BS4 写法
 LEGACY_MARKERS = {
@@ -98,7 +101,7 @@ class TestBs5Manifest:
 
 
 @pytest.mark.frontend_ui
-def test_pilot_theme_template_count_matches_manifest() -> None:
+def test_bs5_theme_template_count_matches_manifest() -> None:
     """必备模板齐全（升级过程不得误删模板文件）。"""
     from app.utils.themes import THEME_REQUIRED_FILES
     for slug in BS5_THEMES:

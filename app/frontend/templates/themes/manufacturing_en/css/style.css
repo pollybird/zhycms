@@ -1,4 +1,4 @@
-/* ZhyCMS 制造业主题样式（base.html 外置） */
+/* ZhyCMS Manufacturing theme styles (extracted from base.html, native Bootstrap 5 stack) */
 :root {
   --mfg-primary: #0b3d91;   /* 工业深蓝 */
   --mfg-accent: #ff7a00;    /* 机械橙 */
@@ -21,7 +21,6 @@ a:hover { color: var(--mfg-accent); }
 .navbar-brand img { max-height: 42px; }
 .navbar-mfg .nav-link { color: #fff !important; font-weight: 500; }
 .navbar-mfg .nav-link:hover { color: var(--mfg-accent) !important; }
-.nav-item.dropdown:hover > .dropdown-menu { display: block; }
 .dropdown-menu { border-radius: 0; border-top: 3px solid var(--mfg-accent); }
 /* 通用区块标题 */
 .section-title { text-align: center; margin-bottom: 8px; font-weight: 700; color: var(--mfg-dark); }
