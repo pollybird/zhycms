@@ -17,9 +17,9 @@
       </div>
     </div>
     {% else %}
-    <div class="jumbotron">
+    <div class="p-5 mb-4 bg-body-tertiary rounded-3">
       <h1 class="display-4">{{ site_settings.site_name }}</h1>
-      <p class="lead">{{ site_settings.site_subtitle }}</p>
+      <p class="lead mb-0">{{ site_settings.site_subtitle }}</p>
     </div>
     {% endif %}
 
@@ -37,7 +37,7 @@
       <a href="{{ url_for('frontend.article_detail', slug=col.slug, aid=a.id) }}" class="list-group-item list-group-item-action list-article d-flex justify-content-between">
         <div>
           <strong>{{ a.title }}</strong>
-          <small class="text-muted ml-2">[{{ col.name }}]</small>
+          <small class="text-muted ms-2">[{{ col.name }}]</small>
         </div>
         <small class="text-muted">{{ a.published_at|date }}</small>
       </a>
@@ -51,7 +51,7 @@
     {# Sidebar: Contact info fragment #}
     {% if site_fragments.contact_phone and site_fragments.contact_phone.value %}
     <div class="card mb-3">
-      <div class="card-header bg-primary text-white"><i class="fas fa-phone"></i> Contact Us</div>
+      <div class="card-header text-bg-primary"><i class="fas fa-phone"></i> Contact Us</div>
       <div class="card-body">
         <p class="mb-1"><i class="fas fa-phone-square text-primary"></i> {{ site_fragments.contact_phone.value }}</p>
         {% if site_fragments.contact_email and site_fragments.contact_email.value %}

@@ -22,7 +22,7 @@
 
         <form method="post" enctype="multipart/form-data" id="submit-form">
           {% for f in fields %}
-          <div class="form-group">
+          <div class="mb-3">
             <label for="field_{{ f.id }}">
               {{ f.label }}
               {% if f.is_required %}<span class="text-danger">*</span>{% endif %}
@@ -45,7 +45,7 @@
                 placeholder="{{ f.placeholder or 'Enter email' }}" {{ 'required' if f.is_required }}>
 
             {% elif f.field_type == 'select' %}
-              <select id="field_{{ f.id }}" name="field_{{ f.id }}" class="form-control" {{ 'required' if f.is_required }}>
+              <select id="field_{{ f.id }}" name="field_{{ f.id }}" class="form-select" {{ 'required' if f.is_required }}>
                 <option value="">— Please select —</option>
                 {% for opt in f.get_options() %}
                 <option value="{{ opt }}">{{ opt }}</option>
@@ -73,11 +73,11 @@
               </div>
 
             {% elif f.field_type == 'file' %}
-              <input type="file" id="field_{{ f.id }}" name="field_{{ f.id }}" class="form-control-file"
+              <input type="file" id="field_{{ f.id }}" name="field_{{ f.id }}" class="form-control"
                 {% if f.allowed_exts %}accept=".{{ f.allowed_exts.replace(',', ',.') }}"{% endif %}
                 {{ 'required' if f.is_required }}>
               {% if f.allowed_exts or f.max_size %}
-              <small class="form-text text-muted">
+              <small class="form-text">
                 {% if f.allowed_exts %}Allowed: {{ f.allowed_exts }}{% endif %}
                 {% if f.max_size %} Max {{ (f.max_size // 1024) }}KB{% endif %}
               </small>
@@ -85,23 +85,23 @@
 
             {% endif %}
 
-            {% if f.help_text %}<small class="form-text text-muted">{{ f.help_text }}</small>{% endif %}
+            {% if f.help_text %}<small class="form-text">{{ f.help_text }}</small>{% endif %}
           </div>
           {% endfor %}
 
-          <div class="form-group">
+          <div class="mb-3">
             <label for="captcha">Captcha <span class="text-danger">*</span></label>
             <div class="d-flex align-items-center">
-              <input type="text" id="captcha" name="captcha" class="form-control mr-2"
+              <input type="text" id="captcha" name="captcha" class="form-control me-2"
                 style="max-width:180px;" placeholder="Enter the captcha on the right" autocomplete="off" required>
               <img src="{{ url_for('frontend.captcha') }}" alt="Captcha" title="Can't read? Click to refresh"
                 id="captcha-img" data-src="{{ url_for('frontend.captcha') }}"
                 style="height:40px;cursor:pointer;">
             </div>
-            <small class="form-text text-muted">Can't read? Click image to refresh</small>
+            <small class="form-text">Can't read? Click image to refresh</small>
           </div>
 
-          <button type="submit" class="btn btn-primary btn-block"><i class="fas fa-paper-plane"></i> Submit</button>
+          <button type="submit" class="btn btn-primary w-100"><i class="fas fa-paper-plane"></i> Submit</button>
         </form>
         <script>
           (function () {
