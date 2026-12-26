@@ -27,11 +27,11 @@
         <div class="mb-3">
           <label>{{ _('鉴权模式') }}</label>
           <select name="api_auth_mode" class="form-control">
-            <option value="both" {{ 'selected' if settings.api_auth_mode == 'both' }}>{{ _('双轨兼容（默认）：JWT + 旧 Token，平滑过渡') }}</option>
+            <option value="both" {{ 'selected' if settings.api_auth_mode == 'both' }}>{{ _('双轨兼容（默认）：JWT + 旧 Token') }}</option>
             <option value="jwt" {{ 'selected' if settings.api_auth_mode == 'jwt' }}>{{ _('仅 JWT：强制 Bearer Token 鉴权') }}</option>
             <option value="token" {{ 'selected' if settings.api_auth_mode == 'token' }}>{{ _('仅旧 Token：X-API-Token 静态令牌') }}</option>
           </select>
-          <small class="form-text text-muted">{{ _('v2.6.3 起支持 JWT 无状态鉴权，适合 Headless 与多实例部署。双轨模式下优先 JWT，回退旧 Token。') }}</small>
+          <small class="form-text text-muted">{{ _('支持 JWT 无状态鉴权，适合 Headless 与多实例部署。双轨模式下优先 JWT，回退旧 Token。') }}</small>
         </div>
         <div class="mb-3">
           <label>{{ _('API Token（旧鉴权方式，留空 = 公开只读）') }}</label>
@@ -56,7 +56,7 @@
     </div>
 
     <div class="card card-outline card-warning">
-      <div class="card-header"><h3 class="card-title">{{ _('JWT 鉴权（v2.6.3）') }}</h3></div>
+      <div class="card-header"><h3 class="card-title">{{ _('JWT 鉴权') }}</h3></div>
       <div class="card-body">
         <div class="mb-3">
           <label>{{ _('JWT 签名密钥') }}</label>
@@ -101,7 +101,7 @@
     </div>
 
     <div class="card card-outline card-danger">
-      <div class="card-header"><h3 class="card-title">{{ _('速率限制（v2.6.3）') }}</h3></div>
+      <div class="card-header"><h3 class="card-title">{{ _('速率限制') }}</h3></div>
       <div class="card-body">
         <div class="mb-3">
           <div class="form-check">
@@ -130,7 +130,7 @@
     </div>
 
     <div class="card card-outline card-warning">
-      <div class="card-header"><h3 class="card-title">{{ _('内容写端点（v3.2.11）') }}</h3></div>
+      <div class="card-header"><h3 class="card-title">{{ _('内容写端点') }}</h3></div>
       <div class="card-body">
         <div class="mb-3">
           <div class="form-check">

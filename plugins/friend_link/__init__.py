@@ -49,9 +49,7 @@ class FriendLinkPlugin(PluginBase):
     @property
     def description(self) -> str:
         return self._(
-            '站点友情链接管理：名称/LOGO/排序/启停，前台模板 '
-            'friend_links() 一行调用；v2.2.0 起由核心功能转为内置插件，'
-            '老站数据无缝保留'
+            '站点友情链接管理：名称/LOGO/排序/启停，首页主题模板自动展示'
         )
 
     @property

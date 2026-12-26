@@ -20,11 +20,11 @@ msgstr "Plugins"
 msgid "对象存储配置"
 msgstr "Object Storage Settings"
 
-msgid "阿里云 OSS / 腾讯云 COS / 七牛云 Kodo 云端对象存储支持，本地与云端一键切换，支持历史文件批量迁移云端；v2.4.0 内置插件"
+msgid "阿里云 OSS / 腾讯云 COS / 七牛云 Kodo 云端对象存储支持，本地与云端一键切换，支持历史文件批量迁移云端"
 msgstr ""
 "Cloud object storage for Alibaba Cloud OSS / Tencent Cloud COS / Qiniu Kodo, "
 "with one-click switching between local and cloud and batch migration of "
-"existing files; built-in plugin since v2.4.0"
+"existing files"
 
 msgid "存储驱动"
 msgstr "Storage Driver"

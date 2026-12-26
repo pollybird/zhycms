@@ -85,7 +85,7 @@
           </div>
         </div>
         <div class="card-body p-0">
-          {# v3.1.5：richtext-md = 支持 Markdown 切换的富文本；data-* 供 rich-editor.js 读取 #}
+          {# richtext-md = 支持 Markdown 切换的富文本；data-* 供 rich-editor.js 读取 #}
           <textarea name="content" id="content" rows="15" class="form-control richtext-md" style="border:0;"
             data-md-field="content_md" data-format-field="content_format"
             data-mode="{{ 'markdown' if article and article.content_format == 'markdown' else default_editor_mode }}">{{ article.content if article else '' }}</textarea>
@@ -280,7 +280,7 @@
   .ck.ck-content { font-size: 15px; line-height: 1.8; }
 </style>
 <script>
-  // v3.1.5：编辑器脚本改由 rich-editor.js 按需加载（Markdown 模式下不加载约 1MB 的 CKEditor）。
+  // 编辑器脚本改由 rich-editor.js 按需加载（Markdown 模式下不加载约 1MB 的 CKEditor）。
   // CKEditor 仍为自托管 super-build + GPL 许可证（CDN 分发不接受 'GPL' key）。
   RichEditor.configure({
     ckUrl: '{{ url_for("static", filename="ckeditor5/ckeditor.js") }}',
@@ -373,7 +373,7 @@
     fieldEditors.forEach(function(item){ item.el.value = item.editor.getData(); });
   });
 
-  // 从 Word(.docx) 导入正文：上传→后端转干净 HTML→灌入编辑器（v3.1.5 起经 RichEditor 跨模式写入）
+  // 从 Word(.docx) 导入正文：上传→后端转干净 HTML→灌入编辑器（经 RichEditor 跨模式写入）
   (function(){
     const btn = document.getElementById('import-word-btn');
     const fileInput = document.getElementById('import-word-file');

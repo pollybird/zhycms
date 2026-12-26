@@ -47,7 +47,7 @@
             {% if fragment and fragment.field_type == 'textarea' %}
             <textarea name="value" rows="4" class="form-control">{{ fragment.value or '' }}</textarea>
             {% elif fragment and fragment.field_type == 'richtext' %}
-            {# v3.1.5：richtext-md = 支持 Markdown 切换的富文本；data-* 供 rich-editor.js 读取 #}
+            {# richtext-md = 支持 Markdown 切换的富文本；data-* 供 rich-editor.js 读取 #}
             <textarea name="value" id="value_richtext" rows="8" class="form-control richtext-md"
               data-md-field="value_md" data-format-field="value_format"
               data-mode="{{ 'markdown' if fragment.value_format == 'markdown' else default_editor_mode }}">{{ fragment.value or '' }}</textarea>
@@ -136,7 +136,7 @@
 <script src="{{ url_for('static', filename='vendor/turndown/turndown.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/rich-editor.js') }}"></script>
 <script>
-  // v3.1.5：编辑器脚本改由 rich-editor.js 按需加载（Markdown 模式下不加载约 1MB 的 CKEditor）。
+  // 编辑器脚本改由 rich-editor.js 按需加载（Markdown 模式下不加载约 1MB 的 CKEditor）。
   // CKEditor 仍为自托管 super-build + GPL 许可证（CDN 分发不接受 'GPL' key）。
   RichEditor.configure({
     ckUrl: '{{ url_for("static", filename="ckeditor5/ckeditor.js") }}',

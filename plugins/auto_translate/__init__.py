@@ -57,7 +57,7 @@ class AutoTranslatePlugin(PluginBase):
     def description(self) -> str:
         return self._(
             '内容编辑页多语言字段一键翻译：配置百度/有道/Google/DeepSeek 翻译服务后，'
-            '自动翻译标题、摘要、正文与 SEO 字段；v2.5.1 内置插件'
+            '自动翻译标题、摘要、正文与 SEO 字段'
         )
 
     @property

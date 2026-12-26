@@ -128,7 +128,7 @@
       <div class="card" id="page-content-card" style="display:none;">
         <div class="card-header"><h3 class="card-title"><i class="fas fa-edit"></i> {{ _('单页内容') }}</h3></div>
         <div class="card-body p-0">
-          {# v3.1.5：richtext-md = 支持 Markdown 切换的富文本；data-* 供 rich-editor.js 读取 #}
+          {# richtext-md = 支持 Markdown 切换的富文本；data-* 供 rich-editor.js 读取 #}
           <textarea name="page_content" id="page_content" rows="10" class="form-control richtext-md" style="border:0;"
             data-md-field="page_content_md" data-format-field="page_content_format"
             data-mode="{{ 'markdown' if column and column.page_content_format == 'markdown' else default_editor_mode }}">{{ column.page_content if column else '' }}</textarea>
@@ -381,7 +381,7 @@
   .ck.ck-content { font-size: 15px; line-height: 1.8; }
 </style>
 <script>
-  // v3.1.5：编辑器脚本改由 rich-editor.js 按需加载（Markdown 模式下不加载约 1MB 的 CKEditor）。
+  // 编辑器脚本改由 rich-editor.js 按需加载（Markdown 模式下不加载约 1MB 的 CKEditor）。
   // CKEditor 仍为自托管 super-build + GPL 许可证（CDN 分发不接受 'GPL' key）。
   RichEditor.configure({
     ckUrl: '{{ url_for("static", filename="ckeditor5/ckeditor.js") }}',

@@ -57,8 +57,7 @@ class AnalyticsPlugin(PluginBase):
     def description(self) -> str:
         return self._(
             '第三方统计代码嵌入：百度统计/Google Analytics/站长工具/'
-            '自定义 head/body 代码，后台配置即时生效，前台自动注入；'
-            'v2.3.0 起作为内置插件'
+            '自定义 head/body 代码，后台配置即时生效，前台自动注入'
         )
 
     @property
