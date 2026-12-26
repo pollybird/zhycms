@@ -27,7 +27,7 @@ from .frontend_routes import tutorial_frontend  # noqa: F401
 
 class TutorialPlugin(PluginBase):
     slug = 'tutorial'
-    version = '1.0.0'
+    version = '2.0.0'
     author = '社区贡献'
 
     permissions = [

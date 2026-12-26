@@ -12,19 +12,19 @@
 <div class="card">
   <div class="card-body">
     <form method="post" enctype="multipart/form-data" id="tutorial-form">
-      <div class="form-group">
+      <div class="mb-3">
         <label>{{ _('标题') }} <span class="text-danger">*</span></label>
         <input type="text" name="title" class="form-control" value="{{ tutorial.title if tutorial else '' }}" required>
       </div>
       <div class="row">
-        <div class="col-md-6 form-group">
+        <div class="col-md-6 mb-3">
           <label>{{ _('标识(slug)') }} <span class="text-danger">*</span></label>
           <input type="text" name="slug" class="form-control" value="{{ tutorial.slug if tutorial else '' }}" required>
           <small class="text-muted">{{ _('URL 唯一标识，英文小写字母/数字/连字符') }}</small>
         </div>
-        <div class="col-md-6 form-group">
+        <div class="col-md-6 mb-3">
           <label>{{ _('分类') }} <span class="text-danger">*</span></label>
-          <select name="category_id" class="form-control" required>
+          <select name="category_id" class="form-select" required>
             <option value="">{{ _('请选择分类') }}</option>
             {% for c in categories %}
             <option value="{{ c.id }}" {{ 'selected' if tutorial and tutorial.category_id == c.id else '' }}>{{ c.name }}</option>
@@ -32,48 +32,48 @@
           </select>
         </div>
       </div>
-      <div class="form-group">
+      <div class="mb-3">
         <label>{{ _('摘要') }}</label>
         <textarea name="summary" class="form-control" rows="2">{{ tutorial.summary if tutorial else '' }}</textarea>
       </div>
-      <div class="form-group">
+      <div class="mb-3">
         <label>{{ _('正文内容') }} <span class="text-danger">*</span></label>
         <textarea name="content" id="content" rows="12">{{ tutorial.content if tutorial else '' }}</textarea>
       </div>
       <div class="row">
-        <div class="col-md-3 form-group">
+        <div class="col-md-3 mb-3">
           <label>{{ _('难度') }}</label>
-          <select name="difficulty" class="form-control">
+          <select name="difficulty" class="form-select">
             {% for val, label in difficulties %}
             <option value="{{ val }}" {{ 'selected' if tutorial and tutorial.difficulty == val else '' }}>{{ label }}</option>
             {% endfor %}
           </select>
         </div>
-        <div class="col-md-3 form-group">
+        <div class="col-md-3 mb-3">
           <label>{{ _('时长(分钟)') }}</label>
           <input type="number" name="duration" class="form-control" value="{{ tutorial.duration if tutorial else 0 }}" min="0">
         </div>
-        <div class="col-md-3 form-group">
+        <div class="col-md-3 mb-3">
           <label>{{ _('排序') }}</label>
           <input type="number" name="sort_order" class="form-control" value="{{ tutorial.sort_order if tutorial else 0 }}">
         </div>
-        <div class="col-md-3 form-group">
+        <div class="col-md-3 mb-3">
           <label>{{ _('状态') }}</label>
           <div class="mt-2">
-            <label class="mr-3"><input type="checkbox" name="is_enabled" value="on" {{ 'checked' if not tutorial or tutorial.is_enabled else '' }}> {{ _('启用') }}</label>
+            <label class="me-3"><input type="checkbox" name="is_enabled" value="on" {{ 'checked' if not tutorial or tutorial.is_enabled else '' }}> {{ _('启用') }}</label>
           </div>
         </div>
       </div>
-      <div class="form-group">
+      <div class="mb-3">
         <label>{{ _('封面图') }}</label>
         {% if tutorial and tutorial.cover %}
         <div class="mb-2"><img src="{{ tutorial.cover }}" alt="cover" style="max-height:120px;"></div>
-        <label class="mr-3"><input type="checkbox" name="cover_remove" value="on"> {{ _('移除封面') }}</label>
+        <label class="me-3"><input type="checkbox" name="cover_remove" value="on"> {{ _('移除封面') }}</label>
         {% endif %}
-        <input type="file" name="cover" class="form-control-file" accept="image/*">
+        <input type="file" name="cover" class="form-control" accept="image/*">
       </div>
       <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> {{ _('保存') }}</button>
-      <a href="{{ url_for('admin.tutorial_index') }}" class="btn btn-default">{{ _('取消') }}</a>
+      <a href="{{ url_for('admin.tutorial_index') }}" class="btn btn-outline-secondary">{{ _('取消') }}</a>
     </form>
   </div>
 </div>

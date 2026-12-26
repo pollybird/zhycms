@@ -35,7 +35,7 @@
             <a href="{{ val }}" target="_blank" class="btn btn-sm btn-success"><i class="fas fa-download"></i> {{ _p('form', '下载附件') }}</a>
             <a href="{{ val }}" target="_blank">{{ val }}</a>
           {% elif f.field_type == 'checkbox' %}
-            {% if val %}{% set arr = val.split('|||') %}<span class="badge badge-info">{{ arr|join('</span> <span class="badge badge-info">') }}</span>{% endif %}
+            {% if val %}{% set arr = val.split('|||') %}<span class="badge text-bg-info">{{ arr|join('</span> <span class="badge text-bg-info">') }}</span>{% endif %}
           {% else %}
             {{ val|truncate_text(200) }}
           {% endif %}
@@ -46,7 +46,7 @@
     </table>
   </div>
   <div class="card-footer">
-    <a href="{{ url_for('admin.form_submissions', fid=sub.form_id) }}" class="btn btn-default">{{ _p('form', '返回列表') }}</a>
+    <a href="{{ url_for('admin.form_submissions', fid=sub.form_id) }}" class="btn btn-outline-secondary">{{ _p('form', '返回列表') }}</a>
   </div>
 </div>
 {% endblock %}

@@ -34,7 +34,7 @@ from .assets import render_assets
 
 class AutoTranslatePlugin(PluginBase):
     slug = 'auto_translate'
-    version = '1.0.0'
+    version = '2.0.0'
     author = 'ZhyCMS 官方'
 
     permissions = [

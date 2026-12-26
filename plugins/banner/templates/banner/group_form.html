@@ -14,18 +14,18 @@
     <div class="col-md-8">
       <div class="card">
         <div class="card-body">
-          <div class="form-group">
+          <div class="mb-3">
             <label class="required-mark">{{ _p('banner', '分组名称') }}</label>
             <input type="text" name="name" class="form-control" value="{{ group.name if group else '' }}"
                    placeholder="{{ _p('banner', '如：首页大图') }}" required>
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label class="required-mark">{{ _p('banner', '调用标识（创建后建议不再修改）') }}</label>
             <input type="text" name="slug" class="form-control" pattern="[a-zA-Z][a-zA-Z0-9_-]*"
                    value="{{ group.slug if group else '' }}" placeholder="{{ _p('banner', '如：home-hero') }}" required>
             <small class="form-text text-muted">{{ _p('banner', '模板中通过') }} <code>{{ '{{' }} banner_items('{{ _p('banner', '调用标识') }}') {{ '}}' }}</code> {{ _p('banner', '调用') }}</small>
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _p('banner', '说明') }}</label>
             <input type="text" name="remark" class="form-control" value="{{ group.remark if group else '' }}"
                    placeholder="{{ _p('banner', '选填，便于后台识别') }}">
@@ -36,16 +36,16 @@
     <div class="col-md-4">
       <div class="card">
         <div class="card-body">
-          <div class="form-group">
-            <div class="custom-control custom-switch">
-              <input type="checkbox" name="is_enabled" class="custom-control-input" id="is_enabled"
+          <div class="mb-3">
+            <div class="form-check form-switch">
+              <input type="checkbox" name="is_enabled" class="form-check-input" id="is_enabled"
                      {{ 'checked' if group is none or group.is_enabled }}>
-              <label class="custom-control-label" for="is_enabled">{{ _p('banner', '启用') }}</label>
+              <label class="form-check-label" for="is_enabled">{{ _p('banner', '启用') }}</label>
             </div>
             <small class="form-text text-muted">{{ _p('banner', '停用后前台该轮播位自动隐藏（数据保留）。') }}</small>
           </div>
-          <button type="submit" class="btn btn-primary btn-block"><i class="fas fa-save"></i> {{ _p('banner', '保存') }}</button>
-          <a href="{{ url_for('admin.banner_group_index') }}" class="btn btn-default btn-block">{{ _p('banner', '返回') }}</a>
+          <button type="submit" class="btn btn-primary w-100"><i class="fas fa-save"></i> {{ _p('banner', '保存') }}</button>
+          <a href="{{ url_for('admin.banner_group_index') }}" class="btn btn-outline-secondary w-100">{{ _p('banner', '返回') }}</a>
         </div>
       </div>
     </div>

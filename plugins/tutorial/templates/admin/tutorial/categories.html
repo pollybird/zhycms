@@ -14,7 +14,7 @@
     <h3 class="card-title">{{ _('分类列表') }}</h3>
     <div class="card-tools">
       <a href="{{ url_for('admin.tutorial_category_create') }}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> {{ _('新增分类') }}</a>
-      <a href="{{ url_for('admin.tutorial_index') }}" class="btn btn-default btn-sm"><i class="fas fa-arrow-left"></i> {{ _('返回教程') }}</a>
+      <a href="{{ url_for('admin.tutorial_index') }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left"></i> {{ _('返回教程') }}</a>
     </div>
   </div>
   <div class="card-body p-0">
@@ -39,12 +39,12 @@
           <td>{{ c.tutorials.filter_by(is_deleted=False).count() }}</td>
           <td>{{ c.sort_order }}</td>
           <td>
-            {% if c.is_enabled %}<span class="badge badge-success">{{ _('启用') }}</span>
-            {% else %}<span class="badge badge-secondary">{{ _('停用') }}</span>{% endif %}
+            {% if c.is_enabled %}<span class="badge text-bg-success">{{ _('启用') }}</span>
+            {% else %}<span class="badge text-bg-secondary">{{ _('停用') }}</span>{% endif %}
           </td>
           <td>
             <div class="btn-group btn-group-sm">
-              <a href="{{ url_for('admin.tutorial_category_edit', cid=c.id) }}" class="btn btn-default" title="{{ _('编辑') }}"><i class="fas fa-edit"></i></a>
+              <a href="{{ url_for('admin.tutorial_category_edit', cid=c.id) }}" class="btn btn-outline-secondary" title="{{ _('编辑') }}"><i class="fas fa-edit"></i></a>
               <form method="post" action="{{ url_for('admin.tutorial_category_delete', cid=c.id) }}" class="d-inline" onsubmit="return confirm('{{ _('确认删除？分类下无教程才可删除') }}')">
                 <button class="btn btn-danger" title="{{ _('删除') }}"><i class="fas fa-trash"></i></button>
               </form>

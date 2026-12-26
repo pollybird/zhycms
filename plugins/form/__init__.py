@@ -36,7 +36,7 @@ from .frontend_routes import form_frontend  # noqa: F401
 
 class FormPlugin(PluginBase):
     slug = 'form'
-    version = '1.0.0'
+    version = '2.0.0'
     author = 'ZhyCMS 官方'
 
     # ---- 声明式注册 ----

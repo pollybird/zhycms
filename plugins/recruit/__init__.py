@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 
 class RecruitPlugin(PluginBase):
     slug = 'recruit'
-    version = '1.1.0'
+    version = '2.0.0'
     author = 'ZhyCMS 社区示例'
 
     # ---- 声明式注册 ----

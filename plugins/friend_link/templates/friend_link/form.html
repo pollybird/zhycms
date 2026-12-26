@@ -14,23 +14,23 @@
     <div class="col-md-8">
       <div class="card">
         <div class="card-body">
-          <div class="form-group">
+          <div class="mb-3">
             <label class="required-mark">{{ _p('friend_link', '链接名称') }}</label>
             <input type="text" name="name" class="form-control" value="{{ link.name if link else '' }}" required>
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label class="required-mark">{{ _p('friend_link', '链接 URL') }}</label>
             <input type="url" name="url" class="form-control" value="{{ link.url if link else '' }}" required>
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _p('friend_link', 'LOGO 图片') }}</label>
-            <input type="file" name="logo" class="form-control-file" accept="image/*">
+            <input type="file" name="logo" class="form-control" accept="image/*">
             {% if link and link.logo %}
             <div class="mt-2"><img src="{{ link.logo }}" style="max-height:80px;"></div>
             <label><input type="checkbox" name="logo_remove"> {{ _p('friend_link', '删除 LOGO') }}</label>
             {% endif %}
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _p('friend_link', '备注') }}</label>
             <textarea name="remark" rows="2" class="form-control">{{ link.remark if link else '' }}</textarea>
           </div>
@@ -41,13 +41,13 @@
       <div class="card">
         <div class="card-header">
           <h3 class="card-title"><i class="fas fa-language"></i> {{ _p('friend_link', '多语言版本') }}</h3>
-          <small class="text-muted ml-2">{{ _p('friend_link', '仅链接名称；URL 与 LOGO 不随语言变化。留空则前台回退显示默认语言（' ~ default_locale ~ '）名称') }}</small>
+          <small class="text-muted ms-2">{{ _p('friend_link', '仅链接名称；URL 与 LOGO 不随语言变化。留空则前台回退显示默认语言（' ~ default_locale ~ '）名称') }}</small>
         </div>
         <div class="card-body">
           <ul class="nav nav-tabs" id="i18n-tabs" role="tablist">
             {% for loc in trans_locales %}
             <li class="nav-item">
-              <a class="nav-link {% if loop.first %}active{% endif %}" data-toggle="pill" href="#i18n-{{ loc }}" role="tab">{{ loc|upper }}</a>
+              <a class="nav-link {% if loop.first %}active{% endif %}" data-bs-toggle="pill" href="#i18n-{{ loc }}" role="tab">{{ loc|upper }}</a>
             </li>
             {% endfor %}
           </ul>
@@ -55,7 +55,7 @@
             {% for loc in trans_locales %}
             {% set tr = link.translations|selectattr('locale', 'equalto', loc)|list|first if link else none %}
             <div class="tab-pane fade {% if loop.first %}show active{% endif %}" id="i18n-{{ loc }}" role="tabpanel">
-              <div class="form-group mb-0">
+              <div class="mb-0">
                 <label>{{ _p('friend_link', '链接名称') }} ({{ loc|upper }})</label>
                 <input type="text" name="name_{{ loc }}" class="form-control" value="{{ tr.name if tr else '' }}">
               </div>
@@ -69,25 +69,25 @@
     <div class="col-md-4">
       <div class="card">
         <div class="card-body">
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _p('friend_link', '排序优先级') }}</label>
             <input type="number" name="sort_order" class="form-control" value="{{ link.sort_order if link else 0 }}">
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _p('friend_link', '打开方式') }}</label>
-            <select name="target" class="form-control">
+            <select name="target" class="form-select">
               <option value="_blank" {{ 'selected' if link is none or link.target == '_blank' }}>{{ _p('friend_link', '新窗口') }}</option>
               <option value="_self" {{ 'selected' if link and link.target == '_self' }}>{{ _p('friend_link', '当前窗口') }}</option>
             </select>
           </div>
-          <div class="form-group">
-            <div class="custom-control custom-switch">
-              <input type="checkbox" name="is_enabled" class="custom-control-input" id="is_enabled" {{ 'checked' if link is none or link.is_enabled }}>
-              <label class="custom-control-label" for="is_enabled">{{ _p('friend_link', '启用') }}</label>
+          <div class="mb-3">
+            <div class="form-check form-switch">
+              <input type="checkbox" name="is_enabled" class="form-check-input" id="is_enabled" {{ 'checked' if link is none or link.is_enabled }}>
+              <label class="form-check-label" for="is_enabled">{{ _p('friend_link', '启用') }}</label>
             </div>
           </div>
-          <button type="submit" class="btn btn-primary btn-block"><i class="fas fa-save"></i> {{ _p('friend_link', '保存') }}</button>
-          <a href="{{ url_for('admin.friend_link_index') }}" class="btn btn-default btn-block">{{ _p('friend_link', '返回') }}</a>
+          <button type="submit" class="btn btn-primary w-100"><i class="fas fa-save"></i> {{ _p('friend_link', '保存') }}</button>
+          <a href="{{ url_for('admin.friend_link_index') }}" class="btn btn-outline-secondary w-100">{{ _p('friend_link', '返回') }}</a>
         </div>
       </div>
     </div>

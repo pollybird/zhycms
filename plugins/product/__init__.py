@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 
 class ProductPlugin(PluginBase):
     slug = 'product'
-    version = '1.1.0'
+    version = '2.0.0'
     author = 'ZhyCMS 官方'
 
     # ---- 声明式注册 ----

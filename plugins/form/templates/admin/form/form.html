@@ -15,35 +15,35 @@
       <div class="card">
         <div class="card-header"><h3 class="card-title">{{ _p('form', '表单基础配置') }}</h3></div>
         <div class="card-body">
-          <div class="form-group">
+          <div class="mb-3">
             <label class="required-mark">{{ _p('form', '表单名称') }}</label>
             <input type="text" name="name" class="form-control" value="{{ form.name if form else '' }}" required>
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label class="required-mark">{{ _p('form', '表单标识（英文，创建后不可修改）') }}</label>
             <input type="text" name="slug" class="form-control" pattern="[a-zA-Z][a-zA-Z0-9_]*" value="{{ form.slug if form else '' }}" {{ 'readonly' if form else 'required' }}>
             <small class="form-text text-muted">{{ _p('form', '前台访问地址：') }}<code>{{ request.host_url }}form/<标识></code></small>
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _p('form', '表单简介') }}</label>
             <textarea name="description" rows="2" class="form-control">{{ form.description if form else '' }}</textarea>
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _p('form', '提交成功提示语') }}</label>
             <input type="text" name="success_message" class="form-control" value="{{ form.success_message if form else _p('form', '提交成功，感谢您的反馈！') }}">
           </div>
-          <div class="form-row">
+          <div class="row g-2">
             <div class="col-md-6">
-              <div class="form-group">
+              <div class="mb-3">
                 <label>{{ _p('form', '防重复提交间隔（秒，0=不限制）') }}</label>
                 <input type="number" name="submit_interval" min="0" class="form-control" value="{{ form.submit_interval if form else 60 }}">
               </div>
             </div>
             <div class="col-md-6">
-              <div class="form-group pt-4">
-                <div class="custom-control custom-switch">
-                  <input type="checkbox" name="is_open" class="custom-control-input" id="is_open" {{ 'checked' if form is none or form.is_open }}>
-                  <label class="custom-control-label" for="is_open">{{ _p('form', '开启表单提交') }}</label>
+              <div class="mb-3 pt-4">
+                <div class="form-check form-switch">
+                  <input type="checkbox" name="is_open" class="form-check-input" id="is_open" {{ 'checked' if form is none or form.is_open }}>
+                  <label class="form-check-label" for="is_open">{{ _p('form', '开启表单提交') }}</label>
                 </div>
               </div>
             </div>
@@ -55,13 +55,13 @@
       <div class="card">
         <div class="card-header">
           <h3 class="card-title"><i class="fas fa-language"></i> {{ _p('form', '多语言版本') }}</h3>
-          <small class="text-muted ml-2">{{ _('留空则前台回退显示默认语言（%(loc)s）文案', loc=default_locale) }}</small>
+          <small class="text-muted ms-2">{{ _('留空则前台回退显示默认语言（%(loc)s）文案', loc=default_locale) }}</small>
         </div>
         <div class="card-body">
           <ul class="nav nav-tabs" id="i18n-tabs" role="tablist">
             {% for loc in trans_locales %}
             <li class="nav-item">
-              <a class="nav-link {% if loop.first %}active{% endif %}" data-toggle="pill" href="#i18n-{{ loc }}" role="tab">{{ loc|upper }}</a>
+              <a class="nav-link {% if loop.first %}active{% endif %}" data-bs-toggle="pill" href="#i18n-{{ loc }}" role="tab">{{ loc|upper }}</a>
             </li>
             {% endfor %}
           </ul>
@@ -69,15 +69,15 @@
             {% for loc in trans_locales %}
             {% set tr = form.translations|selectattr('locale', 'equalto', loc)|list|first if form else none %}
             <div class="tab-pane fade {% if loop.first %}show active{% endif %}" id="i18n-{{ loc }}" role="tabpanel">
-              <div class="form-group">
+              <div class="mb-3">
                 <label>{{ _p('form', '表单名称') }} ({{ loc|upper }})</label>
                 <input type="text" name="name_{{ loc }}" class="form-control" value="{{ tr.name if tr else '' }}">
               </div>
-              <div class="form-group">
+              <div class="mb-3">
                 <label>{{ _p('form', '表单简介') }} ({{ loc|upper }})</label>
                 <textarea name="description_{{ loc }}" rows="2" class="form-control">{{ tr.description if tr else '' }}</textarea>
               </div>
-              <div class="form-group">
+              <div class="mb-3">
                 <label>{{ _p('form', '提交成功提示语') }} ({{ loc|upper }})</label>
                 <input type="text" name="success_message_{{ loc }}" class="form-control" value="{{ tr.success_message if tr else '' }}">
               </div>
@@ -101,7 +101,7 @@
               <div class="field-row border rounded p-2 mb-2" data-index="{{ loop.index0 }}">
                 <input type="hidden" name="field_id[]" value="{{ f.id }}">
                 <input type="hidden" name="field_sort[]" value="{{ f.sort_order }}">
-                <div class="form-row">
+                <div class="row g-2">
                   <div class="col-md-2">
                     <input type="text" name="field_label[]" class="form-control form-control-sm mb-1" placeholder="{{ _p('form', '显示名称') }}" value="{{ f.label }}" required>
                   </div>
@@ -109,7 +109,7 @@
                     <input type="text" name="field_key[]" class="form-control form-control-sm mb-1" placeholder="{{ _p('form', '英文标识') }}" value="{{ f.field_key }}" pattern="[a-zA-Z][a-zA-Z0-9_]*" required>
                   </div>
                   <div class="col-md-2">
-                    <select name="field_type[]" class="form-control form-control-sm mb-1 field-type-select">
+                    <select name="field_type[]" class="form-select form-select-sm mb-1 field-type-select">
                       {% for v, label in field_types %}
                       <option value="{{ v }}" {{ 'selected' if f.field_type == v }}>{{ label }}</option>
                       {% endfor %}
@@ -124,7 +124,7 @@
                     <button type="button" class="btn btn-danger btn-sm" onclick="remove_field(this)"><i class="fas fa-times"></i></button>
                   </div>
                 </div>
-                <div class="form-row mt-1">
+                <div class="row g-2 mt-1">
                   <div class="col-md-4">
                     <input type="text" name="field_placeholder[]" class="form-control form-control-sm mb-1" placeholder="{{ _p('form', '提示文字') }}" value="{{ f.placeholder or '' }}">
                   </div>
@@ -132,12 +132,12 @@
                     <input type="text" name="field_help[]" class="form-control form-control-sm mb-1" placeholder="{{ _p('form', '帮助说明') }}" value="{{ f.help_text or '' }}">
                   </div>
                 </div>
-                <div class="form-row mt-1 options-block" style="{{ '' if f.field_type in ('select','checkbox','radio') else 'display:none;' }}">
+                <div class="row g-2 mt-1 options-block" style="{{ '' if f.field_type in ('select','checkbox','radio') else 'display:none;' }}">
                   <div class="col-md-8">
                     <textarea name="field_options[]" rows="2" class="form-control form-control-sm" placeholder="{{ _p('form', '每行一个选项') }}">{{ '\n'.join(f.get_options()) if f.get_options() }}</textarea>
                   </div>
                 </div>
-                <div class="form-row mt-1 file-block" style="{{ '' if f.field_type == 'file' else 'display:none;' }}">
+                <div class="row g-2 mt-1 file-block" style="{{ '' if f.field_type == 'file' else 'display:none;' }}">
                   <div class="col-md-4">
                     <input type="text" name="field_exts[]" class="form-control form-control-sm" placeholder="{{ _p('form', '允许后缀(逗号分隔)') }}" value="{{ f.allowed_exts or '' }}">
                   </div>
@@ -156,12 +156,12 @@
     <div class="col-md-4">
       <div class="card">
         <div class="card-body">
-          <button type="submit" class="btn btn-primary btn-block"><i class="fas fa-save"></i> {{ _p('form', '保存表单') }}</button>
+          <button type="submit" class="btn btn-primary w-100"><i class="fas fa-save"></i> {{ _p('form', '保存表单') }}</button>
           {% if form %}
-          <a href="{{ url_for('admin.form_submissions', fid=form.id) }}" class="btn btn-info btn-block"><i class="fas fa-inbox"></i> {{ _p('form', '查看提交数据') }}</a>
-          <a href="{{ url_for('form_frontend.form_submit', slug=form.slug) }}" target="_blank" class="btn btn-default btn-block"><i class="fas fa-eye"></i> {{ _p('form', '前台预览') }}</a>
+          <a href="{{ url_for('admin.form_submissions', fid=form.id) }}" class="btn btn-info w-100"><i class="fas fa-inbox"></i> {{ _p('form', '查看提交数据') }}</a>
+          <a href="{{ url_for('form_frontend.form_submit', slug=form.slug) }}" target="_blank" class="btn btn-outline-secondary w-100"><i class="fas fa-eye"></i> {{ _p('form', '前台预览') }}</a>
           {% endif %}
-          <a href="{{ url_for('admin.form_index') }}" class="btn btn-default btn-block">{{ _p('form', '返回列表') }}</a>
+          <a href="{{ url_for('admin.form_index') }}" class="btn btn-outline-secondary w-100">{{ _p('form', '返回列表') }}</a>
         </div>
       </div>
     </div>
@@ -178,7 +178,7 @@ function add_field(){
     <div class="field-row border rounded p-2 mb-2" data-index="${fieldIndex}">
       <input type="hidden" name="field_id[]" value="">
       <input type="hidden" name="field_sort[]" value="${fieldIndex}">
-      <div class="form-row">
+      <div class="row g-2">
         <div class="col-md-2">
           <input type="text" name="field_label[]" class="form-control form-control-sm mb-1" placeholder="{{ _p('form', '显示名称') }}" required>
         </div>
@@ -186,7 +186,7 @@ function add_field(){
           <input type="text" name="field_key[]" class="form-control form-control-sm mb-1" placeholder="{{ _p('form', '英文标识') }}" pattern="[a-zA-Z][a-zA-Z0-9_]*" required>
         </div>
         <div class="col-md-2">
-          <select name="field_type[]" class="form-control form-control-sm mb-1 field-type-select">
+          <select name="field_type[]" class="form-select form-select-sm mb-1 field-type-select">
             {% for v, label in field_types %}
             <option value="{{ v }}">{{ label }}</option>
             {% endfor %}
@@ -201,7 +201,7 @@ function add_field(){
           <button type="button" class="btn btn-danger btn-sm" onclick="remove_field(this)"><i class="fas fa-times"></i></button>
         </div>
       </div>
-      <div class="form-row mt-1">
+      <div class="row g-2 mt-1">
         <div class="col-md-4">
           <input type="text" name="field_placeholder[]" class="form-control form-control-sm mb-1" placeholder="{{ _p('form', '提示文字') }}">
         </div>
@@ -209,12 +209,12 @@ function add_field(){
           <input type="text" name="field_help[]" class="form-control form-control-sm mb-1" placeholder="{{ _p('form', '帮助说明') }}">
         </div>
       </div>
-      <div class="form-row mt-1 options-block" style="display:none;">
+      <div class="row g-2 mt-1 options-block" style="display:none;">
         <div class="col-md-8">
           <textarea name="field_options[]" rows="2" class="form-control form-control-sm" placeholder="{{ _p('form', '每行一个选项') }}"></textarea>
         </div>
       </div>
-      <div class="form-row mt-1 file-block" style="display:none;">
+      <div class="row g-2 mt-1 file-block" style="display:none;">
         <div class="col-md-4">
           <input type="text" name="field_exts[]" class="form-control form-control-sm" placeholder="{{ _p('form', '允许后缀(逗号分隔)') }}">
         </div>

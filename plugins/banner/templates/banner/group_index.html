@@ -28,17 +28,17 @@
       <tbody>
         {% for g in groups %}
         <tr>
-          <td><i class="far fa-images text-muted mr-1"></i> <b>{{ g.name }}</b></td>
+          <td><i class="far fa-images text-muted me-1"></i> <b>{{ g.name }}</b></td>
           <td><code>{{ g.slug }}</code></td>
           <td>{{ g.items.count() }}</td>
           <td class="text-muted">{{ g.remark or '—' }}</td>
           <td>
-            {% if g.is_enabled %}<span class="badge badge-success">{{ _p('banner', '启用') }}</span>
-            {% else %}<span class="badge badge-secondary">{{ _p('banner', '停用') }}</span>{% endif %}
+            {% if g.is_enabled %}<span class="badge text-bg-success">{{ _p('banner', '启用') }}</span>
+            {% else %}<span class="badge text-bg-secondary">{{ _p('banner', '停用') }}</span>{% endif %}
           </td>
           <td>
             <a href="{{ url_for('admin.banner_group_items', gid=g.id) }}" class="btn btn-info btn-sm"><i class="fas fa-images"></i> {{ _p('banner', '管理图片') }}</a>
-            <a href="{{ url_for('admin.banner_group_edit', gid=g.id) }}" class="btn btn-default btn-sm"><i class="fas fa-edit"></i> {{ _p('banner', '编辑') }}</a>
+            <a href="{{ url_for('admin.banner_group_edit', gid=g.id) }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-edit"></i> {{ _p('banner', '编辑') }}</a>
             <form method="post" action="{{ url_for('admin.banner_group_delete', gid=g.id) }}" class="d-inline"
                   onsubmit="return confirm('{{ _p('banner', '删除分组将同时删除组内图片记录（不可恢复），确认删除？') }}')">
               <button class="btn btn-danger btn-sm"><i class="fas fa-trash"></i> {{ _p('banner', '删除') }}</button>

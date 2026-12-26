@@ -94,7 +94,7 @@ def _render_user_menu() -> Markup:
 
 class MemberPlugin(PluginBase):
     slug = 'member'
-    version = '1.0.0'
+    version = '2.0.0'
     author = '社区贡献'
 
     permissions = [

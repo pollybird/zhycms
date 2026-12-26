@@ -1,4 +1,5 @@
 {# 教程插件：构建器 tutorial-list 组件 #}
+{% from '_ui/stack.html' import badge with context %}
 <div class="zbw-tutorial-list" {{ node_attrs() }}>
   {% if tutorial_items %}
   <div class="row">
@@ -18,7 +19,7 @@
           <h6 class="card-title mb-1"><a href="{{ t.url }}">{{ t.title }}</a></h6>
           {% if zbw_p('show_meta', True) %}
           <p class="card-text small text-muted mb-1">
-            <span class="badge badge-light">{{ t.difficulty_label }}</span>
+            <span class="badge {{ badge('light') }}">{{ t.difficulty_label }}</span>
             {% if t.duration %}<span><i class="far fa-clock"></i> {{ t.duration }} 分钟</span>{% endif %}
           </p>
           {% endif %}

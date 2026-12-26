@@ -8,8 +8,8 @@
 <div class="card-body" id="{{ box_id }}">
   {% for g in groups %}
   <div class="spec-group border rounded p-2 mb-3">
-    <div class="form-group mb-2 d-flex">
-      <input type="text" class="form-control form-control-sm spec-group-name mr-2"
+    <div class="mb-2 d-flex">
+      <input type="text" class="form-control form-control-sm spec-group-name me-2"
              placeholder="{{ _p('product', '分组名称（如：基本参数）') }}" value="{{ g['group'] }}" style="max-width:240px;">
       <button type="button" class="btn btn-outline-danger btn-sm py-0" onclick="removeGroup(this)" title="{{ _p('product', '删除分组') }}">
         <i class="fas fa-trash"></i>
@@ -46,11 +46,11 @@
     <div class="col-md-8">
       <div class="card">
         <div class="card-body">
-          <div class="form-group">
+          <div class="mb-3">
             <label class="required-mark">{{ _p('product', '标题') }}</label>
             <input type="text" name="title" class="form-control form-control-lg" value="{{ product.title if product else '' }}" required>
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _p('product', '摘要') }}</label>
             <textarea name="summary" rows="2" class="form-control" placeholder="{{ _p('product', '列表页展示的产品简介') }}">{{ product.summary if product else '' }}</textarea>
           </div>
@@ -68,14 +68,14 @@
         <div class="card-header">
           <h3 class="card-title"><i class="fas fa-images"></i> {{ _p('product', '产品相册') }}</h3>
           <div class="card-tools">
-            <small class="text-muted mr-2">{{ _p('product', '拖拽图片调整顺序；未单独上传封面时，列表取第一张为封面') }}</small>
+            <small class="text-muted me-2">{{ _p('product', '拖拽图片调整顺序；未单独上传封面时，列表取第一张为封面') }}</small>
           </div>
         </div>
         <div class="card-body">
           <div id="gallery-box" class="d-flex flex-wrap">
             {% if product %}
             {% for url in product.gallery_urls() %}
-            <div class="gallery-item card mr-2 mb-2" draggable="true" style="width:132px;">
+            <div class="gallery-item card me-2 mb-2" draggable="true" style="width:132px;">
               <img src="{{ url }}" class="card-img-top" style="height:90px;object-fit:cover;" alt="{{ _p('product', '相册图') }}">
               <div class="card-body p-1 text-center">
                 <input type="hidden" name="gallery_keep" value="{{ url }}">
@@ -87,9 +87,9 @@
             {% endfor %}
             {% endif %}
           </div>
-          <div class="form-group mb-0">
+          <div class="mb-0">
             <label>{{ _p('product', '上传新图片（可多选）') }}</label>
-            <input type="file" name="gallery_files" id="gallery-files" class="form-control-file" multiple accept="image/*">
+            <input type="file" name="gallery_files" id="gallery-files" class="form-control" multiple accept="image/*">
             <small class="form-text text-muted">{{ _p('product', '新上传图片将排在相册末尾；保存后可再调整顺序。') }}</small>
           </div>
         </div>
@@ -114,13 +114,13 @@
       <div class="card">
         <div class="card-header">
           <h3 class="card-title"><i class="fas fa-language"></i> {{ _p('product', '多语言版本') }}</h3>
-          <small class="text-muted ml-2">{{ _('留空则前台回退显示默认语言（%(loc)s）内容', loc=default_locale) }}</small>
+          <small class="text-muted ms-2">{{ _('留空则前台回退显示默认语言（%(loc)s）内容', loc=default_locale) }}</small>
         </div>
         <div class="card-body">
           <ul class="nav nav-tabs" id="i18n-tabs" role="tablist">
             {% for loc in trans_locales %}
             <li class="nav-item">
-              <a class="nav-link {% if loop.first %}active{% endif %}" data-toggle="pill" href="#i18n-{{ loc }}" role="tab">{{ loc|upper }}</a>
+              <a class="nav-link {% if loop.first %}active{% endif %}" data-bs-toggle="pill" href="#i18n-{{ loc }}" role="tab">{{ loc|upper }}</a>
             </li>
             {% endfor %}
           </ul>
@@ -128,31 +128,31 @@
             {% for loc in trans_locales %}
             {% set tr = product.translations|selectattr('locale', 'equalto', loc)|list|first if product else none %}
             <div class="tab-pane fade {% if loop.first %}show active{% endif %}" id="i18n-{{ loc }}" role="tabpanel">
-              <div class="form-group">
+              <div class="mb-3">
                 <label>{{ _p('product', '标题') }} ({{ loc|upper }})</label>
                 <input type="text" name="title_{{ loc }}" class="form-control" value="{{ tr.title if tr else '' }}">
               </div>
-              <div class="form-group">
+              <div class="mb-3">
                 <label>{{ _p('product', '摘要') }} ({{ loc|upper }})</label>
                 <textarea name="summary_{{ loc }}" rows="2" class="form-control">{{ tr.summary if tr else '' }}</textarea>
               </div>
-              <div class="form-group">
+              <div class="mb-3">
                 <label>{{ _p('product', '产品详情') }} ({{ loc|upper }})</label>
                 <textarea name="content_{{ loc }}" rows="10" class="form-control richtext">{{ tr.content if tr and tr.content else '' }}</textarea>
               </div>
-              <div class="form-group">
+              <div class="mb-3">
                 <label>{{ _p('product', 'SEO 标题') }} ({{ loc|upper }})</label>
                 <input type="text" name="seo_title_{{ loc }}" class="form-control" value="{{ tr.seo_title if tr else '' }}">
               </div>
-              <div class="form-group">
+              <div class="mb-3">
                 <label>{{ _p('product', 'SEO 关键词') }} ({{ loc|upper }})</label>
                 <input type="text" name="seo_keywords_{{ loc }}" class="form-control" value="{{ tr.seo_keywords if tr else '' }}">
               </div>
-              <div class="form-group">
+              <div class="mb-3">
                 <label>{{ _p('product', 'SEO 描述') }} ({{ loc|upper }})</label>
                 <textarea name="seo_description_{{ loc }}" rows="2" class="form-control">{{ tr.seo_description if tr else '' }}</textarea>
               </div>
-              <div class="form-group mb-0">
+              <div class="mb-0">
                 <label>
                   {{ _p('product', '规格参数') }} ({{ loc|upper }})
                   <small class="text-muted">{{ _('留空则前台回退显示默认语言（%(loc)s）内容', loc=default_locale) }}</small>
@@ -175,9 +175,9 @@
       <div class="card">
         <div class="card-header"><h3 class="card-title">{{ _p('product', '发布设置') }}</h3></div>
         <div class="card-body">
-          <div class="form-group">
+          <div class="mb-3">
             <label class="required-mark">{{ _p('product', '所属栏目') }}</label>
-            <select name="column_id" class="form-control" required>
+            <select name="column_id" class="form-select" required>
               <option value="">{{ _p('product', '请选择列表栏目') }}</option>
               {% for c in columns %}
               <option value="{{ c.id }}"
@@ -186,20 +186,20 @@
             </select>
             <small class="form-text text-muted">{{ _p('product', '产品归入列表栏目；栏目级内容权限与文章一致。') }}</small>
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _p('product', '排序优先级') }}</label>
             <input type="number" name="sort_order" class="form-control" value="{{ product.sort_order if product else 0 }}">
           </div>
-          <div class="form-group">
-            <div class="custom-control custom-switch">
-              <input type="checkbox" class="custom-control-input" id="is-enabled" name="is_enabled"
+          <div class="mb-3">
+            <div class="form-check form-switch">
+              <input type="checkbox" class="form-check-input" id="is-enabled" name="is_enabled"
                      {{ 'checked' if (product and product.is_enabled) or not product }}>
-              <label class="custom-control-label" for="is-enabled">{{ _p('product', '启用（前台展示）') }}</label>
+              <label class="form-check-label" for="is-enabled">{{ _p('product', '启用（前台展示）') }}</label>
             </div>
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _p('product', '封面图') }}</label>
-            <input type="file" name="cover" class="form-control-file" accept="image/*">
+            <input type="file" name="cover" class="form-control" accept="image/*">
             {% if product and product.cover %}
             <div class="mt-2"><img src="{{ product.cover }}" style="max-height:100px;"></div>
             <label><input type="checkbox" name="cover_remove"> {{ _p('product', '删除封面') }}</label>
@@ -214,15 +214,15 @@
       <div class="card">
         <div class="card-header"><h3 class="card-title">SEO</h3></div>
         <div class="card-body">
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _p('product', 'SEO 标题') }}</label>
             <input type="text" name="seo_title" class="form-control" value="{{ product.seo_title if product and product.seo_title else '' }}">
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _p('product', 'SEO 关键词') }}</label>
             <input type="text" name="seo_keywords" class="form-control" value="{{ product.seo_keywords if product and product.seo_keywords else '' }}">
           </div>
-          <div class="form-group">
+          <div class="mb-3">
             <label>{{ _p('product', 'SEO 描述') }}</label>
             <textarea name="seo_description" rows="2" class="form-control">{{ product.seo_description if product and product.seo_description else '' }}</textarea>
           </div>
@@ -231,8 +231,8 @@
 
       <div class="card">
         <div class="card-body">
-          <button type="submit" class="btn btn-primary btn-block"><i class="fas fa-save"></i> {{ _p('product', '保存产品') }}</button>
-          <a href="{{ url_for('admin.product_index') }}" class="btn btn-default btn-block">{{ _p('product', '返回列表') }}</a>
+          <button type="submit" class="btn btn-primary w-100"><i class="fas fa-save"></i> {{ _p('product', '保存产品') }}</button>
+          <a href="{{ url_for('admin.product_index') }}" class="btn btn-outline-secondary w-100">{{ _p('product', '返回列表') }}</a>
         </div>
       </div>
     </div>
@@ -339,8 +339,8 @@
   function addGroup(boxId){
     const html =
       '<div class="spec-group border rounded p-2 mb-3">' +
-      '  <div class="form-group mb-2 d-flex">' +
-      '    <input type="text" class="form-control form-control-sm spec-group-name mr-2" placeholder="{{ _p('product', '分组名称（如：基本参数）') }}" style="max-width:240px;">' +
+      '  <div class="mb-2 d-flex">' +
+      '    <input type="text" class="form-control form-control-sm spec-group-name me-2" placeholder="{{ _p('product', '分组名称（如：基本参数）') }}" style="max-width:240px;">' +
       '    <button type="button" class="btn btn-outline-danger btn-sm py-0" onclick="removeGroup(this)" title="{{ _p('product', '删除分组') }}"><i class="fas fa-trash"></i></button>' +
       '  </div>' +
       '  <table class="table table-sm mb-2"><thead><tr><th style="width:40%;">{{ _p('product', '参数名') }}</th><th>{{ _p('product', '参数值') }}</th><th width="60"></th></tr></thead><tbody></tbody></table>' +

@@ -38,7 +38,7 @@ from .frontend import analytics_head, analytics_body
 
 class AnalyticsPlugin(PluginBase):
     slug = 'analytics'
-    version = '1.0.0'
+    version = '2.0.0'
     author = 'ZhyCMS 官方'
 
     # 仅系统设置类角色可管（沿用核心时代策略：不向内容角色默认授权）

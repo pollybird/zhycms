@@ -31,7 +31,7 @@ from .frontend import friend_links
 
 class FriendLinkPlugin(PluginBase):
     slug = 'friend_link'
-    version = '1.0.0'
+    version = '2.0.0'
     author = 'ZhyCMS 官方'
 
     # ---- 声明式注册 ----

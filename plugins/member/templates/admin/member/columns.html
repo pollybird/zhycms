@@ -12,7 +12,7 @@
   <div class="card-header">
     <h3 class="card-title">{{ _('栏目对前台用户的可见性') }}</h3>
     <div class="card-tools">
-      <a href="{{ url_for('admin.member_settings') }}" class="btn btn-default btn-sm"><i class="fas fa-cog"></i> {{ _('会员设置') }}</a>
+      <a href="{{ url_for('admin.member_settings') }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-cog"></i> {{ _('会员设置') }}</a>
     </div>
   </div>
   <form method="post">
@@ -32,9 +32,9 @@
           <label class="form-check-label {{ 'text-muted' if col.is_deleted else '' }}" for="col-{{ col.id }}">
             {{ col.name }}
             <small class="text-muted">[{{ col.slug }}]</small>
-            {% if not col.is_enabled %}<span class="badge badge-secondary">{{ _('未启用') }}</span>{% endif %}
-            {% if col.is_deleted %}<span class="badge badge-danger">{{ _('已删除') }}</span>{% endif %}
-            {% if col.type == 'link' %}<span class="badge badge-light">{{ _('链接') }}</span>{% endif %}
+            {% if not col.is_enabled %}<span class="badge text-bg-secondary">{{ _('未启用') }}</span>{% endif %}
+            {% if col.is_deleted %}<span class="badge text-bg-danger">{{ _('已删除') }}</span>{% endif %}
+            {% if col.type == 'link' %}<span class="badge text-bg-light">{{ _('链接') }}</span>{% endif %}
           </label>
         </div>
         {{ render_nodes(item.children, level + 1) }}
@@ -43,9 +43,9 @@
       {{ render_nodes(tree, 0) }}
     </div>
     <div class="card-footer">
-      <button type="button" class="btn btn-default btn-sm" id="checkAll">{{ _('全选') }}</button>
-      <button type="button" class="btn btn-default btn-sm" id="checkNone">{{ _('全不选') }}</button>
-      <button type="submit" class="btn btn-primary btn-sm float-right"><i class="fas fa-save"></i> {{ _('保存可见性') }}</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm" id="checkAll">{{ _('全选') }}</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm" id="checkNone">{{ _('全不选') }}</button>
+      <button type="submit" class="btn btn-primary btn-sm float-end"><i class="fas fa-save"></i> {{ _('保存可见性') }}</button>
     </div>
   </form>
 </div>
