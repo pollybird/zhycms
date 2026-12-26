@@ -73,21 +73,21 @@
       </div>
     </div>
     {% endif %}
-
-    {# Friendly links (provided by friend_link plugin, auto-hidden when plugin disabled) #}
-    {% set friend_links = friend_links() %}
-    {% if friend_links %}
-    <div class="card">
-      <div class="card-header"><i class="fas fa-link"></i> Friendly Links</div>
-      <div class="card-body p-2">
-        {% for l in friend_links %}
-        <a href="{{ l.url }}" target="{{ l.target }}" class="d-block mb-1 text-truncate" title="{{ t(l, 'name') }}">
-          {% if l.logo %}<img src="{{ l.logo }}" class="friend-link" alt="{{ t(l, 'name') }}">{% else %}{{ t(l, 'name') }}{% endif %}
-        </a>
-        {% endfor %}
-      </div>
-    </div>
-    {% endif %}
   </div>
 </div>
+
+{# Friendly links (provided by friend_link plugin, auto-hidden when plugin disabled): pinned above the footer #}
+{% set friend_links = friend_links() %}
+{% if friend_links %}
+<div class="card mt-4">
+  <div class="card-header"><i class="fas fa-link"></i> Friendly Links</div>
+  <div class="card-body d-flex flex-wrap align-items-center column-gap-3 row-gap-2 p-3">
+    {% for l in friend_links %}
+    <a href="{{ l.url }}" target="{{ l.target }}" class="text-decoration-none" title="{{ t(l, 'name') }}">
+      {% if l.logo %}<img src="{{ l.logo }}" class="friend-link" alt="{{ t(l, 'name') }}">{% else %}{{ t(l, 'name') }}{% endif %}
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
 {% endblock %}

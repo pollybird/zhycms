@@ -359,6 +359,30 @@ class TestRendererUnit:
                 'children': [], 'visibility': {}}
         assert self._html(app, [node]) == ''
 
+    def test_friend_links_always_rendered_last(self, app, monkeypatch):
+        """友情链接是页脚型组件：无论布局放在哪一层，都渲染到内容末尾。"""
+        from markupsafe import Markup
+        import app.builder.renderer as renderer
+
+        def fake_render(node: Any, ctx: Any, depth: int = 0) -> Any:
+            inner = ''.join(
+                fake_render(c, ctx, depth + 1) for c in node.get('children') or [])
+            return Markup(f"<{node.get('type')}>{inner}</{node.get('type')}>")
+
+        monkeypatch.setattr(renderer, 'render_node', fake_render)
+        root = [
+            {'id': 's1', 'type': 'section', 'children': [
+                {'id': 'c1', 'type': 'contact-card', 'children': []},
+                {'id': 'f1', 'type': 'friend-links', 'children': []},
+            ]},
+            {'id': 't1', 'type': 'text', 'children': []},
+        ]
+        html = self._html(app, root)
+        # 从栅格中被摘出，追加到内容末尾（主题 footer 之前）
+        assert html.endswith('<friend-links></friend-links>')
+        assert html.index('<contact-card>') < html.index('<friend-links>')
+        assert html.count('<friend-links>') == 1
+
     def test_disabled_plugin_placeholder(self, app, monkeypatch):
         from app.builder.registry import (
             Widget, register_widget, unregister_owner)

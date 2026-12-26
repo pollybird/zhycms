@@ -57,6 +57,37 @@ def _node_visible(node: dict[str, Any], page_ctx: dict[str, Any]) -> bool:
     return True
 
 
+# 页脚型组件：友情链接是站点级数据块，产品约定固定在页面内容末尾（footer 之上），
+# 与布局中被拖放到的位置无关；这样各主题与历史已发布布局的展示位置保持一致。
+FOOTER_BLOCK_TYPES = ('friend-links',)
+
+
+def _extract_footer_blocks(
+        nodes: list[Any]) -> tuple[list[Any], list[Any]]:
+    """从布局树中摘出页脚型组件，返回 (其余节点, 页脚组件列表)。
+
+    递归处理所有层级：被放在栅格/区块内的友情链接同样会被摘出，
+    由渲染入口统一追加到内容末尾。
+    """
+    kept: list[Any] = []
+    footer: list[Any] = []
+    for node in nodes or []:
+        if not isinstance(node, dict):
+            kept.append(node)
+            continue
+        if node.get('type') in FOOTER_BLOCK_TYPES:
+            footer.append(node)
+            continue
+        children = node.get('children')
+        if isinstance(children, list) and children:
+            rest, nested = _extract_footer_blocks(children)
+            if nested:
+                node = {**node, 'children': rest}
+                footer.extend(nested)
+        kept.append(node)
+    return kept, footer
+
+
 def _template_base_ctx() -> dict[str, Any]:
     """获取 Flask 模板上下文（context processor 注入的 site_settings/
     site_fragments/nav_columns/current_theme/theme_base 等）。
@@ -224,7 +255,10 @@ def render_layout_html(
     page_ctx.setdefault('_qcache', {})
     page_ctx.setdefault('_tpl_base', _template_base_ctx())
     layout = normalize_layout(layout)
-    parts = [render_node(n, page_ctx) for n in layout.get('root', [])]
+    root, footer_blocks = _extract_footer_blocks(layout.get('root') or [])
+    parts = [render_node(n, page_ctx) for n in root]
+    # 页脚型组件（友情链接）统一追加到末尾，渲染在主题 footer 之前
+    parts.extend(render_node(n, page_ctx) for n in footer_blocks)
     return Markup(''.join(parts))
 
 
@@ -242,9 +276,12 @@ def render_builder_page(
     page_ctx.setdefault('_qcache', {})
     page_ctx.setdefault('_tpl_base', _template_base_ctx())
     layout = normalize_layout(layout)
-    builder_html = Markup(
-        ''.join(render_node(n, page_ctx) for n in layout.get('root', []))
-    )
+    root, footer_blocks = _extract_footer_blocks(layout.get('root') or [])
+    builder_html = Markup(''.join([
+        *(render_node(n, page_ctx) for n in root),
+        # 页脚型组件（友情链接）固定在内容末尾，紧跟主题 footer 之上
+        *(render_node(n, page_ctx) for n in footer_blocks),
+    ]))
     # 全局自定义样式（layout.styles）：白名单拼接，空配置返回空串
     builder_styles = Markup(build_global_css(layout.get('styles')))
     return render_template(
