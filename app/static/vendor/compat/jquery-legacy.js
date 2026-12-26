@@ -2,8 +2,10 @@
  * ZhyCMS jQuery 4 最小兼容补丁（v3.4.0 M0）
  *
  * jquery-migrate 4.0.2 已恢复大部分 3.x 弃用 API，这里只补 migrate 未覆盖的
- * 少量符号（见 v3.4.0 方案 §5.3）。全部按「存在性检查后再定义」处理，
- * 不覆盖 jQuery 4 原生实现；新代码禁止使用这些 API（由静态门禁拦截）。
+ * 少量符号（静态工具函数 trim/isArray/isFunction/isWindow/parseJSON/nodeName/
+ * camelCase，实例方法 size/andSelf/bind/unbind/delegate/undelegate）。
+ * 全部按「存在性检查后再定义」处理，不覆盖 jQuery 4 原生实现；新代码禁止
+ * 使用这些 API（由静态门禁拦截）。
  */
 (function () {
   'use strict';

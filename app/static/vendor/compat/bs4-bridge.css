@@ -2,7 +2,10 @@
  * ZhyCMS BS4 → BS5 CSS 兼容桥（v3.4.0 M0）
  *
  * 作用域：仅 body.zhycms-modern 与 .zhycms-user-content，避免污染 BS5 原生语义。
- * 覆盖范围见 .trae/documents/v3.4.0-前端技术栈升级方案.md §5.1。
+ * 覆盖 BS4 时代仍在使用的写法：form-group、ml/mr/pl/pr 方向工具类、
+ * float/text 对齐、border-left/right、no-gutters、custom-control、
+ * custom-select、custom-switch、close、badge-*、btn-block、
+ * dropdown-menu-right、embed-responsive、jumbotron、card-deck、sr-only。
  * legacy 页面不加载本文件。
  */
 

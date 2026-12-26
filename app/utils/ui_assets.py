@@ -1,6 +1,6 @@
 """前端资源统一出口（v3.4.0 M0）：双栈资产清单与标签渲染。
 
-设计要点（见 ``.trae/documents/v3.4.0-前端技术栈升级方案.md``）：
+设计要点：
 
 - **双栈并存**：legacy = Bootstrap 4.6.2 + jQuery 3.6.4；modern = Bootstrap 5.3.9
   + jQuery 4.1.0（含 jquery-migrate 4.0.2 与两处兼容桥）。

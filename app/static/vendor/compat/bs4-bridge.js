@@ -1,7 +1,7 @@
 /*!
  * ZhyCMS BS4 → BS5 JS 兼容桥（v3.4.0 M0）
  *
- * 两层能力（见 .trae/documents/v3.4.0-前端技术栈升级方案.md §5.2）：
+ * 两层能力：
  *   1. 属性改写：data-toggle/target/dismiss/parent/ride/slide/slides/interval
  *      → data-bs-*，覆盖初始 DOM 与 MutationObserver 新增节点；
  *   2. jQuery 插件桥：为 $.fn 补齐 modal/tooltip/popover/dropdown/collapse/
