@@ -47,16 +47,8 @@
 {# 横向表单：BS5 用 flex 工具类，BS4 用 form-inline #}
 {% macro form_inline(extra='') %}{{ ('d-flex flex-wrap align-items-center gap-2 ' ~ extra).strip() if current_ui_stack|default('legacy') == 'modern' else ('form-inline ' ~ extra).strip() }}{% endmacro %}
 
-{# 紧凑表单栅格：BS5 用 row g-2，BS4 用 form-row #}
-{% macro form_row(extra='') %}{{ ('row g-2 ' ~ extra).strip() if current_ui_stack|default('legacy') == 'modern' else ('form-row ' ~ extra).strip() }}{% endmacro %}
-
-{# 下拉选择框：BS5 用 form-select #}
-{% macro form_select(extra='') %}{{ ('form-select ' ~ extra).strip() if current_ui_stack|default('legacy') == 'modern' else ('custom-select ' ~ extra).strip() }}{% endmacro %}
-
 {# 交互属性：下拉/标签页/弹窗等 #}
 {% macro attr_toggle(kind) %}{% if current_ui_stack|default('legacy') == 'modern' %}data-bs-toggle="{{ kind }}"{% else %}data-toggle="{{ kind }}"{% endif %}{% endmacro %}
-
-{% macro attr_target(selector) %}{% if current_ui_stack|default('legacy') == 'modern' %}data-bs-target="{{ selector }}"{% else %}data-target="{{ selector }}"{% endif %}{% endmacro %}
 
 {% macro attr_dismiss(kind='modal') %}{% if current_ui_stack|default('legacy') == 'modern' %}data-bs-dismiss="{{ kind }}"{% else %}data-dismiss="{{ kind }}"{% endif %}{% endmacro %}
 
