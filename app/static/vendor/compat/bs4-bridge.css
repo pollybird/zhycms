@@ -4,7 +4,8 @@
  * 作用域：仅 body.zhycms-modern 与 .zhycms-user-content，避免污染 BS5 原生语义。
  * 覆盖 BS4 时代仍在使用的写法：form-group、ml/mr/pl/pr 方向工具类、
  * float/text 对齐、border-left/right、no-gutters、custom-control、
- * custom-select、custom-switch、close、badge-*、btn-block、
+ * custom-select、custom-switch、close、badge-*、btn-block、btn-default、
+ * input-group-append/prepend、form-row/form-inline、custom-file、
  * dropdown-menu-right、embed-responsive、jumbotron、card-deck、sr-only。
  * legacy 页面不加载本文件。
  */
@@ -125,6 +126,63 @@ body.zhycms-modern .badge-dark, .zhycms-user-content .badge-dark { background-co
 
 /* 其他小件 */
 body.zhycms-modern .btn-block, .zhycms-user-content .btn-block { display: block; width: 100%; }
+
+/* 按钮：BS4 的 btn-default 在 BS5 无对应语义，按次要按钮呈现 */
+body.zhycms-modern .btn-default {
+  color: var(--bs-body-color);
+  background-color: var(--bs-secondary-bg);
+  border-color: var(--bs-border-color);
+}
+body.zhycms-modern .btn-default:hover,
+body.zhycms-modern .btn-default:focus {
+  background-color: var(--bs-tertiary-bg);
+  border-color: var(--bs-secondary-color);
+}
+body.zhycms-modern .btn-default.active,
+body.zhycms-modern .btn-default:active {
+  background-color: var(--bs-secondary-bg);
+  border-color: var(--bs-secondary-color);
+}
+
+/* 输入组：BS4 的 append/prepend 包裹层用 display:contents 摊平，
+   使内部控件直接成为 .input-group 的 flex 子项，沿用 BS5 圆角与间距规则 */
+body.zhycms-modern .input-group > .input-group-append,
+body.zhycms-modern .input-group > .input-group-prepend { display: contents; }
+
+/* 表单布局：form-row 等价于紧凑间距的 row，form-inline 为横向排列 */
+body.zhycms-modern .form-row {
+  --bs-gutter-x: 0.5rem;
+  --bs-gutter-y: 0;
+  display: flex;
+  flex-wrap: wrap;
+  margin-right: calc(-.5 * var(--bs-gutter-x));
+  margin-left: calc(-.5 * var(--bs-gutter-x));
+}
+body.zhycms-modern .form-row > * {
+  padding-right: calc(var(--bs-gutter-x) * .5);
+  padding-left: calc(var(--bs-gutter-x) * .5);
+}
+body.zhycms-modern .form-inline {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+}
+body.zhycms-modern .form-inline .form-group { margin-right: .5rem; margin-bottom: 0; }
+
+/* 文件选择：BS4 的 custom-file / form-control-file 退化为原生文件框 */
+body.zhycms-modern .form-control-file,
+body.zhycms-modern .custom-file-input {
+  display: block;
+  width: 100%;
+}
+body.zhycms-modern .custom-file { position: relative; display: block; width: 100%; }
+body.zhycms-modern .custom-file-label {
+  display: block;
+  padding: .375rem .75rem;
+  color: var(--bs-secondary-color);
+  border: var(--bs-border-width) solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+}
 body.zhycms-modern .dropdown-menu-right, .zhycms-user-content .dropdown-menu-right {
   right: 0; left: auto;
 }

@@ -1,0 +1,18 @@
+{#-
+  消息闪现宏：把 Flask flash 分类映射为 BS5 警报配色，关闭按钮走原生
+  data-bs-dismiss（后台已加载 Bootstrap 5 bundle）。
+-#}
+
+{% macro flash_messages() %}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, msg in messages %}
+        {% set _cat = {'error': 'danger', 'message': 'info'}.get(category, category) %}
+        <div class="alert alert-{{ _cat }} alert-dismissible fade show" role="alert">
+          {{ msg }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ _('关闭') }}"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+{% endmacro %}

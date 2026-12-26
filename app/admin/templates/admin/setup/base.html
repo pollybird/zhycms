@@ -7,8 +7,8 @@
   <script src="{{ url_for('static', filename='js/csrf.js') }}"></script>
   <title>{{ _('钟毓企业网站CMS安装向导') }}</title>
   <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='img/favicon.ico') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/adminlte/3.2.0/css/adminlte.min.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome/5.15.4/css/all.min.css') }}">
+  {# 安装向导与后台共用 modern 资产（样式），脚本只有原生的 setup.js #}
+  {{ ui_assets('admin').css }}
   <style>
     body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
     body.login-page { display: block; min-height: 100vh; height: auto; overflow-y: auto; padding: 32px 15px; }
@@ -33,7 +33,7 @@
     .summary-table td { padding: 4px 8px; }
   </style>
 </head>
-<body class="hold-transition login-page">
+<body class="login-page zhycms-modern">
 <div class="setup-box">
   {% set _locales = available_locales() %}
   {% if _locales %}
@@ -63,7 +63,7 @@
         {% if messages %}
           {% for category, msg in messages %}
             <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible">
-              <button type="button" class="close" data-dismiss="alert">&times;</button>
+              <button type="button" class="btn-close" aria-label="{{ _('关闭') }}" onclick="this.closest('.alert').remove()"></button>
               {{ msg }}
             </div>
           {% endfor %}
@@ -81,7 +81,6 @@
     </div>
   </div>
 </div>
-<script src="{{ url_for('static', filename='vendor/jquery/3.6.4/jquery.min.js') }}"></script>
 <script src="{{ url_for('static', filename='admin/js/setup.js') }}"></script>
 </body>
 </html>

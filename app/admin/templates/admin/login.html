@@ -7,20 +7,17 @@
   <script src="{{ url_for('static', filename='js/csrf.js') }}"></script>
   <title>{{ _('登录') }} - {{ cms_name }} {{ _('管理后台') }}</title>
   <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='img/favicon.ico') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/adminlte/3.2.0/css/adminlte.min.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome/5.15.4/css/all.min.css') }}">
+  {# 登录页只取 modern 样式，不加载后台 JS 包（无需 jQuery / Bootstrap 脚本） #}
+  {{ ui_assets('admin').css }}
   <style>
     body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
     .login-box { width: 380px; }
-    .login-logo a { color: #495057; }
     .login-card-body { border-radius: 4px; }
   </style>
 </head>
-<body class="hold-transition login-page">
+<body class="login-page zhycms-modern">
 <div class="login-box">
-  <div class="login-logo">
-    <a href="#"><b>{{ cms_name }}</b></a>
-  </div>
+  <div class="login-logo"><b>{{ cms_name }}</b></div>
   <div class="card">
     <div class="card-body login-card-body">
       <p class="login-box-msg">{{ _('请登录管理后台') }}</p>
@@ -28,8 +25,9 @@
       {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
           {% for category, msg in messages %}
-            <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible">
-              <button type="button" class="close" data-dismiss="alert">&times;</button>
+            {% set _cat = {'error': 'danger', 'message': 'info'}.get(category, category) %}
+            <div class="alert alert-{{ _cat }} alert-dismissible">
+              <button type="button" class="btn-close" aria-label="{{ _('关闭') }}" onclick="this.closest('.alert').remove()"></button>
               {{ msg }}
             </div>
           {% endfor %}
@@ -39,19 +37,19 @@
       <form method="post" autocomplete="off">
         <div class="input-group mb-3">
           <input type="text" name="username" class="form-control" placeholder="{{ _('账号') }}" value="{{ username or '' }}" required autofocus>
-          <div class="input-group-append"><div class="input-group-text"><span class="fas fa-user"></span></div></div>
+          <div class="input-group-text"><span class="fas fa-user"></span></div>
         </div>
         <div class="input-group mb-3">
           <input type="password" name="password" class="form-control" placeholder="{{ _('密码') }}" required>
-          <div class="input-group-append"><div class="input-group-text"><span class="fas fa-lock"></span></div></div>
+          <div class="input-group-text"><span class="fas fa-lock"></span></div>
         </div>
         <div class="input-group mb-3">
           <input type="text" name="captcha" class="form-control" placeholder="{{ _('验证码（不区分大小写）') }}" required>
-          <div class="input-group-append"><img id="captcha-img" src="{{ url_for('admin_auth.captcha') }}" alt="{{ _('验证码') }}" title="{{ _('点击刷新') }}" style="cursor:pointer;height:38px;border-radius:0 .25rem .25rem 0;"></div>
+          <img id="captcha-img" src="{{ url_for('admin_auth.captcha') }}" alt="{{ _('验证码') }}" title="{{ _('点击刷新') }}" style="cursor:pointer;height:38px;border-radius:0 .25rem .25rem 0;">
         </div>
         <div class="row">
           <div class="col-12">
-            <button type="submit" class="btn btn-primary btn-block">{{ _('登录') }}</button>
+            <button type="submit" class="btn btn-primary w-100">{{ _('登录') }}</button>
           </div>
         </div>
       </form>
@@ -61,11 +59,15 @@
     </div>
   </div>
 </div>
-<script src="{{ url_for('static', filename='vendor/jquery/3.6.4/jquery.min.js') }}"></script>
 <script>
-  $('#captcha-img').on('click', function(){
-    this.src = "{{ url_for('admin_auth.captcha') }}?t=" + Date.now();
-  });
+  // 验证码刷新：原生事件绑定，登录页不依赖 jQuery
+  (function () {
+    var img = document.getElementById('captcha-img');
+    if (!img) return;
+    img.addEventListener('click', function () {
+      img.src = "{{ url_for('admin_auth.captcha') }}?t=" + Date.now();
+    });
+  })();
 </script>
 </body>
 </html>
