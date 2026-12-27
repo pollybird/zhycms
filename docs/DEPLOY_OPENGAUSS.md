@@ -42,7 +42,7 @@ docker compose -f docker-compose.opengauss.yml --profile search up -d
 
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
-| `OPENGAUSS_PASSWORD` | `Zhycms-2026og` | openGauss 密码，同时用于 `GS_PASSWORD` 与连接串 |
+| `OPENGAUSS_PASSWORD` | 必填（v3.4.1 起无默认值） | openGauss 密码，同时用于 `GS_PASSWORD` 与连接串；缺失时 compose 直接报错 |
 | `GS_DB`（编排内固定） | `zhycms` | 初始化数据库名；如需修改请直接编辑 `docker-compose.opengauss.yml` |
 | `OPENGAUSS_IMAGE` | `pollybird/opengauss:7.0.0` | 派生数据库镜像 |
 | `OPENGAUSS_BASE_IMAGE` | `opengauss/opengauss:7.0.0-RC3.B025-openEuler22.03` | 派生镜像的基座 |
@@ -140,6 +140,10 @@ export LD_LIBRARY_PATH=/tmp/ogpy/lib:$LD_LIBRARY_PATH
 ### 2. 可选：官方 SQLAlchemy 方言
 
 ```bash
+# 推荐：带哈希锁文件安装（v3.4.1 起提供）
+pip install --require-hashes -r requirements-opengauss.lock
+
+# 或不锁定版本：
 pip install -r requirements-opengauss.txt
 ```
 

@@ -47,6 +47,22 @@ def _resolve_secret_key() -> str:
     return key
 
 
+def _resolve_trusted_proxy_count() -> int:
+    """解析可信反向代理层数（v3.4.1）。
+
+    ``ZHYCMS_TRUSTED_PROXY_COUNT``：0（默认）表示不信任任何
+    ``X-Forwarded-*`` 请求头，适用于应用直接对外提供服务的部署；经 nginx /
+    Docker 单层代理转发时设为 1；多级代理链按实际跳数递增。
+    """
+    raw = (os.environ.get('ZHYCMS_TRUSTED_PROXY_COUNT') or '0').strip()
+    try:
+        return max(0, int(raw))
+    except ValueError:
+        logger.warning(
+            'ZHYCMS_TRUSTED_PROXY_COUNT 不是整数（%r），按 0 处理', raw)
+        return 0
+
+
 def _resolve_enc_key() -> str:
     """解析敏感配置加密密钥（v3.1.8 VULN-003，GitCode issue #12）。
 
@@ -160,6 +176,11 @@ class Config:
     # Redis 缓存 + 服务端 Session；无则回退 SimpleCache + Cookie Session。
     # 后台「系统设置 → Redis 缓存」仅展示运行状态，不可手动开关。
     REDIS_URL = os.environ.get('REDIS_URL', '')
+
+    # v3.4.1：可信反向代理层数。>0 时启用 ProxyFix，让 remote_addr /
+    # url_scheme 取自 X-Forwarded-For / X-Forwarded-Proto（限流键、审计日志、
+    # 异地登录判断与 sitemap 绝对地址随之正确）；0 表示直连部署，不信任请求头。
+    ZHYCMS_TRUSTED_PROXY_COUNT = _resolve_trusted_proxy_count()
 
     # 会话安全（v2.4.1）：显式 SameSite，HTTPS 下启用 Secure（生产环境由反向代理
     # 或 ZHYCMS_ENV=production 触发 ProductionConfig 中的 SESSION_COOKIE_SECURE）

@@ -6,12 +6,27 @@ vendor 文件真实存在、asset_url 缓存破坏参数。
 from __future__ import annotations
 
 import os
+from collections.abc import Iterator
 from typing import Any
 
 import pytest
 
 from app.utils import themes as themes_mod
 from app.utils import ui_assets as uia
+
+
+@pytest.fixture(autouse=True)
+def _restore_ui_stack_setting(app: Any) -> Iterator[None]:
+    """前端栈配置是全局设置：用例改写后必须恢复，否则随机顺序下会污染
+    「默认设置跟随主题声明」等用例。"""
+    from app.extensions import db
+    from app.models.setting import Setting
+    with app.app_context():
+        saved = Setting.get(themes_mod.UI_STACK_SETTING_KEY)
+    yield
+    with app.app_context():
+        Setting.set(themes_mod.UI_STACK_SETTING_KEY, saved)
+        db.session.commit()
 
 
 def _set_theme_declaration(monkeypatch: pytest.MonkeyPatch, ui: str | None) -> None:

@@ -1,7 +1,7 @@
 # ============================================================
 # zhycms Docker Compose — PostgreSQL 版（独立文件，无需 --profile）
 # 用法：
-#   cp docker/.env.example .env   # 按需修改 SECRET_KEY / POSTGRES_PASSWORD
+#   cp docker/.env.example .env   # 必须填写 SECRET_KEY 与 POSTGRES_PASSWORD（v3.4.1 起无弱默认值）
 #   docker compose -f docker-compose.postgresql.yml up -d
 #
 # 镜像：pollybird/zhycms:postgresql（已含 MySQL / PostgreSQL 驱动，靠 DB_URI 切换）
@@ -22,9 +22,9 @@ services:
     environment:
       ZHYCMS_ENV: production
       ZHYCMS_SECRET_KEY: ${SECRET_KEY:?SECRET_KEY 至少 32 位，请先设置（openssl rand -hex 32）}
-      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-4}
+      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-1}
       REDIS_URL: ${REDIS_URL:-}
-      ZHYCMS_DB_URI: postgresql+psycopg2://zhycms:${POSTGRES_PASSWORD:-zhycms}@db:5432/zhycms
+      ZHYCMS_DB_URI: postgresql+psycopg2://zhycms:${POSTGRES_PASSWORD:?未设置 POSTGRES_PASSWORD，请运行 docker/install.sh 生成 .env 或显式指定}@db:5432/zhycms
     volumes:
       - ./instance:/app/instance
       - ./app/static/uploads:/app/app/static/uploads
@@ -38,7 +38,7 @@ services:
     environment:
       POSTGRES_DB: zhycms
       POSTGRES_USER: zhycms
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-zhycms}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?未设置 POSTGRES_PASSWORD，请显式指定}
     volumes:
       - pg_data:/var/lib/postgresql/data
     healthcheck:

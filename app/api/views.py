@@ -20,6 +20,7 @@ from typing import Any, Callable, cast
 
 import jwt as pyjwt
 from flask import Flask, g, request, jsonify, current_app
+from sqlalchemy.orm import selectinload
 
 from ..extensions import db, limiter
 from ..models.column import Column, ColumnField
@@ -483,7 +484,8 @@ def column_articles(slug: str) -> Any:
 )
 def article_detail(aid: int) -> Any:
     from ..sites import current_site_id
-    a = db.session.get(Article, aid)
+    # v3.4.1：字段值改为按需加载，详情组装会逐字段取值，这里一次性批量取回
+    a = db.session.get(Article, aid, options=[selectinload(cast(Any, Article.field_values))])
     if a is None or a.is_deleted or a.status != STATUS_PUBLISHED:
         return api_err(404, '文章不存在')
     if int(a.site_id or 0) != int(current_site_id()):

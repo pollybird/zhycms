@@ -59,7 +59,12 @@ python run.py
 
 # 按标记运行（如站群相关）
 .venv/bin/python -m pytest tests/ -m sites -q
+
+# 随机顺序运行（暴露用例间的隐含顺序依赖，pytest-randomly 已在 requirements-dev.txt）
+.venv/bin/python -m pytest -p randomly tests/ -q
 ```
+
+本地与 CI 建议安装系统依赖 **libmagic1**（Debian/Ubuntu：`apt install libmagic1`；CentOS：`yum install file-libs`）：未安装时上传校验会自动回退到内置的文件头嗅探/Pillow 校验分支，行为与生产环境（走 python-magic）不完全一致。
 
 新增测试请遵循现有模式：使用 `app` / `client` fixture，测试数据带唯一前缀并在清理 fixture 中删除；涉及 Store、邮件、Webhook 等外部调用时使用 `monkeypatch` 替换。
 
@@ -81,6 +86,8 @@ python run.py
 ```
 
 `app` 与 `plugins` 已全量开启 `disallow_untyped_defs`：新增或修改的业务函数必须补齐参数与返回类型注解；测试函数本体不强制，但 fixture 与 helper 需要注解。
+
+发布前可用 `scripts/bench_suite.py`（配合 `scripts/bench_seed.py` 造数）做回归基线对比，方法见 `docs/STRESS_TEST_REPORT.md`。
 
 提交功能类 PR 前，请确保涉及的页面手工走通：后台操作 → 前台呈现 → 审计记录详情可读。
 

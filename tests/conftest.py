@@ -79,6 +79,11 @@ _TMP_DB = os.path.join(_TMP_INSTANCE, 'test.db')
 os.environ['ZHYCMS_DB_URI'] = f'sqlite:///{_TMP_DB}'
 os.environ['ZHYCMS_ENV'] = 'testing'  # 不触发 ProductionConfig
 os.environ.setdefault('ZHYCMS_SECRET_KEY', 'test-secret-key-for-pytest-only')
+# v3.4.1：真正关掉内置 APScheduler。TESTING 配置本身并不阻止 create_app() 启动
+# 调度器，10 秒的 Webhook 投递/浏览量回写等后台任务会与用例抢同一 SQLite 库与同一批
+# 事件行（WebhookEvent 被后台线程 claim 成 delivering 后用例再断言就会失败），
+# 造成与执行顺序/耗时相关的偶发失败。
+os.environ['ZHYCMS_SCHEDULER_ENABLED'] = '0'
 
 # 搜索索引隔离
 _SEARCH_INDEX_DIR = os.path.join(_TMP_INSTANCE, 'search_index')
@@ -88,6 +93,29 @@ os.makedirs(_SEARCH_INDEX_DIR, exist_ok=True)
 TEST_CSRF_TOKEN = 'test-csrf-token'
 # v3.1.1 H1 API fail-closed：测试客户端统一使用的 API 静态令牌
 TEST_API_TOKEN = 'test-api-token'
+
+
+def make_png_1x1(color: tuple[int, int, int] = (255, 0, 0)) -> bytes:
+    """用 Pillow 生成合法的 1×1 PNG 字节（v3.4.1）。
+
+    手写的 PNG 十六进制常量极易把 IDAT 的 CRC 写错：装有系统 libmagic 时
+    会被 python-magic 判为 image/png 而"碰巧通过"，但无 libmagic 时上传校验
+    回退内置嗅探（Pillow verify），坏 CRC 会抛 SyntaxError 导致上传被拒。
+    统一由 Pillow 编码，保证任何环境都是合法 PNG。
+    """
+    import io as _io
+
+    from PIL import Image
+
+    buf = _io.BytesIO()
+    Image.new('RGB', (1, 1), color).save(buf, format='PNG')
+    return buf.getvalue()
+
+
+@pytest.fixture
+def png_1x1() -> bytes:
+    """合法的最小 PNG（1×1）字节，供上传类用例复用。"""
+    return make_png_1x1()
 
 
 def make_client(app: Flask) -> FlaskClient:
@@ -210,6 +238,31 @@ def _reset_db(app: Flask) -> Iterator[None]:
     from app.extensions import db
     with app.app_context():
         db.session.rollback()
+
+
+@pytest.fixture
+def settings_snapshot(app: Flask) -> Iterator[None]:
+    """settings 表整体快照，用例结束后完全还原。
+
+    后台「设置」页是整表提交：即使只改一项，也会把其它表单字段按默认值落库。
+    这类用例必须整体还原，否则会污染后续的密码策略/CSP/缓存开关等断言。
+    """
+    from app.core.proxy import reset_proxy_cache
+    from app.extensions import db
+    from app.models.setting import Setting
+    with app.app_context():
+        rows = [(r.key, r.site_id, r.value, r.description)
+                for r in Setting.query.all()]
+    try:
+        yield
+    finally:
+        with app.app_context():
+            Setting.query.delete(synchronize_session=False)
+            for key, site_id, value, description in rows:
+                db.session.add(Setting(key=key, site_id=site_id, value=value,
+                                       description=description))
+            db.session.commit()
+        reset_proxy_cache(app)
 
 
 @pytest.fixture

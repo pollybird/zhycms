@@ -136,11 +136,14 @@ python scripts/generate_nginx_sites.py \
 | 变量 | 默认 | 说明 |
 | --- | --- | --- |
 | `REDIS_URL` | 空 | 多实例必填，如 `redis://redis:6379/0` |
-| `GUNICORN_WORKERS` | 4 | 每个实例的 worker 数；用于运行形态自检 |
+| `GUNICORN_WORKERS` | 1 | 每个实例的 worker 数；用于运行形态自检。**仅在该实例已配置 `REDIS_URL` 时才应 >1**（v3.4.1 起 compose 默认 1） |
 | `ZHYCMS_REQUIRE_REDIS` | 空 | 设为 `1` 时 Redis 不可用即拒绝启动 |
 | `ZHYCMS_SCHEDULER_ENABLED` | 空（自动） | `0` 关闭内置调度交由外部 cron；`1` 强制启动（专用调度进程） |
+| `ZHYCMS_TRUSTED_PROXY_COUNT` | 0 | 应用前置的可信代理层数（v3.4.1）。经 nginx 单层转发设为 `1`，多级代理按跳数递增；`0` 表示直连部署，不信任 `X-Forwarded-*`。**也可在后台「安全设置 → 访问来源识别」直接填写**（后台设置优先，环境变量仅作回退） |
 
 > 多 worker + Redis 时，应用通过 Redis 领导者锁保证同一时刻只有一个进程执行定时任务；无需额外配置。单进程部署无需 Redis，行为与旧版本一致。
+>
+> **若实例前置了 nginx 等反向代理**，请在后台「安全设置 → 访问来源识别（反向代理）」把「前置代理层数」填为 `1`（多级代理按实际跳数；页面会显示当前检测到的 `X-Forwarded-For`/`X-Real-IP` 与识别到的访客 IP 供核对），或设置环境变量 `ZHYCMS_TRUSTED_PROXY_COUNT`。否则所有访客会被识别为代理 IP：限流阈值被全站共摊、审计与登录日志记录代理地址、`sitemap.xml`/`robots.txt` 的绝对 URL 会退化成 `http://`。
 
 验证运行形态：
 

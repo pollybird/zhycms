@@ -6,7 +6,7 @@ import os
 import re
 import time
 from datetime import datetime
-from typing import Any
+from typing import Any, cast
 from functools import wraps
 from urllib.parse import urlencode
 
@@ -14,6 +14,7 @@ from flask import (
     render_template, redirect, url_for, request,
     flash, abort, session, current_app, jsonify, send_from_directory
 )
+from sqlalchemy.orm import selectinload
 from werkzeug.wrappers import Response
 
 from ...extensions import db
@@ -171,8 +172,10 @@ def column_detail(slug: str, page: Any = None) -> Any:
 def article_detail(slug: str, aid: int) -> Any:
     col = Column.query.filter_by(
         slug=slug, is_deleted=False, site_id=current_site_id()).first_or_404()
-    article = Article.query.filter_by(
-        id=aid, site_id=current_site_id()).first_or_404()
+    # v3.4.1：字段值关系改为按需加载后，详情页显式批量取回，避免模板内逐条懒加载
+    article = Article.query.options(
+        selectinload(cast(Any, Article.field_values))
+    ).filter_by(id=aid, site_id=current_site_id()).first_or_404()
     if article.column_id != col.id or article.is_deleted or article.status != STATUS_PUBLISHED:
         abort(404)
 

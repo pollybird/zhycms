@@ -81,6 +81,10 @@ class TestDialectRegistration:
 @requires_dm_pkg
 class TestDDLCompiler:
     def _compile(self, table: Table) -> str:
+        # 方言类由 register_dm_dialect() 在运行时生成并写入模块全局；文件内
+        # 用例随机排序时本类可能先于 TestDialectRegistration 执行，这里显式
+        # 保证方言已注册（register 幂等）。
+        dm_dialect.register_dm_dialect()
         dialect = dm_dialect.ZHDMDialect()
         return str(CreateTable(table).compile(dialect=dialect))
 

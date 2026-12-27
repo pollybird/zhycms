@@ -23,6 +23,18 @@
 ### Q：Gunicorn 多 worker 下行为不一致
 ZhyCMS 的启停类开关全部存数据库（settings 表），多 worker 天然一致；出现不一致时检查是否有人改了环境变量级配置但未重启全部 worker。
 
+### Q：日志出现「检测到 N 个 worker 但未启用 Redis」
+多 worker 但缓存、限流与调度领导者锁都是进程内语义，定时任务（每日备份、清理、指标快照、证书巡检、Webhook 投递）会在每个 worker 各跑一遍。
+- 单机部署：把 `GUNICORN_WORKERS` 设为 `1`（v3.4.1 起 compose / 镜像默认即 1）；
+- 需要并发：启用 `--profile redis` 并设置 `REDIS_URL` 后再调大 worker 数；`docker/install.sh` 会把两者做成互斥选项（自动启用 Redis 或回退单 worker）。
+
+### Q：经 nginx 反向代理后所有访客 IP 都是 `127.0.0.1`，sitemap 里是 `http://`
+v3.4.1 起可显式开启代理头解析：登录后台 →「安全设置 → 访问来源识别（反向代理）」，把「前置代理层数」填为 `1`（多级代理按实际跳数），保存即时生效；也可用环境变量 `ZHYCMS_TRUSTED_PROXY_COUNT`（后台设置优先）。页面会显示当前请求的 `X-Forwarded-For`/`X-Real-IP`、识别到的访客 IP 与协议，便于核对。
+未开启时：限流阈值被全站共摊、审计与登录日志记录代理地址、异地登录判断失效、`sitemap.xml`/`robots.txt` 与接口返回的绝对地址为 `http://`。默认值 `0` 表示不信任任何 `X-Forwarded-*` 头，直连部署保持原行为（避免伪造 IP 绕过限流）。
+
+### Q：`docker compose up` 报 `required variable MYSQL_PASSWORD is missing a value`
+v3.4.1 起 compose 对数据库口令做强制校验，不再回退 `root` / `zhycms` 等公开弱口令。请运行 `docker/install.sh` 生成完整 `.env`，或手工在 `.env` 填写 `MYSQL_PASSWORD` / `MYSQL_ROOT_PASSWORD`（PostgreSQL 为 `POSTGRES_PASSWORD`，KingbaseES / openGauss / PolarDB 对应各自的 `*_PASSWORD`）。
+
 ---
 
 ## 2. 数据库与 Alembic 迁移

@@ -162,10 +162,12 @@ def test_check_runtime_disabled_flavor(app, monkeypatch):
         app.config['ZHYCMS_RUNTIME_WARNING'] = old_warn
 
 
-def _healthz(client: Any) -> dict[str, Any]:
+def _healthz(client: Any, monkeypatch: Any) -> dict[str, Any]:
     # v3.3.6：detail 详情需凭据，这里用配置的运维 token 走 X-Health-Token
+    # 用 monkeypatch 写入：直接赋值会永久改掉 session 级 app 的配置，
+    # 导致后续「未配置 token 时不得放行」的用例失败。
     token = 'test-health-token'
-    client.application.config['ZHYCMS_HEALTH_TOKEN'] = token
+    monkeypatch.setitem(client.application.config, 'ZHYCMS_HEALTH_TOKEN', token)
     resp = client.get('/healthz?detail=1', headers={'X-Health-Token': token})
     assert resp.status_code == 200
     return json.loads(resp.get_data(as_text=True))
@@ -176,7 +178,7 @@ def test_healthz_openamdc_flavor(app, client, monkeypatch):
         app.config, 'JWT_BLOCKLIST_REDIS',
         _FakeClient({'openamdc_version': '1.0.0'}))
     monkeypatch.setitem(app.config, 'ZHYCMS_REDIS_FLAVOR', 'openamdc')
-    payload = _healthz(client)
+    payload = _healthz(client, monkeypatch)
     assert payload['redis'] == 'ok'
     assert payload['redis_flavor'] == 'openamdc'
 
@@ -186,7 +188,7 @@ def test_healthz_redis_flavor(app, client, monkeypatch):
         app.config, 'JWT_BLOCKLIST_REDIS',
         _FakeClient({'redis_version': '7.2.4'}))
     monkeypatch.setitem(app.config, 'ZHYCMS_REDIS_FLAVOR', 'redis')
-    payload = _healthz(client)
+    payload = _healthz(client, monkeypatch)
     assert payload['redis'] == 'ok'
     assert payload['redis_flavor'] == 'redis'
 
@@ -194,7 +196,7 @@ def test_healthz_redis_flavor(app, client, monkeypatch):
 def test_healthz_disabled_flavor(app, client, monkeypatch):
     monkeypatch.setitem(app.config, 'JWT_BLOCKLIST_REDIS', None)
     monkeypatch.setitem(app.config, 'ZHYCMS_REDIS_FLAVOR', None)
-    payload = _healthz(client)
+    payload = _healthz(client, monkeypatch)
     assert payload['redis'] == 'disabled'
     assert payload['redis_flavor'] == 'disabled'
 
@@ -204,7 +206,7 @@ def test_healthz_detects_flavor_when_config_missing(app, client, monkeypatch):
         app.config, 'JWT_BLOCKLIST_REDIS',
         _FakeClient({'openamdc_version': '1.0.0'}))
     monkeypatch.setitem(app.config, 'ZHYCMS_REDIS_FLAVOR', None)
-    payload = _healthz(client)
+    payload = _healthz(client, monkeypatch)
     assert payload['redis'] == 'ok'
     assert payload['redis_flavor'] == 'openamdc'
 

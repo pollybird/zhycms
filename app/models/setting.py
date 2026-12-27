@@ -43,7 +43,7 @@ class Setting(db.Model):
     CMS_NAME = '钟毓企业网站CMS'
     CMS_COPYRIGHT = '版权所有：泰州姜堰钟毓信息技术有限公司'
     # 全站显示的版本号（后台页脚等），改版本只动这里
-    CMS_VERSION = '3.4.0'
+    CMS_VERSION = '3.4.1'
 
     DEFAULTS = {
         # site_name 为“网站名称”，前台展示企业名称，可在网站设置中修改，演示数据会写入企业名
@@ -74,6 +74,10 @@ class Setting(db.Model):
         'login_max_fail': '5',            # 最大失败次数
         'login_lock_minutes': '10',       # 锁定分钟数
         'login_abnormal_city_alert': 'on',  # 异地IP登录提醒开关
+        # v3.4.1：反向代理层数（后台「安全设置 → 访问来源识别」可改）。
+        # 留空/0 = 不信任 X-Forwarded-*（直连部署）；单层 nginx 填 1，多级按跳数。
+        # 优先级：本设置 > 环境变量 ZHYCMS_TRUSTED_PROXY_COUNT > 0。
+        'trusted_proxy_count': '',
         # v3.2.4：后台管理员密码复杂度策略（全局，默认沿用 v3.1.10 严格策略）
         'password_min_length': '12',
         'password_require_upper': 'on',
@@ -111,7 +115,7 @@ class Setting(db.Model):
         'seo_sitemap_changefreq_column': 'weekly',   # 栏目页默认更新频率
         'seo_sitemap_changefreq_article': 'monthly', # 文章页默认更新频率
         'seo_sitemap_priority_column': '0.8',
-        'seo_sitemap_priority_article': '6.0',
+        'seo_sitemap_priority_article': '0.6',
         'seo_robots_custom': '',             # robots.txt 自定义追加内容；空则用默认
         'seo_image_alt_default': '',         # 图片默认 ALT（缺失时填充）
 
@@ -230,6 +234,8 @@ class Setting(db.Model):
     # 站点键缺失时回退 (key, 0)（默认站点/迁移前存量值），保证单站点零变化。
     GLOBAL_KEYS_EXPLICIT = frozenset({
         'member_scope',
+        # v3.4.1：反向代理层数在请求最早期解析（早于站点识别），必须全局唯一
+        'trusted_proxy_count',
     })
     # v3.2.6：notify_ / api_ / jwt_ / editor_default_mode 改为站点级，
     # 不同站点可分别配置通知收件人、内容 API 开关/鉴权/密钥与默认编辑器。

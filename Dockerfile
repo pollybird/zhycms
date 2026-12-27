@@ -32,9 +32,12 @@ RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
 WORKDIR /build
-COPY requirements.txt requirements-prod.txt ./
+COPY requirements.txt requirements-prod.txt requirements-prod.lock ./
 # 核心依赖 + 生产依赖（gunicorn / gevent，Docker 运行时需要）
-RUN pip install --no-cache-dir --timeout 60 --retries 5 -r requirements.txt -r requirements-prod.txt
+# v3.4.1：改用带哈希的锁文件安装，固定传递依赖版本，避免构建期解析到不同版本。
+# 重新生成：uv pip compile requirements.txt requirements-prod.txt --universal \
+#   --python-version 3.10 --generate-hashes -o requirements-prod.lock
+RUN pip install --no-cache-dir --timeout 60 --retries 5 --require-hashes -r requirements-prod.lock
 
 # openGauss 官方 psycopg2 驱动（v3.3.0，可选；默认不安装）
 # 仅 :opengauss 镜像通过 --build-arg INSTALL_OPENGAUSS_DRIVER=1 打入。
@@ -143,4 +146,6 @@ HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
 
 ENTRYPOINT ["./docker/entrypoint.sh"]
 # 通过 shell 形式支持 GUNICORN_WORKERS 环境变量（compose / .env 可调）
-CMD ["sh", "-c", "exec gunicorn -w ${GUNICORN_WORKERS:-4} -b 0.0.0.0:5000 --timeout 120 wsgi:app"]
+# v3.4.1：默认 1 个 worker —— 未配置 REDIS_URL 时多 worker 会让定时任务重复执行，
+# 需要多 worker 请同时启用 Redis 并显式设置 GUNICORN_WORKERS。
+CMD ["sh", "-c", "exec gunicorn -w ${GUNICORN_WORKERS:-1} -b 0.0.0.0:5000 --timeout 120 wsgi:app"]

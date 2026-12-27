@@ -51,6 +51,25 @@ def _heading(text: str | None = None) -> dict[str, Any]:
         'children': [], 'visibility': {}}]}
 
 
+def _delete_pages_and_revisions(scope: str | list[str]) -> None:
+    """删除全局（column_id 为空）布局页时同步删除其修订行。
+
+    SQLite 默认不强制外键，只删 builder_pages 会在共享测试库里留下孤儿
+    builder_revisions 行，后续数据库迁移等全库外键校验用例会因此失败。
+    """
+    from app.models.builder import BuilderPage, BuilderRevision
+    scopes = [scope] if isinstance(scope, str) else list(scope)
+    ids = [p.id for p in BuilderPage.query.filter(
+        BuilderPage.scope.in_(scopes),
+        BuilderPage.column_id.is_(None)).all()]
+    if ids:
+        BuilderRevision.query.filter(BuilderRevision.page_id.in_(ids)).delete(
+            synchronize_session=False)
+        BuilderPage.query.filter(BuilderPage.id.in_(ids)).delete(
+            synchronize_session=False)
+    db.session.commit()
+
+
 class TestAccessControl:
     def test_anonymous_redirects(self, client):
         for path in ('/admin/builder',
@@ -237,12 +256,8 @@ class TestCreateAndPreview:
         assert {'section', 'breadcrumb', 'page-content'} <= _types(layout['root'])
 
         # 首页与全局文章详情（测试库为共享库，先清掉其他用例留下的全局记录）
-        from app.models.builder import BuilderPage
         with app.app_context():
-            BuilderPage.query.filter(
-                BuilderPage.scope.in_(['home', 'article']),
-                BuilderPage.column_id.is_(None)).delete(synchronize_session=False)
-            db.session.commit()
+            _delete_pages_and_revisions(['home', 'article'])
 
         layout = _create('home')
         assert 'section' in _types(layout['root']) and len(layout['root']) > 0
@@ -368,7 +383,6 @@ class TestThemeFixtureResolution:
     def test_init_default_layout_follows_active_theme(self, app):
         from app.builder import service
         from app.builder.schema import loads_layout
-        from app.models.builder import BuilderPage
         from app.models.setting import Setting
 
         def _ids(page):
@@ -378,10 +392,7 @@ class TestThemeFixtureResolution:
         with app.app_context():
             old_theme = Setting.get('site_theme') or 'default'
             try:
-                BuilderPage.query.filter_by(
-                    scope='home', column_id=None).delete(
-                    synchronize_session=False)
-                db.session.commit()
+                _delete_pages_and_revisions('home')
 
                 Setting.set('site_theme', 'manufacturing')
                 page, err = service.init_default_layout('home')
@@ -413,7 +424,6 @@ class TestThemeFixtureResolution:
     def test_editor_create_route_uses_active_theme(self, app):
         """后台新建首页走当前启用主题的手写等价布局。"""
         from app.builder import service
-        from app.models.builder import BuilderPage
         from app.models.setting import Setting
         from app.extensions import cache
 
@@ -421,10 +431,7 @@ class TestThemeFixtureResolution:
         with app.app_context():
             old_theme = Setting.get('site_theme') or 'default'
             try:
-                BuilderPage.query.filter_by(
-                    scope='home', column_id=None).delete(
-                    synchronize_session=False)
-                db.session.commit()
+                _delete_pages_and_revisions('home')
                 Setting.set('site_theme', 'education')
                 cache.clear()
 

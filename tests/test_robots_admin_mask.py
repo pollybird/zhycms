@@ -35,6 +35,12 @@ def test_mask_skips_too_short_prefix(prefix):
 def test_robots_hides_custom_prefix(client, monkeypatch):
     monkeypatch.setattr(
         'app.utils.admin_prefix.load_admin_prefix', lambda: 'huangjifeng')
+    # 这里的前缀只用于渲染 robots.txt。before_request 发现请求路径不在该前缀下时
+    # 会调用 _register_dynamic_admin_rules 真的改写 url_map（删除 /admin 规则、
+    # 补 /huangjifeng 规则），测试结束后不会恢复，整个 session 的后台路由都会
+    # 404。因此同时拦掉这次动态重建。
+    monkeypatch.setattr(
+        'app.factory._register_dynamic_admin_rules', lambda *a, **kw: None)
 
     body = client.get('/robots.txt').get_data(as_text=True)
 

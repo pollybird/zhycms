@@ -117,14 +117,11 @@ class TestMSubDirWhitelist:
                          'article', 'theme', 'site', 'column', 'fragment'):
             assert required in ALLOWED_SUB_DIRS, f'白名单缺少 {required}'
 
-    def test_upload_route_traversal_type_falls_to_common(self, admin_client):
+    def test_upload_route_traversal_type_falls_to_common(self, admin_client, png_1x1):
         """type=../x 通过上传入口时应被 _safe_sub_dir 归一化到 common，
         文件仍能上传成功（不会写到 UPLOAD_FOLDER 之外）。"""
-        # 准备一个最小合法 png（1x1）以通过 MIME/后缀校验
-        PNG_HEX = ('89504e470d0a1a0a0000000d49484452000000010000000108020000'
-                   '00907753de0000000c494441540899636000000000020001e221bc33'
-                   '0000000049454e44ae426082')
-        data = bytes.fromhex(PNG_HEX)
+        # 合法 1x1 png（Pillow 编码，CRC 正确）以通过 MIME/后缀校验
+        data = png_1x1
 
         resp = admin_client.post(
             '/admin/upload',
@@ -175,12 +172,9 @@ class TestMCKEditorFuncNum:
             content_type='multipart/form-data')
         assert resp.status_code == 400
 
-    def test_func_num_valid_numeric_accepted(self, admin_client):
+    def test_func_num_valid_numeric_accepted(self, admin_client, png_1x1):
         """func_num=42（合法）应被接受，并经 html.escape 渲染。"""
-        PNG_HEX = ('89504e470d0a1a0a0000000d49484452000000010000000108020000'
-                   '00907753de0000000c494441540899636000000000020001e221bc33'
-                   '0000000049454e44ae426082')
-        data = bytes.fromhex(PNG_HEX)
+        data = png_1x1
         resp = admin_client.post(
             '/admin/upload?CKEditorFuncNum=42',
             data={'file': (io.BytesIO(data), 'm3ok.png')},
