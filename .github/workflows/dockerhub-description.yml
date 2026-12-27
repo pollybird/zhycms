@@ -64,8 +64,8 @@ jobs:
 
           short = open('.dockerhub/short-description.txt', encoding='utf-8').read().strip()
           full = open('.dockerhub/description.md', encoding='utf-8').read()
-          if len(short) > 100:
-              raise SystemExit(f'短描述超过 100 字符：{len(short)}')
+          if len(short.encode('utf-8')) > 100:
+              raise SystemExit(f'短描述超过 100 字节：{len(short.encode("utf-8"))}')
 
           repo = request(
               f'https://hub.docker.com/v2/repositories/{user}/zhycms/',
