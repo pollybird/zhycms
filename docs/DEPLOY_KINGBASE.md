@@ -66,7 +66,7 @@ docker compose -f docker-compose.kingbase.yml --profile meilisearch up -d
 
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
-| `KINGBASE_PASSWORD` | `Kingbase123` | KingbaseES 密码；同时写入镜像入口的 `PASSWORD` 与客户端工具的 `KINGBASE_PASSWORD` |
+| `KINGBASE_PASSWORD` | 必填（v3.4.1 起无默认值） | KingbaseES 密码；同时写入镜像入口的 `PASSWORD` 与客户端工具的 `KINGBASE_PASSWORD` |
 | `KINGBASE_IMAGE` | `kingbase_v009r001c010b0004_single_x86:v1` | 你自行 `docker load` 的 KingbaseES 镜像名 |
 | `WEB_PORT` | `5000` | 应用对外端口 |
 | `SECRET_KEY` | （必填，无默认值） | 应用密钥，**至少 32 位随机串**；未设置时编排拒绝启动 |

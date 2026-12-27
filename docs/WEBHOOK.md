@@ -99,6 +99,7 @@ def on_webhook():
 - 重试与手动重试都保持同一 `replay_id`。
 - 每个订阅每秒最多投递 5 次，超出时顺延 1 秒且不消耗重试次数；多实例部署时使用 Redis 共享计数，否则为进程内滑窗。
 - 多 worker 下通过条件 `UPDATE` 抢占事件，同一事件只会被一个进程领取。
+- **崩溃兜底（v3.4.1）**：领取时写入 300 秒租约（复用 `next_retry_at`），每轮投递入口先把租约过期仍停留在 `delivering` 的事件回收为 `pending` 再投递，避免 worker 中途退出后事件永久卡死；语义仍是 at-least-once，接收方须按 `X-ZhyCMS-Delivery` 幂等。
 
 ## 五、安全边界（SSRF 与密钥）
 

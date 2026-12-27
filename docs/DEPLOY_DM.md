@@ -26,6 +26,10 @@
 ## 二、安装 Python 驱动
 
 ```bash
+# 推荐：带哈希锁文件安装（v3.4.1 起提供，SQLAlchemy 固定 2.0.x）
+pip install --require-hashes -r requirements-dm.lock
+
+# 或不锁定版本：
 pip install -r requirements-dm.txt
 ```
 
@@ -33,6 +37,11 @@ pip install -r requirements-dm.txt
 
 - `dmpython`：达梦官方 DB-API 驱动（提供 x86_64 / aarch64 manylinux wheel）；
 - `dmSQLAlchemy`：SQLAlchemy 2.x 方言包。
+
+> **SQLAlchemy 版本约束（v3.4.1）**：`dmSQLAlchemy 2.0.17` 依赖 SQLAlchemy 2.0 的
+> `sqlalchemy.util.await_fallback`，SQLAlchemy 2.1 起已移除，导入会直接抛
+> `ImportError`。因此 `requirements-dm.lock` 额外约束 `SQLAlchemy<2.1`；手工安装时
+> 请勿把 SQLAlchemy 升到 2.1.x。
 
 安装后无需额外配置 `LD_LIBRARY_PATH` 即可连接数据库。**备份/恢复**另需达梦
 客户端工具 `dexp` / `dimp`（随官方客户端安装）。

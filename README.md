@@ -3,15 +3,15 @@
 一个基于 Flask 的轻量级企业内容管理系统，内置多主题模板引擎、栏目级模板选择、自定义字段、表单收集、SEO 优化、全文搜索、对象存储等能力，适合搭建企业官网、资讯门户、产品展示站等。
 
 <p>
-  <img alt="Version" src="https://img.shields.io/badge/version-3.4.0-2e6df6?style=flat-square">
+  <img alt="Version" src="https://img.shields.io/badge/version-3.4.1-2e6df6?style=flat-square">
   <img alt="License" src="https://img.shields.io/badge/license-MulanPSL--2.0-blue?style=flat-square">
   <img alt="Python" src="https://img.shields.io/badge/python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white">
   <img alt="Docker" src="https://img.shields.io/badge/docker-ready-2496ED?style=flat-square&logo=docker&logoColor=white">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-1059%20passed-brightgreen?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-1084%20passed-brightgreen?style=flat-square">
   <a href="https://github.com/pollybird/zhycms/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/pollybird/zhycms?style=flat-square&logo=github&label=star"></a>
 </p>
 
-**当前版本：v3.4.0**（前端技术栈升级：后台与 8 套官方主题迁移到 Bootstrap 5.3 + jQuery 4 + AdminLTE 4，用户自制主题默认继续运行 Bootstrap 4.6 + jQuery 3.6，旧资产保留、零改动可用。无数据库迁移（仍为 `0021`），无新增 Python 依赖，详见 [CHANGELOG](CHANGELOG.md)、[UPGRADE](UPGRADE.md)）
+**当前版本：v3.4.1**（部署安全与测试稳定性修复：可选反向代理真实 IP/HTTPS 识别（后台「安全设置 → 访问来源识别」可配，或环境变量 `ZHYCMS_TRUSTED_PROXY_COUNT`）、多 worker 与共享缓存互斥（worker 默认 1）、compose 数据库口令强制校验、依赖锁文件哈希安装、文章列表复合索引（迁移 `0022`）、sitemap 文章优先级错误默认值修正（迁移 `0023`）。详见 [CHANGELOG](CHANGELOG.md)、[UPGRADE](UPGRADE.md)）
 
 > **授权声明（人大金仓 KingbaseES / 达梦 DM8）**：本项目**仅实现对上述数据库的适配支持**。
 > KingbaseES 与达梦 DM8 均为商业软件，其安装包、客户端工具与授权文件（license）
@@ -200,12 +200,13 @@ python run.py
 
 ### Docker 部署
 
-官方镜像已发布到 **Docker Hub**（`pollybird/zhycms`）、**GitHub Container Registry**（`ghcr.io/pollybird/zhycms`）和 **阿里云 ACR**（`crpi-9u7ztjb0thx22k1a.cn-hangzhou.personal.cr.aliyuncs.com/pollybird/zhycms`），当前版本 **v3.4.0**，全部提供 x86_64 / aarch64 多架构，开箱即用，无需本地构建：
+官方镜像已发布到 **Docker Hub**（`pollybird/zhycms`）、**GitHub Container Registry**（`ghcr.io/pollybird/zhycms`）和 **阿里云 ACR**（`crpi-9u7ztjb0thx22k1a.cn-hangzhou.personal.cr.aliyuncs.com/pollybird/zhycms`），当前已发布镜像版本 **v3.4.0**（v3.4.1 镜像随发版构建推送），全部提供 x86_64 / aarch64 多架构，开箱即用，无需本地构建：
 
 ```bash
 # 1. 配置环境变量
 cp docker/.env.example .env
-# 编辑 .env 修改 SECRET_KEY 和数据库密码
+# 必填：SECRET_KEY 与数据库密码（v3.4.1 起数据库口令无弱默认值，留空会在启动时报错）
+# 也可直接运行 docker/install.sh，由向导生成完整 .env
 
 # 2. 启动（MySQL 8.4，镜像 pollybird/zhycms:mysql）
 docker compose -f docker-compose.mysql.yml up -d
@@ -331,10 +332,16 @@ zhycms/
 │   └── member/             # 前台用户中心插件（社区插件）
 ├── migrations/             # Alembic 数据库迁移脚本
 ├── docker/                 # Docker 部署辅助文件（含 openamdc/、opengauss/ 镜像构建）
+├── scripts/                # 运维与自测脚本（压测三件套：bench_seed 造数 / bench_loadgen 客户端 / bench_suite 场景编排）
 ├── instance/               # 实例数据（数据库、配置、备份、索引等）
 ├── requirements.txt        # 核心依赖
+├── requirements.lock       # 核心 + 开发依赖锁（带哈希，CI / 本地复现用）
 ├── requirements-prod.txt   # 生产依赖（gunicorn + gevent）
+├── requirements-prod.lock  # 生产镜像锁（带哈希，Dockerfile 使用）
 ├── requirements-opengauss.txt  # 可选：openGauss 官方 SQLAlchemy 方言
+├── requirements-opengauss.lock # 上述可选依赖的哈希锁
+├── requirements-dm.txt     # 可选：达梦 DM8 驱动与方言
+├── requirements-dm.lock    # 上述可选依赖的哈希锁（SQLAlchemy 固定 2.0.x）
 ├── Dockerfile              # 多阶段构建镜像（可选打入 openGauss 驱动）
 ├── docker-compose.yml      # 通用编排文件（--profile mysql/mariadb/postgres/openamdc，本地构建）
 ├── docker-compose.mysql.yml      # MySQL 独立编排（拉取 pollybird/zhycms:mysql）
@@ -349,104 +356,14 @@ zhycms/
 
 ## 核心功能详解
 
-### 主题系统
+完整清单（11 个模块、含版本标注与关联文档）见 [docs/FEATURES.md](docs/FEATURES.md)。要点：
 
-- **多主题组织**：前台模板按主题目录存放，后台一键切换，即时生效
-- **主题管理**：支持上传 `.zip/.tar.gz/.tgz` 压缩包，8 步安全校验后解压；支持打包下载跨站复用
-- **栏目级模板**：每个栏目可独立指定列表页/内容页/单页模板
-- **安全兜底**：启用主题缺失必备模板时自动回退 `default` 主题，杜绝白屏
-- **静态资源隔离**：每套主题独立拥有 `css/js/images/fonts` 子目录
-
-### 页面构建器
-
-- **拖拽建页（v3.0.0）**：原生 HTML5 拖拽编辑器 + iframe 内服务端真实渲染，覆盖首页/单页/列表页/文章详情页四作用域，无 Node 构建链
-- **24 个内置组件**：布局（section/grid 等）、基础（标题/文本/富文本/图片/按钮等）、数据（文章列表/轮播/友情链接/联系卡等）三组；草稿/发布/修订回滚，匿名访客只见已发布版
-- **默认布局三层合并**：当前主题 fixture → 核心回退 → 已启用插件贡献片段；8 套官方主题必备首页布局，第三方主题上传时校验自带 builder JSON
-- **双语与可见性**：文案中英 Tab、节点语言白名单与会员限定；桌面/平板/手机三端预览与全屏预览
-- **插件扩展**：`get_builder_widgets()` 注册组件、`get_builder_layouts()` 贡献默认布局片段（启用强校验、卸载引用拦截）；轮播图/产品/招聘/教程启用即开箱即用
-- **双轨兜底**：「构建器为主、手写模板永久兜底」，只有已发布布局的页面才走构建器，老站升级零行为变化
-
-### 插件机制
-
-- **零侵入扩展**：`plugins/<slug>/` 目录 + `manifest.json` + `PluginBase` 基类
-- **运行时门控**：以 `site_settings.enabled_plugins` 控制启停，禁用即隐身、不删数据
-- **能力扩展**：可扩展后台页面、前台路由/模板函数、数据表、REST API、sitemap、全站搜索内容贡献（SearchProvider）、审计模块、演示数据钩子、页面构建器组件（`get_builder_widgets()`）与默认布局片段（`get_builder_layouts()`）、后台登录二次验证（`admin_login_challenge()`）
-- **依赖/继承/最低版本校验（v2.6.4）**：`manifest.json` 支持 `requires` / `extends` / `min_core_version`，启用时强校验、禁用时反向依赖校验，详见 [PLUGIN_DEPENDENCIES.md](PLUGIN_DEPENDENCIES.md)
-- **官方内置插件**：轮播图、产品展示、友情链接、自定义表单、统计代码、对象存储、一键翻译、后台短信验证、数据库迁移（9 个，不可卸载；后台短信验证与数据库迁移默认不启用）
-- **社区插件**：前台用户中心（member）、招聘管理（recruit）、教程中心（tutorial），随包分发、可卸载
-- **构建器开箱即用（v3.0.0）**：轮播图/产品/招聘/教程四个内容型插件启用后，向页面构建器贡献组件与首页默认布局片段，新建首页自动带上对应区块
-
-### 国际化
-
-- **界面文案国际化（v2.3）**：Flask-Babel 全站覆盖，前台 + 后台界面文案支持中英文切换
-- **内容级多语言（v2.5）**：文章/栏目/碎片/产品/表单/岗位/友情链接支持多语言翻译表，前台 Jinja 全局 `t(obj, field)` 按当前 locale 取翻译，无翻译 fallback 默认语言
-- **结构化字段多语言（v2.5.2）**：产品「规格参数」（JSON）与岗位「部门/工作地点/薪资待遇」支持按语言维护，翻译留空回退默认语言
-- **多级 Locale 选择**：URL 参数 → Session → Cookie → Accept-Language → 默认语种
-- **插件独立翻译域**：每个插件可在 `plugins/<slug>/translations/` 自带译文；启动时缺失/过期的核心 `.mo` 自动编译
-- **默认关闭**：不影响现有站点，开启后即时生效
-- **英文主题**：内置 `default_en`、`manufacturing_en` 两套英文主题模板
-
-### 数据库迁移
-
-- **Flask-Migrate（Alembic）**：统一管理 schema 版本，支持 `upgrade/downgrade`
-- **旧站自动升级**：v2.3.x 及更早站点覆盖代码后首次启动自动 stamp baseline，仅执行增量迁移
-- **插件迁移支持**：插件可通过 `get_migration_files()` 自带迁移脚本，纳入 Alembic 统一管理
-- **SQLite 兼容**：`render_as_batch=True` 绕过 SQLite ALTER TABLE 限制
-- **数据库类型一键迁移（v3.1.0）**：内置插件 `db_migrator`（默认不启用），后台把 SQLite 开发库整体迁移到 MySQL/PostgreSQL——目标库建表、按外键依赖逐表复制（单事务失败整体回滚）、PostgreSQL 自动重置自增序列、同步 Alembic 版本号；目标库非空保护、连接测试、支持迁移后免重启热切换引擎
-
-### 全文搜索
-
-- **默认引擎**：Tantivy（Rust 内核，tantivy-py 绑定，v3.1.4 起）+ pkuseg 中文分词（spacy-pkuseg）
-- **可选后端**：Meilisearch（大型站点推荐）
-- **索引范围**：文章（标题 + 正文去 HTML + 摘要 + 栏目名）+ 插件内容（产品、招聘岗位）
-- **多语言检索（v2.5.1）**：按当前语言分索引检索，未翻译内容回退默认语言
-- **插件内容接入（v2.5.2）**：插件通过 `get_search_provider()`（SearchProvider 协议）接入全站搜索，产品规格参数、岗位部门/地点/薪资均可检索
-- **自动更新**：文章与插件内容保存/删除时通过钩子自动更新索引，文章批量操作（发布/撤回/删除/归档/移动/提交审核）逐篇同步更新
-- **故障回退**：索引异常或零命中时自动降级为 SQL LIKE 查询（同步覆盖插件内容），搜索不中断
-- **高亮与分页**：6 套主题搜索模板均支持关键词高亮和分页
-
-### 对象存储
-
-- **存储抽象层**：`app/utils/storage.py` 统一驱动协议，所有上传走同一入口
-- **支持厂商**：阿里云 OSS、腾讯云 COS、七牛云 Kodo（SDK 可选安装、懒加载）
-- **默认本地**：未配置时行为与旧版完全一致，零侵入
-- **一键迁移**：本地历史文件批量上传云端，自动改写文章正文/封面等链接为云域名
-- **安全设计**：上传失败显式报错、禁用插件自动回退本地、备份文件强制留本地
-
-### 安全体系
-
-| 层面 | 措施 |
-|------|------|
-| **访问控制** | 自定义后台路由前缀（即时生效）、RBAC 权限、栏目级内容授权 |
-| **登录安全** | 连续失败锁定、图形验证码、异地 IP 登录提醒、后台短信二次验证（可选插件） |
-| **上传安全** | 后缀白名单 + MIME 双重校验、SHA-256 内容去重、图片自动压缩 |
-| **输入安全** | 路径穿越拦截、审计日志详情 HTML 转义防 XSS |
-| **运维安全** | 审计日志全量留痕、备份恢复前自动释放连接池 |
-
-- **后台短信二次验证（v3.4.0，内置插件 `admin_sms_2fa`，默认不启用）**：插件管理启用后，在「后台短信验证」页选择短信通道（日志 / 阿里云 / 通用 HTTP）、配置验证码策略并为管理员绑定手机号；下次登录密码校验通过后会跳转验证码页，验证通过才建立后台登录态。未绑定手机号的账号按「跳过验证（默认）/ 禁止登录」策略处理。
-
-### SEO 与性能
-
-- **伪静态**：`/{slug}.html`、`/{slug}-{page}.html`、`/article-{id}.html`
-- **Sitemap**：栏目与文章独立配置更新频率/优先级，插件 URL 自动聚合
-- **Robots.txt**：后台可视化编辑，支持追加自定义规则
-- **页面缓存**：Flask-Caching，首页/栏目/文章独立 TTL，内容变更自动清理；配置 `REDIS_URL` 后自动切 RedisCache，支撑多实例
-- **Redis 缓存后端（v2.5）**：设置环境变量 `REDIS_URL` 后，Flask-Caching 切 RedisCache、Flask-Session 存 Redis，多实例共享缓存与 Session；后台「系统设置 → Redis 缓存」展示运行状态
-- **图片优化**：自动压缩、缩略图生成、默认 ALT 注入
-
-### 内容工作流
-
-- **状态流转**：草稿 → 待审核 → 已发布 / 已驳回
-- **版本管理**：每次保存自动生成快照，支持对比差异与一键还原
-- **权限分离**：无发布权限的作者提交后进入审核队列，编辑审核后发布
-
-### 审计日志
-
-- **覆盖范围**：登录/登出、配置变更、内容 CRUD、备份恢复、权限调整、插件/主题操作
-- **检索维度**：按模块、操作类型、操作人、时间范围筛选
-- **详情人性化**：键名/配置项中文翻译、状态语义化、变更对照（旧值 → 新值）、ID 自动显示名称
-
----
+- **主题与构建器**：多主题即时切换、zip 上传 8 步安全校验、栏目级模板；原生拖拽页面构建器（24 个组件、四作用域、草稿/发布/修订，「构建器为主 + 手写模板兜底」双轨）
+- **插件机制**：`plugins/<slug>/` + `manifest.json` 零侵入扩展，运行时启停；支持 `requires` / `extends` / `min_core_version` 校验；9 个内置插件 + 3 个社区插件
+- **国际化**：界面文案与内容级多语言（翻译表 + `t()` 回退）、结构化字段翻译、插件独立翻译域、多级 Locale 选择
+- **搜索与存储**：Tantivy + pkuseg 默认、可选 Meilisearch、多语言分索引、异常回退 SQL LIKE；本地与对象存储驱动
+- **安全体系**：CSP、SVG 上传管控、密码策略、后台二次验证、审计日志、敏感配置加密入库
+- **数据与运维**：Alembic 统一迁移与旧站自动升级、一键换库、SEO/sitemap/伪静态/页面缓存、内容工作流与审计
 
 ## 开发者文档
 
@@ -462,6 +379,8 @@ zhycms/
 | [docs/PLUGIN_DEV.md](docs/PLUGIN_DEV.md) | 插件开发手册：目录结构、manifest.json 字段、PluginBase API、钩子与数据模型规范，含可直接复制的最小示例插件 |
 | [docs/THEME_TEMPLATE_API.md](docs/THEME_TEMPLATE_API.md) | 主题模板开发 API：模板继承链、全局变量、Jinja 过滤器与函数、页面上下文 |
 | [docs/OPERATIONS_FAQ.md](docs/OPERATIONS_FAQ.md) | 运维故障排查 FAQ：常见报错、数据库迁移失败处理、缓存/主题/插件/伪静态/Docker 排障速查 |
+| [docs/STRESS_TEST_REPORT.md](docs/STRESS_TEST_REPORT.md) | HTTP 压力测试报告（v3.4.1）：测试环境与方法、各场景吞吐/延迟分布、单/多 worker 扩展性、复合索引收益量化、瓶颈分析与优化建议、复现命令 |
+| [docs/FEATURES.md](docs/FEATURES.md) | 核心功能详解完整版（11 个模块，含版本标注）：主题系统、页面构建器、插件机制、国际化、数据库迁移、全文搜索、对象存储、安全体系、SEO 与性能、内容工作流、审计日志 |
 | [docs/DEPLOY_OPENGAUSS.md](docs/DEPLOY_OPENGAUSS.md) | openGauss 部署：两种拓扑、建库建号、pg_hba、驱动安装、备份工具与故障速查 |
 | [docs/DEPLOY_KINGBASE.md](docs/DEPLOY_KINGBASE.md) | KingbaseES（人大金仓）部署：镜像加载、Compose 编排、连接参数、备份恢复（KINGBASE_PASSWORD）、限制与授权声明 |
 | [docs/DEPLOY_DM.md](docs/DEPLOY_DM.md) | 达梦 DM8 部署：驱动安装、实例与 Schema 准备、向导填写、dexp/dimp 备份恢复、限制与授权声明 |
@@ -469,6 +388,9 @@ zhycms/
 | [docs/XINCHUANG_ADAPTATION.md](docs/XINCHUANG_ADAPTATION.md) | 信创数据库适配专题：openGauss、KingbaseES、达梦 DM8 与 PolarDB for PostgreSQL 已实现；GBase 官方不再计划适配（仅作自行适配参考） |
 | [docs/DEPLOY_POLARDB.md](docs/DEPLOY_POLARDB.md) | PolarDB for PostgreSQL 15 部署指南（Docker Compose / 外部实例、备份恢复、故障速查） |
 | [PLUGIN_DEPENDENCIES.md](PLUGIN_DEPENDENCIES.md) | 插件依赖 / 继承 / 最低核心版本校验详解 |
+| [docs/changelog/3.x.md](docs/changelog/3.x.md) | 更新日志归档（changelog）：3.3.7 – 3.0.0 共 33 个版本，同目录另有 `2.x.md`（2.6.4 – 2.0.0）、`1.x.md`（1.1.0 – 1.0.0） |
+| [docs/upgrade/3.x.md](docs/upgrade/3.x.md) | 升级指引归档（upgrade）：v2.6.x → v3.0.0 至 v3.0.x → v3.1.0 共 33 段，同目录另有 `2.x.md`（v2.6.3 → v2.6.4 至 v2.2.x → v2.3.0） |
+| [docs/upgrade/v1-to-v2.md](docs/upgrade/v1-to-v2.md) | zhycms v1.1 → v2.0 升级迁移指南：升级前必读、兼容性、自动脚本 / 手工迁移、验证清单、回滚、结构变更明细（原文照搬） |
 
 在线 Wiki 见 Gitee / GitCode / GitHub 仓库 Wiki 页（三平台镜像同步）。
 

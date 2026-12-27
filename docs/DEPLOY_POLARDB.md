@@ -51,7 +51,7 @@ docker compose -f docker-compose.polardb.yml --profile search up -d
 
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
-| `POLARDB_PASSWORD` | `Zhycms-2026pdb` | 应用账号与 `postgres` 超级用户密码 |
+| `POLARDB_PASSWORD` | 必填（v3.4.1 起无默认值） | 应用账号与 `postgres` 超级用户密码 |
 | `POLARDB_IMAGE` | `polardb/polardb_pg_binary:15` | 数据库镜像；生产建议固定精确标签（如 `15.20.5.0`） |
 | `POLARDB_HOST_PORT` | `5432` | 宿主机映射端口；与已有 PostgreSQL 同机部署时改为 5433 等 |
 | `SECRET_KEY` | （必填，无默认值） | 应用会话密钥，**至少 32 位随机串**，未设置时编排拒绝启动 |
