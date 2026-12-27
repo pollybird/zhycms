@@ -85,6 +85,14 @@ RUN for i in 1 2 3; do \
 # ---- Stage 2: Runtime ----
 FROM python:3.12-slim
 
+# OCI 镜像元数据（v3.4.1）：许可证写入镜像配置，Docker Hub / GHCR 等可直接读取，
+# 本地 docker build 的镜像与 CI 构建的镜像保持一致（CI 还会补 version/revision 标签）。
+LABEL org.opencontainers.image.title="ZhyCMS" \
+      org.opencontainers.image.description="多站点内容管理系统（Flask + SQLAlchemy）" \
+      org.opencontainers.image.source="https://github.com/pollybird/zhycms" \
+      org.opencontainers.image.url="https://github.com/pollybird/zhycms" \
+      org.opencontainers.image.licenses="MulanPSL-2.0"
+
 # apt 镜像源（同 builder，国内构建：--build-arg APT_MIRROR=mirrors.tuna.tsinghua.edu.cn）
 ARG APT_MIRROR=
 RUN if [ -n "$APT_MIRROR" ]; then \

@@ -293,3 +293,21 @@ jobs:
               echo "OK $IMAGE:$TAG ($ARCHES)"
             done
           done
+
+      - name: Verify license label
+        # v3.4.1：许可证标签必须进入镜像配置（Dockerfile LABEL + 构建 labels），
+        # 供 Docker Hub / GHCR 展示；逐个仓库抽查 amd64 单架构镜像即可。
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          for IMAGE in "$IMAGE_DOCKERHUB" "$IMAGE_GHCR"; do
+            REF="$IMAGE:${VERSION}-amd64"
+            OUT=$(docker buildx imagetools inspect "$REF" --format '{{json .Image}}' 2>/dev/null || true)
+            if ! printf '%s' "$OUT" | grep -q 'MulanPSL-2.0'; then
+              OUT=$(docker buildx imagetools inspect "$REF")
+            fi
+            echo "$OUT" | grep -q 'org.opencontainers.image.licenses.*MulanPSL-2.0' \
+              || { echo "镜像 $REF 缺少 licenses 标签" >&2; exit 1; }
+            echo "OK $REF licenses=MulanPSL-2.0"
+          done
