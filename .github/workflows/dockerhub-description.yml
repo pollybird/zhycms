@@ -1,0 +1,70 @@
+name: Docker Hub Description
+
+# 把仓库内 .dockerhub/ 下的简介同步到 Docker Hub（pollybird/zhycms）。
+# 说明文案版本化在仓库里，避免手动在网页上改、改完与 README 不一致。
+# 凭据复用 docker-publish 的 DOCKERHUB_USERNAME / DOCKERHUB_TOKEN（需 Read & Write 权限）。
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.dockerhub/**'
+      - '.github/workflows/dockerhub-description.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    if: github.repository == 'pollybird/zhycms'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Update Docker Hub overview
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import urllib.request
+
+          user = os.environ['DOCKERHUB_USERNAME']
+          token = os.environ['DOCKERHUB_TOKEN']
+
+          def call(url, payload=None, jwt=None):
+              data = json.dumps(payload).encode() if payload is not None else None
+              req = urllib.request.Request(
+                  url,
+                  data=data,
+                  method='PATCH' if payload is not None else 'GET',
+                  headers={'Content-Type': 'application/json'},
+              )
+              if jwt:
+                  req.add_header('Authorization', 'JWT ' + jwt)
+              with urllib.request.urlopen(req, timeout=60) as resp:
+                  return json.loads(resp.read() or b'{}')
+
+          login = urllib.request.Request(
+              'https://hub.docker.com/v2/users/login',
+              data=json.dumps({'username': user, 'password': token}).encode(),
+              headers={'Content-Type': 'application/json'},
+          )
+          with urllib.request.urlopen(login, timeout=60) as resp:
+              jwt = json.loads(resp.read())['token']
+
+          short = open('.dockerhub/short-description.txt', encoding='utf-8').read().strip()
+          full = open('.dockerhub/description.md', encoding='utf-8').read()
+          if len(short) > 100:
+              raise SystemExit(f'短描述超过 100 字符：{len(short)}')
+
+          repo = call(
+              f'https://hub.docker.com/v2/repositories/{user}/zhycms/',
+              {'description': short, 'full_description': full},
+              jwt=jwt,
+          )
+          print('updated:', repo.get('name'), '| short:', repo.get('description'))
+          print('full_description chars:', len(repo.get('full_description') or ''))
+          PY
