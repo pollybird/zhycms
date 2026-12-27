@@ -473,7 +473,7 @@ class TestKingbaseLive:
                 tables = db.session.execute(text(
                     "SELECT count(*) FROM information_schema.tables "
                     "WHERE table_schema='public'")).scalar()
-            assert rev == '0021'
+            assert rev == '0023'
             assert tables >= 40
             client = kb_app.test_client()
             # v3.3.6：detail 详情需凭据，运维 token 走 X-Health-Token
