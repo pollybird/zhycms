@@ -475,7 +475,7 @@ class TestDMLive:
                     text('SELECT version_num FROM alembic_version')).scalar()
                 tables = db.session.execute(
                     text('SELECT count(*) FROM user_tables')).scalar()
-            assert rev == '0021'
+            assert rev == '0023'
             assert tables >= 40
             client = dm_app.test_client()
             # v3.3.6：detail 详情需凭据，运维 token 走 X-Health-Token
