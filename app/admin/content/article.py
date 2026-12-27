@@ -9,7 +9,7 @@
 """
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 from flask import (
     render_template, redirect, url_for, request,
@@ -18,6 +18,7 @@ from flask import (
 from werkzeug.wrappers import Response
 from flask_babel import gettext as _gettext
 from flask_login import current_user
+from sqlalchemy.orm import selectinload
 
 from ...extensions import db
 from ...constants import Editor
@@ -187,7 +188,10 @@ def article_create(cid: int) -> Response | str:
 @permission_required('content:edit', column_id_arg='cid')
 def article_edit(cid: int, aid: int) -> Response | str:
     col = Column.query.filter_by(id=cid, site_id=current_site_id()).first_or_404()
-    article = Article.query.filter_by(id=aid, site_id=current_site_id()).first_or_404()
+    # v3.4.1：字段值改为按需加载，编辑表单会逐字段取值，这里一次性批量取回
+    article = Article.query.options(
+        selectinload(cast(Any, Article.field_values))
+    ).filter_by(id=aid, site_id=current_site_id()).first_or_404()
     if article.column_id != col.id or article.is_deleted:
         abort(404)
 

@@ -31,6 +31,10 @@ from ...utils.helpers import admin_required, permission_required, audit_log, cle
 from ...utils.uploads import save_upload_file
 from ...utils.themes import list_theme_templates
 from ...utils.admin_prefix import load_admin_prefix, validate_prefix, save_admin_prefix
+# v3.4.1：反向代理层数（访问来源识别）的解析与缓存失效
+from ...core.proxy import (
+    MAX_TRUSTED_PROXY_COUNT, proxy_diagnostics, reset_proxy_cache,
+)
 from ...utils.password_policy import (
     DEFAULT_MIN_LENGTH, MIN_LENGTH_LOWER, MIN_LENGTH_UPPER,
     get_password_policy,
@@ -186,9 +190,19 @@ def setting_seo_advanced() -> Response | str:
                 Setting.set(key, val)
                 changed[key] = val
         # sitemap changefreq / priority
+        # v3.4.1：priority 属 sitemap 协议 0.0–1.0，历史默认值曾误写为 6.0，
+        # 这里补服务端校验，避免再次写入协议外取值（下拉框之外的 POST 也能挡住）
         for key in ('seo_sitemap_changefreq_column', 'seo_sitemap_changefreq_article',
                     'seo_sitemap_priority_column', 'seo_sitemap_priority_article'):
             val = (request.form.get(key) or '').strip()
+            if key.startswith('seo_sitemap_priority_') and val:
+                try:
+                    priority = float(val)
+                except ValueError:
+                    priority = -1.0
+                if not 0.0 <= priority <= 1.0:
+                    flash(_gettext('sitemap 优先级只能是 0.0–1.0 之间的小数'), 'danger')
+                    return redirect(url_for('admin.setting_seo_advanced'))
             if Setting.get(key) != val:
                 Setting.set(key, val)
                 changed[key] = val
@@ -441,6 +455,25 @@ def setting_security() -> Response | str:
             if Setting.get(key) != value:
                 Setting.set(key, value)
                 changed[key] = value or '(清空)'
+        # 5. 访问来源识别（v3.4.1）：前置代理层数。留空表示不启用（直连部署），
+        #    便于没有技术人员的老站点在后台直接配置，无需改环境变量。
+        raw_proxy = (request.form.get('trusted_proxy_count') or '').strip()
+        proxy_value = ''
+        if raw_proxy:
+            try:
+                proxy_count = int(raw_proxy)
+            except ValueError:
+                proxy_count = -1
+            if proxy_count < 0 or proxy_count > MAX_TRUSTED_PROXY_COUNT:
+                flash(_gettext('前置代理层数需为 0–{0} 的整数（留空表示不启用）').format(
+                    MAX_TRUSTED_PROXY_COUNT), 'danger')
+                return redirect('/' + _lap() + '/settings/security')
+            proxy_value = str(proxy_count)
+        if (Setting.get('trusted_proxy_count') or '') != proxy_value:
+            Setting.set('trusted_proxy_count', proxy_value)
+            changed['trusted_proxy_count'] = proxy_value or '(留空)'
+            # 立即失效解析缓存，保存后的下一次请求就按新层数识别访客 IP
+            reset_proxy_cache(cast(Any, current_app)._get_current_object())
         db.session.commit()
         if changed:
             audit_log(OP_CONFIG_CHANGE, MODULE_SETTING, None, None,
@@ -462,7 +495,8 @@ def setting_security() -> Response | str:
             settings[k] = d
     return render_template('admin/setting/security.html',
                            admin_prefix=load_admin_prefix(), settings=settings,
-                           password_policy=get_password_policy())
+                           password_policy=get_password_policy(),
+                           proxy_diag=proxy_diagnostics())
 
 
 # ============ 消息通知（模块7）============

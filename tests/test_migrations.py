@@ -150,6 +150,43 @@ class TestDowngrade:
 
 
 @migration
+class TestSitemapPriorityFix:
+    """0023（v3.4.1）：纠正历史上写入的非法 sitemap 文章优先级 6.0 → 0.6。"""
+
+    _KEY = 'seo_sitemap_priority_article'
+
+    def _seed(self, db: str, value: str) -> Any:
+        engine = _metadata_create_all(db)
+        with engine.begin() as conn:
+            conn.execute(text(
+                "INSERT INTO settings (site_id, key, value, description, updated_at) "
+                f"VALUES (0, '{self._KEY}', :value, 'test', CURRENT_TIMESTAMP)"
+            ), {'value': value})
+        return engine
+
+    def _read(self, engine: Any) -> Any:
+        with engine.connect() as conn:
+            return conn.execute(text(
+                f"SELECT value FROM settings WHERE key='{self._KEY}'")).scalar()
+
+    def test_wrong_value_is_corrected(self, tmp_path: Any) -> None:
+        db = str(tmp_path / 'mig.db')
+        engine = self._seed(db, '6.0')
+        cfg = _cfg(db)
+        command.stamp(cfg, '0022')
+        command.upgrade(cfg, 'heads')
+        assert self._read(engine) == '0.6'
+
+    def test_custom_legal_value_untouched(self, tmp_path: Any) -> None:
+        db = str(tmp_path / 'mig.db')
+        engine = self._seed(db, '0.5')
+        cfg = _cfg(db)
+        command.stamp(cfg, '0022')
+        command.upgrade(cfg, 'heads')
+        assert self._read(engine) == '0.5'
+
+
+@migration
 class TestRevisionGraph:
     """版本链健康：单 head、线性无分叉。"""
 

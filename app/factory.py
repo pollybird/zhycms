@@ -78,6 +78,14 @@ def create_app(config_name: str | None = None) -> _AdminPrefixAwareFlask:
     ]
     app.config.from_object(config[config_name])
 
+    # v3.4.1：反向代理真实 IP / 协议识别。安装动态中间件，生效层数在每次请求时
+    # 按「后台安全设置 > 环境变量 ZHYCMS_TRUSTED_PROXY_COUNT > 0」解析；0 表示
+    # 直连部署，完全不信任 X-Forwarded-* 头，避免客户端伪造 IP 绕过限流。
+    from .core.proxy import apply_proxy_fix
+    apply_proxy_fix(app)
+    logger.info('反向代理头解析已就绪（后台安全设置优先；环境变量当前为 %s，0 表示不信任转发头）',
+                app.config.get('ZHYCMS_TRUSTED_PROXY_COUNT'))
+
     # v3.1.9 VULN-012：生产环境禁止 DEBUG，避免 Werkzeug 调试器被暴露（可 RCE）。
     # 仅 production 硬阻断；default 映射 DevelopmentConfig，用于本地开发，
     # 一并阻断会导致 `python run.py` 无法启动，故只告警。

@@ -6,6 +6,7 @@ MySQL/PostgreSQL 目标需真实服务器，不纳入单测。
 from __future__ import annotations
 
 import os
+from collections.abc import Iterator
 from typing import Any
 
 import pytest
@@ -23,6 +24,56 @@ def _enable(app: Any) -> None:
     with app.app_context():
         err = enable_plugin(PLUGIN)
         assert err is None, f'启用插件失败: {err}'
+
+
+@pytest.fixture(autouse=True)
+def _restore_plugin_enabled(app: Any) -> Iterator[None]:
+    """用例结束后把启用清单恢复为进入前的状态。
+
+    本模块多条用例会 ``_enable()`` 把插件写进启用清单；不恢复的话，随机顺序下
+    「插件未启用时后台路由 404」的用例会被前面启用过的用例带成 200。
+    """
+    from app.plugin_system import enabled_slugs, set_enabled_slugs
+    with app.app_context():
+        before = set(enabled_slugs())
+    yield
+    with app.app_context():
+        set_enabled_slugs(before)
+
+
+@pytest.fixture(autouse=True)
+def _purge_source_orphans(app: Any) -> None:
+    """清理共享测试库里其它用例遗留的外键孤儿行。
+
+    本模块用例断言「源库可直接迁移」，而迁移会做全库外键预检；测试 session
+    共用同一个 SQLite 库，其它用例删除用户 / 布局页后会留下
+    ``audit_logs.user_id``、``builder_revisions.page_id`` 这类孤儿行，直接导致
+    迁移被拒，表现为与执行顺序相关的失败。这里复用插件自身的预检结果，
+    在用例开始前把孤儿行删掉，保证断言针对的是迁移逻辑而不是共享库残留。
+    """
+    from app.extensions import db
+    from plugins.db_migrator.migrate import _check_source_foreign_keys
+
+    with app.app_context():
+        md = db.metadata
+        with db.engine.connect() as conn:
+            report = _check_source_foreign_keys(conn, md)
+        for item in report:
+            table = md.tables[item['table']]
+            for fk in table.foreign_key_constraints:
+                if [c.key for c in fk.columns] != item['columns']:
+                    continue
+                parent = fk.referred_table
+                pairs = list(zip(fk.columns, fk.elements))
+                not_null = ' AND '.join(
+                    f'{table.name}.{c.key} IS NOT NULL' for c, _ in pairs)
+                matched = ' AND '.join(
+                    f'{parent.name}.{el.column.key} = {table.name}.{c.key}'
+                    for c, el in pairs)
+                db.session.execute(db.text(
+                    f'DELETE FROM {table.name} WHERE {not_null} AND NOT EXISTS '
+                    f'(SELECT 1 FROM {parent.name} WHERE {matched})'))
+        db.session.commit()
 
 
 def _target_uri(tmp_path: Any) -> str:

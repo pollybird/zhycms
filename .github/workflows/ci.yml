@@ -32,14 +32,41 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
 
+      - name: Install system dependencies
+        # v3.4.1：装上 libmagic，让上传校验走与生产一致的 python-magic 分支
+        run: sudo apt-get update && sudo apt-get install -y libmagic1
+
       - name: Install dependencies
+        # v3.4.1：改用带哈希的锁文件安装，固定传递依赖、可复现构建
         run: |
-          pip install -r requirements.txt
-          pip install -r requirements-dev.txt
+          python -m pip install --upgrade pip
+          pip install --require-hashes -r requirements.lock
 
       - name: Run tests
         # LegacyAPIWarning 视为失败：禁止回退到 SQLAlchemy 1.x 的 Query.get() 等遗留 API
         run: pytest --timeout=120 -q -W error::sqlalchemy.exc.LegacyAPIWarning
+
+  random-order:
+    # v3.4.1：随机顺序回归，暴露用例间的隐含顺序依赖（此前全量顺序才失败的问题）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install system dependencies
+        run: sudo apt-get update && sudo apt-get install -y libmagic1
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install --require-hashes -r requirements.lock
+      - name: Run tests in random order
+        run: |
+          for seed in 1 2 3; do
+            pytest --timeout=120 -q -p randomly --randomly-seed=$seed \
+              -W error::sqlalchemy.exc.LegacyAPIWarning
+          done
 
   typing:
     runs-on: ubuntu-latest
@@ -52,8 +79,8 @@ jobs:
           cache: pip
       - name: Install dependencies
         run: |
-          pip install -r requirements.txt
-          pip install -r requirements-dev.txt
+          python -m pip install --upgrade pip
+          pip install --require-hashes -r requirements.lock
       - name: Run mypy
         run: mypy
 
@@ -107,7 +134,8 @@ jobs:
   coverage:
     # v3.1.7：覆盖率门禁固定 Python 3.12。spacy-pkuseg 为 Cython 扩展，
     # 在部分版本与 coverage 追踪核心冲突；--no-cython 用纯 Python 分词
-    # 兜底，保证覆盖率可采集。阈值 50% 为当前基线，后续逐步提高。
+    # 兜底，保证覆盖率可采集。
+    # v3.4.1：阈值由 50% 提升到 60%（当前实测 64.3%，留约 4 个百分点余量）。
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -117,11 +145,11 @@ jobs:
           cache: pip
       - name: Install dependencies
         run: |
-          pip install -r requirements.txt
-          pip install -r requirements-dev.txt
+          python -m pip install --upgrade pip
+          pip install --require-hashes -r requirements.lock
       - name: Run tests with coverage gate
         # LegacyAPIWarning 视为失败：禁止回退到 SQLAlchemy 1.x 的 Query.get() 等遗留 API
         run: |
           pytest --no-cython --cov=app --cov=plugins \
-            --cov-report=term-missing --cov-fail-under=50 \
+            --cov-report=term-missing --cov-fail-under=60 \
             -W error::sqlalchemy.exc.LegacyAPIWarning

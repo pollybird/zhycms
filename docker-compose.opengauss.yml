@@ -1,7 +1,7 @@
 # ============================================================
 # zhycms Docker Compose — openGauss 7.0 版（独立编排文件）
 # 用法：
-#   cp docker/.env.example .env   # 按需修改 SECRET_KEY / OPENGAUSS_PASSWORD
+#   cp docker/.env.example .env   # 必须填写 SECRET_KEY 与 OPENGAUSS_PASSWORD（v3.4.1 起无默认值）
 #   docker compose -f docker-compose.opengauss.yml up -d
 #   # 如需本地构建，追加 --build
 #   # 默认外部缓存：openAMDC（随编排自动启动）
@@ -35,9 +35,9 @@ services:
     environment:
       ZHYCMS_ENV: production
       ZHYCMS_SECRET_KEY: ${SECRET_KEY:?SECRET_KEY 至少 32 位，请先设置（openssl rand -hex 32）}
-      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-4}
+      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-1}
       REDIS_URL: ${REDIS_URL:-redis://openamdc:6379/0}
-      ZHYCMS_DB_URI: opengauss+psycopg2://gaussdb:${OPENGAUSS_PASSWORD:-Zhycms-2026og}@db-opengauss:5432/zhycms
+      ZHYCMS_DB_URI: opengauss+psycopg2://gaussdb:${OPENGAUSS_PASSWORD:?未设置 OPENGAUSS_PASSWORD，请运行 docker/install.sh 生成 .env 或显式指定}@db-opengauss:5432/zhycms
     volumes:
       - ./instance:/app/instance
       - ./app/static/uploads:/app/app/static/uploads
@@ -56,7 +56,7 @@ services:
     restart: unless-stopped
     privileged: true
     environment:
-      GS_PASSWORD: ${OPENGAUSS_PASSWORD:-Zhycms-2026og}
+      GS_PASSWORD: ${OPENGAUSS_PASSWORD:?未设置 OPENGAUSS_PASSWORD，请运行 docker/install.sh 生成 .env 或显式指定}
       GS_DB: zhycms
     volumes:
       - opengauss_data:/var/lib/opengauss/data

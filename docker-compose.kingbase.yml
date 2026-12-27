@@ -2,7 +2,7 @@
 # zhycms Docker Compose — KingbaseES（人大金仓）版（独立编排文件）
 #
 # 用法：
-#   cp docker/.env.example .env   # 按需修改 SECRET_KEY / KINGBASE_PASSWORD
+#   cp docker/.env.example .env   # 必须填写 SECRET_KEY 与 KINGBASE_PASSWORD（v3.4.1 起无默认值）
 #   docker compose -f docker-compose.kingbase.yml up -d
 #   # 如需本地构建应用镜像，追加 --build
 #   # 默认外部缓存：openAMDC（随编排自动启动）
@@ -44,9 +44,9 @@ services:
     environment:
       ZHYCMS_ENV: production
       ZHYCMS_SECRET_KEY: ${SECRET_KEY:?SECRET_KEY 至少 32 位，请先设置（openssl rand -hex 32）}
-      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-4}
+      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-1}
       REDIS_URL: ${REDIS_URL:-redis://openamdc:6379/0}
-      ZHYCMS_DB_URI: kingbase+psycopg2://system:${KINGBASE_PASSWORD:-Kingbase123}@db-kingbase:54321/zhycms
+      ZHYCMS_DB_URI: kingbase+psycopg2://system:${KINGBASE_PASSWORD:?未设置 KINGBASE_PASSWORD，请显式指定}@db-kingbase:54321/zhycms
       # 备份/恢复客户端工具（由 db-init 填充到共享卷，只读挂载）
       ZHYCMS_KINGBASE_BIN: /opt/kingbase/bin
       LD_LIBRARY_PATH: /opt/kingbase/lib
@@ -67,8 +67,8 @@ services:
     restart: unless-stopped
     environment:
       # PASSWORD 供镜像入口初始化使用；KINGBASE_PASSWORD 供 ksql/sys_dump 读取
-      PASSWORD: ${KINGBASE_PASSWORD:-Kingbase123}
-      KINGBASE_PASSWORD: ${KINGBASE_PASSWORD:-Kingbase123}
+      PASSWORD: ${KINGBASE_PASSWORD:?未设置 KINGBASE_PASSWORD，请显式指定}
+      KINGBASE_PASSWORD: ${KINGBASE_PASSWORD:?未设置 KINGBASE_PASSWORD，请显式指定}
       DB_USER: system
       DB_MODE: pg
       ENCODING: UTF-8
@@ -91,7 +91,7 @@ services:
       db-kingbase:
         condition: service_healthy
     environment:
-      KINGBASE_PASSWORD: ${KINGBASE_PASSWORD:-Kingbase123}
+      KINGBASE_PASSWORD: ${KINGBASE_PASSWORD:?未设置 KINGBASE_PASSWORD，请显式指定}
     entrypoint: ["/bin/bash", "-c"]
     command:
       - |

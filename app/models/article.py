@@ -15,6 +15,13 @@ class Article(db.Model):
     """列表栏目下的文章（含工作流四状态）。"""
     __tablename__ = 'articles'
 
+    # v3.4.1：前台列表分页固定以 site_id + column_id + status + is_deleted 过滤、
+    # sort_order/published_at 排序，仅有单列索引时大表会退化为 filesort + 回表。
+    __table_args__ = (
+        db.Index('ix_articles_list_query', 'site_id', 'column_id', 'status',
+                 'is_deleted', 'sort_order', 'published_at'),
+    )
+
     id = db.Column(db.Integer, primary_key=True)
     # 站群模式：冗余站点维度（由所属栏目同步，便于免 join 快速过滤）
     site_id = db.Column(db.Integer, nullable=False, default=0, server_default='0', index=True)
@@ -51,9 +58,11 @@ class Article(db.Model):
     updated_at = db.Column(db.DateTime, default=datetime.now, onupdate=datetime.now, nullable=False)
 
     column = db.relationship('Column', backref=db.backref('articles', lazy='dynamic'))
+    # v3.4.1：原 lazy='joined' 会让每次查询文章都 LEFT JOIN 字段值表，
+    # 列表分页因此行数放大并带出大文本。改为按需加载，详情页显式 selectinload。
     field_values = db.relationship(
         'ArticleFieldValue', backref='article',
-        cascade='all, delete-orphan', lazy='joined'
+        cascade='all, delete-orphan', lazy='select'
     )
     # v2.5.0：多语言翻译（非默认语言的 title/summary/content/seo_* 存于此）
     translations = db.relationship(

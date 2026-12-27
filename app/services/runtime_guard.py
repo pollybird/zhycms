@@ -68,6 +68,8 @@ def check_runtime(app: Any) -> dict[str, Any]:
         message = (
             f'检测到 {workers} 个 worker 但未启用 Redis：限流、缓存与调度锁'
             '为进程内语义，定时任务可能重复执行'
+            '（单机部署请将 GUNICORN_WORKERS 设为 1，或用 docker/install.sh '
+            '启用 Redis 后再开多 worker）'
         )
         warnings.append(message)
         app.logger.error('%s。生产环境请配置 REDIS_URL', message)

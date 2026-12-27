@@ -135,6 +135,9 @@ class TestOwnerGating:
             names = set(registered_drivers())
             assert {'aliyun', 'tencent', 'qiniu'} <= names
             from app.plugin_system import enable_plugin, disable_plugin
+            # 前置归位：其它用例可能遗留 oss_storage 启用状态，不归位的话
+            # 「未启用时回退本地驱动」的断言会与执行顺序相关。
+            disable_plugin('oss_storage')
             with app.test_request_context('/'):
                 assert isinstance(get_driver('aliyun'), LocalStorageDriver)
                 assert enable_plugin('oss_storage') is None
@@ -146,9 +149,12 @@ class TestOwnerGating:
 class TestLocalStorageDriver:
     """本地驱动：字节流往返与健康检查。"""
 
-    def test_save_bytes_roundtrip(self, app, tmp_path):
+    def test_save_bytes_roundtrip(self, app, tmp_path, monkeypatch):
         with app.test_request_context('/'):
-            app.config['UPLOAD_FOLDER'] = str(tmp_path)
+            # 必须用 monkeypatch 改写：直接赋值会永久改掉 session 级 app 的
+            # UPLOAD_FOLDER，后续上传用例把文件写到已删除的临时目录，而
+            # 返回的 URL 仍指向 /static/uploads/…，取回时 404。
+            monkeypatch.setitem(app.config, 'UPLOAD_FOLDER', str(tmp_path))
             drv = LocalStorageDriver()
             key = f'uploads/test/{uuid.uuid4().hex}.txt'
             url = drv.save_bytes('你好字节'.encode('utf-8'), key)
@@ -159,9 +165,9 @@ class TestLocalStorageDriver:
             drv.delete(key)
             assert not drv.exists(key)
 
-    def test_health_check_ok(self, app, tmp_path):
+    def test_health_check_ok(self, app, tmp_path, monkeypatch):
         with app.test_request_context('/'):
-            app.config['UPLOAD_FOLDER'] = str(tmp_path)
+            monkeypatch.setitem(app.config, 'UPLOAD_FOLDER', str(tmp_path))
             ok, msg = LocalStorageDriver().health_check()
             assert ok is True
 

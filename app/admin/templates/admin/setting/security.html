@@ -71,6 +71,40 @@
       </div>
       {% endif %}
 
+      {# v3.4.1：访问来源识别（反向代理层数）——老站点升级到反向代理部署时无需改环境变量 #}
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">{{ _('访问来源识别（反向代理）') }}</h3></div>
+        <div class="card-body">
+          <p class="text-muted">
+            {{ _('如果网站前面有 nginx、负载均衡或 CDN 转发请求，请把「前置代理层数」填成实际层数（通常填 1）。留空表示网站直接对外提供服务。') }}
+          </p>
+          <div class="mb-3">
+            <label for="trusted_proxy_count">{{ _('前置代理层数') }}</label>
+            <input type="number" min="0" max="10" step="1" class="form-control"
+                   id="trusted_proxy_count" name="trusted_proxy_count"
+                   value="{{ settings.get('trusted_proxy_count', '') }}"
+                   placeholder="{{ _('留空 = 不启用（直连）') }}">
+            <small class="form-text text-muted">
+              {{ _('只影响识别访客真实 IP 与 https 协议，不影响网站正常访问；填错只会让限流与日志里的 IP 不准。多进程部署时保存后最多 5 秒内全部生效。') }}
+            </small>
+          </div>
+          <div class="border rounded p-2 bg-light">
+            <div class="fw-bold mb-1">{{ _('当前请求检测') }}</div>
+            <ul class="list-unstyled mb-1 small">
+              <li>{{ _('识别到的访客 IP') }}：<code>{{ proxy_diag.remote_addr }}</code></li>
+              <li>{{ _('协议') }}：<code>{{ proxy_diag.scheme }}</code>　{{ _('访问域名') }}：<code>{{ proxy_diag.host }}</code></li>
+              <li>X-Forwarded-For：<code>{{ proxy_diag.forwarded_for or _('（未收到）') }}</code></li>
+              <li>X-Real-IP：<code>{{ proxy_diag.real_ip or _('（未收到）') }}</code></li>
+              <li>X-Forwarded-Proto：<code>{{ proxy_diag.forwarded_proto or _('（未收到）') }}</code></li>
+              <li>{{ _('当前生效层数') }}：<code>{{ proxy_diag.count }}</code>（{{ _('环境变量') }}：{{ proxy_diag.env_count }}）</li>
+            </ul>
+            {% if proxy_diag.suggestion %}
+            <div class="alert alert-warning mb-0 py-2 small">{{ proxy_diag.suggestion }}</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-header"><h3 class="card-title">{{ _('CSP 第三方资源白名单') }}</h3></div>
         <div class="card-body">

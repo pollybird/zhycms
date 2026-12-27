@@ -65,3 +65,7 @@ htmlcov/
 # ===== 操作系统 =====
 .DS_Store
 Thumbs.db
+
+# ===== 压测产物（scripts/bench_suite.py 默认输出，勿入库）=====
+bench_report*.md
+bench_report*.json

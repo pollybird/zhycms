@@ -421,6 +421,14 @@ if [ "$DB_PROFILE" != "sqlite" ]; then
     MARIADB_ROOT_PASSWORD="$MYSQL_ROOT_PASSWORD"
     MARIADB_PASSWORD="$DB_PASSWORD"
     POSTGRES_PASSWORD="$DB_PASSWORD"
+else
+    # v3.4.1：docker-compose.yml 对数据库口令做强制校验（含未启用的 profile），
+    # SQLite 部署也生成一组随机占位口令，避免 compose 插值因变量为空而失败。
+    MYSQL_ROOT_PASSWORD=$(gen_random)
+    MYSQL_PASSWORD=$(gen_random)
+    MARIADB_ROOT_PASSWORD="$MYSQL_ROOT_PASSWORD"
+    MARIADB_PASSWORD="$MYSQL_PASSWORD"
+    POSTGRES_PASSWORD=$(gen_random)
 fi
 info "安全配置完成"
 echo ""
@@ -556,6 +564,25 @@ echo ""
 echo -e "${GREEN}━━━ 步骤 6/6：运行参数 ━━━${NC}"
 prompt_default "  Web 端口" "5000" WEB_PORT
 prompt_default "  Gunicorn Worker 数量" "4" GUNICORN_WORKERS
+# v3.4.1：多 worker 与「不启用共享缓存」互斥。无 Redis / openAMDC 时缓存、
+# 限流与调度领导者锁都是进程内语义，多 worker 会让每日备份、清理、指标快照
+# 与证书巡检重复执行，因此这里强制二选一（自动启用 Redis 或回退单 worker）。
+if ! [[ "$GUNICORN_WORKERS" =~ ^[1-9][0-9]*$ ]]; then
+    warn "Worker 数量需为正整数，已回退为 1"
+    GUNICORN_WORKERS=1
+fi
+if [ "$GUNICORN_WORKERS" -gt 1 ] && [ "$USE_REDIS" != "yes" ] && [ "$USE_OPENAMDC" != "yes" ]; then
+    warn "未启用 Redis/openAMDC 时多 worker 会导致定时任务重复执行，限流与缓存也各自为政。"
+    if confirm "是否自动启用 Redis（推荐，保留 ${GUNICORN_WORKERS} 个 worker）？" "y"; then
+        USE_REDIS="yes"
+        CACHE_BACKEND="Redis 8"
+        REDIS_URL="redis://redis:6379/0"
+        info "已自动启用 Redis，Worker 数量保持 ${GUNICORN_WORKERS}"
+    else
+        GUNICORN_WORKERS=1
+        info "已回退为单 worker（缓存后端：${CACHE_BACKEND}）"
+    fi
+fi
 echo ""
 
 # ============================================================

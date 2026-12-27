@@ -29,6 +29,35 @@ _CSP_BASELINE = (
     " img-src 'self' data: https:; font-src 'self' data:; frame-ancestors 'self'"
 )
 
+# 后台「安全设置」页是整表提交：表单里没出现的复选项会被写回 off。
+# 本模块只关心 CSP / 后台前缀，提交后必须把被顺带改写的键恢复，否则密码复杂度
+# 等全局策略被放宽，随机顺序下会污染密码策略相关用例。
+_SECURITY_FORM_KEYS = (
+    'login_max_fail', 'login_lock_minutes', 'login_abnormal_city_alert',
+    'password_min_length', 'password_require_upper', 'password_require_lower',
+    'password_require_digit', 'password_require_special',
+    'security_csp_script_src', 'security_csp_style_src',
+    'security_csp_img_src', 'security_csp_font_src',
+    'security_csp_connect_src', 'security_csp_media_src',
+    'security_csp_frame_src',
+)
+
+
+@pytest.fixture(autouse=True)
+def _restore_security_settings(app):
+    """安全设置整表提交后恢复被改写的设置键与后台前缀（用例间隔离）。"""
+    from app.utils.admin_prefix import load_admin_prefix, save_admin_prefix
+    prefix_before = load_admin_prefix()
+    with app.app_context():
+        saved = {key: Setting.get(key) for key in _SECURITY_FORM_KEYS}
+    yield
+    with app.app_context():
+        for key, value in saved.items():
+            Setting.set(key, value)
+        db.session.commit()
+    if load_admin_prefix() != prefix_before:
+        save_admin_prefix(prefix_before)
+
 
 # ============================================================
 # VULN-001：主题 SSTI

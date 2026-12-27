@@ -282,6 +282,35 @@ def test_deliver_claims_event_once(app, monkeypatch):
         assert stats['claimed'] == 0  # delivering 状态不会被重复领取
 
 
+def test_deliver_recovers_stale_delivering_event(app, monkeypatch):
+    """v3.4.1：worker 崩溃遗留的 delivering 事件在租约过期后自动回收并重投。"""
+    with app.app_context():
+        event = _event()
+        assert _claim(event.id) is True
+        # 模拟投递进程中途退出：状态停在 delivering，且租约已过期
+        event.next_retry_at = datetime.now() - timedelta(seconds=1)
+        db.session.commit()
+        _mock_post(monkeypatch, lambda *a: SimpleNamespace(
+            status_code=200, text='ok'))
+        stats = deliver_due_events()
+        db.session.refresh(event)
+        assert event.status == WebhookEvent.STATUS_SUCCESS
+        assert stats['claimed'] == 1
+
+
+def test_deliver_keeps_fresh_lease(app, monkeypatch):
+    """租约未过期的 delivering 事件不会被别的 worker 抢走。"""
+    with app.app_context():
+        event = _event()
+        assert _claim(event.id) is True
+        _mock_post(monkeypatch, lambda *a: SimpleNamespace(
+            status_code=200, text='ok'))
+        stats = deliver_due_events()
+        db.session.refresh(event)
+        assert event.status == WebhookEvent.STATUS_DELIVERING
+        assert stats['claimed'] == 0
+
+
 def test_webhook_events_payload_truncated(app, monkeypatch):
     with app.app_context():
         event = _event()

@@ -205,18 +205,22 @@ def test_tutorial_demo_only_clears_current_site(app):
         cb = TutorialCategory(name='B', slug='v322-demo-b', site_id=sid)
         db.session.add_all([c0, cb])
         db.session.commit()
+        t0 = Tutorial(title='A', slug='v322-demo-ta', category_id=c0.id,
+                      site_id=0, content='x')
         db.session.add_all([
-            Tutorial(title='A', slug='v322-demo-ta', category_id=c0.id,
-                     site_id=0, content='x'),
+            t0,
             Tutorial(title='B', slug='v322-demo-tb', category_id=cb.id,
                      site_id=sid, content='x'),
         ])
         db.session.commit()
+        kept_id = t0.id
 
         set_current_site(sid)
         demo.generate('not-education')  # 非教育行业：只清理当前站点
 
-        assert Tutorial.query.filter_by(site_id=0).count() == 1
+        # 共享测试库中可能还有其它用例留在默认站点的教程，这里只断言本用例
+        # 自己在 site_id=0 的教程仍在（未被误清理），当前站点数据被清空。
+        assert Tutorial.query.filter_by(id=kept_id).count() == 1
         assert Tutorial.query.filter_by(site_id=sid).count() == 0
         from flask import g
         g.pop('current_site_id', None)
@@ -228,10 +232,20 @@ def test_tutorial_demo_only_clears_current_site(app):
 
 def test_builder_page_isolated_per_site(app):
     from app.sites import set_current_site
-    from app.models.builder import BuilderPage
+    from app.models.builder import BuilderPage, BuilderRevision
     from app.builder import service
     sid = _mk_site(app, slug='site-b')
     with app.app_context():
+        # 共享测试库：先清掉其它用例留在默认站点（site_id=0）的首页布局，
+        # 否则「只应看到本站 A 首页」的断言会与执行顺序相关。
+        stale_ids = [p.id for p in BuilderPage.query.filter_by(
+            site_id=0, scope='home').all()]
+        if stale_ids:
+            BuilderRevision.query.filter(
+                BuilderRevision.page_id.in_(stale_ids)).delete(
+                    synchronize_session=False)
+            BuilderPage.query.filter(BuilderPage.id.in_(stale_ids)).delete(
+                synchronize_session=False)
         db.session.add_all([
             BuilderPage(site_id=0, scope='home', name='A 首页'),
             BuilderPage(site_id=sid, scope='home', name='B 首页'),
@@ -296,15 +310,12 @@ def test_upload_dedup_is_site_scoped(app):
         assert UploadedFile.find_by_hash('v322-hash', site_id=sid) is None
 
 
-def test_upload_path_has_site_prefix(admin_client, app):
+def test_upload_path_has_site_prefix(admin_client, app, png_1x1):
     import io
     import json as _json
     sid = _mk_site(app, slug='site-b')
     _set_admin_site(admin_client, sid)
-    png = bytes.fromhex(
-        '89504e470d0a1a0a0000000d49484452000000010000000108020000'
-        '00907753de0000000c494441540899636000000000020001e221bc33'
-        '0000000049454e44ae426082')
+    png = png_1x1
     resp = admin_client.post(
         '/admin/upload',
         data={'type': 'image', 'file': (io.BytesIO(png), 'v322.png')},

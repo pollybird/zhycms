@@ -12,3 +12,9 @@
 # 客户端工具与授权请通过达梦官方渠道获取。
 dmpython==2.6.1
 dmSQLAlchemy==2.0.17
+#
+# v3.4.1 锁文件说明：requirements-dm.lock 由
+#   uv pip compile requirements.txt requirements-dm.txt --universal \
+#     --python-version 3.10 --generate-hashes -o requirements-dm.lock
+# 生成，并额外约束 SQLAlchemy<2.1——dmSQLAlchemy 2.0.17 依赖 SQLAlchemy 2.0
+# 的 sqlalchemy.util.await_fallback，2.1 起已移除，导入即报 ImportError。

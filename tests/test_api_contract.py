@@ -134,9 +134,10 @@ class TestColumnsContract:
     """/columns 系列字段契约。"""
 
     def test_columns_list_and_filter(self, app, client):
-        list_slug, _ = _col(app, 'list')
-        page_slug, _ = _col(app, 'page')
-        link_slug, _ = _col(app, 'link')
+        list_slug, list_id = _col(app, 'list')
+        page_slug, page_id = _col(app, 'page')
+        link_slug, link_id = _col(app, 'link')
+        own_ids = {list_id, page_id, link_id}
         _clear_cache(app)
 
         resp = client.get('/api/v1/columns')
@@ -145,12 +146,18 @@ class TestColumnsContract:
         assert {list_slug, page_slug, link_slug} <= slugs  # link 类型也在列表中
         for item in data:
             _assert_column_brief(item)
+        assert {c['id'] for c in data if c['id'] in own_ids} == own_ids
 
-        # type 过滤：page / link 各自精确命中
+        # type 过滤：page / link 各自精确命中（仅在本用例自建栏目范围内断言：
+        # 测试 session 共享同一个 SQLite 库，其它用例残留的栏目 slug 不受控）
         resp = client.get('/api/v1/columns?type=page')
-        assert {c['slug'] for c in resp.get_json()['data']} == {page_slug}
+        page_data = resp.get_json()['data']
+        assert {c['id'] for c in page_data if c['id'] in own_ids} == {page_id}
+        assert {c['slug'] for c in page_data if c['id'] in own_ids} == {page_slug}
         resp = client.get('/api/v1/columns?type=link')
-        assert {c['slug'] for c in resp.get_json()['data']} == {link_slug}
+        link_data = resp.get_json()['data']
+        assert {c['id'] for c in link_data if c['id'] in own_ids} == {link_id}
+        assert {c['slug'] for c in link_data if c['id'] in own_ids} == {link_slug}
 
     def test_column_detail_page_type(self, app, client):
         slug, _ = _col(app, 'page')

@@ -48,6 +48,10 @@ RETRY_DELAYS = (1, 10, 60)  # 秒，第 n 次失败后延迟 RETRY_DELAYS[n-1]
 RATE_PER_SECOND = 5         # 每订阅每秒最多投递次数
 REQUEST_TIMEOUT = 5
 ERROR_BODY_LIMIT = 2048     # last_error 最多保留的响应/错误文本长度
+# v3.4.1：认领租约。领取时把 next_retry_at 推到「当前时间 + 租约」，worker 在投递
+# 中途崩溃（进程被杀 / 断电）时事件不再永久停留在 delivering——下一轮投递会先把
+# 租约过期的事件回收为 pending。语义仍是 at-least-once，消费方按 replay_id 幂等。
+CLAIM_LEASE_SECONDS = 300
 
 # 进程内限流滑窗（Redis 不可用时的单进程兜底）
 _LOCAL_WINDOWS: dict[int, deque[float]] = {}
@@ -174,13 +178,38 @@ def _rate_ok(subscription_id: int) -> bool:
 
 
 def _claim(event_id: int) -> bool:
-    """抢占式领取：仅当事件仍为 pending 时置为 delivering，返回是否成功。"""
+    """抢占式领取：仅当事件仍为 pending 时置为 delivering，返回是否成功。
+
+    同时写入租约到期时间（复用 ``next_retry_at``），供 ``_recover_stale_claims``
+    回收崩溃 worker 遗留的 delivering 事件。
+    """
+    lease = datetime.now() + timedelta(seconds=CLAIM_LEASE_SECONDS)
     result = db.session.execute(
-        text("UPDATE webhook_events SET status='delivering' "
-             "WHERE id=:id AND status='pending'"), {'id': event_id})
+        text("UPDATE webhook_events SET status='delivering', next_retry_at=:lease "
+             "WHERE id=:id AND status='pending'"), {'id': event_id, 'lease': lease})
     db.session.commit()
     # Session.execute 声明为 Result，UPDATE 语句实际返回带 rowcount 的 CursorResult
     return cast(CursorResult[Any], result).rowcount == 1
+
+
+def _recover_stale_claims(now: datetime | None = None) -> int:
+    """把租约过期的 delivering 事件回收为 pending（v3.4.1）。
+
+    返回回收条数。投递 worker 崩溃后事件原本会永久卡在 delivering，
+    只能由管理员手工「重试」；现在由每轮投递入口自动兜底。
+    """
+    now = now or datetime.now()
+    result = db.session.execute(
+        text("UPDATE webhook_events SET status='pending' "
+             "WHERE status='delivering' "
+             "AND (next_retry_at IS NULL OR next_retry_at <= :now)"),
+        {'now': now})
+    db.session.commit()
+    recovered = cast(CursorResult[Any], result).rowcount or 0
+    if recovered:
+        current_app.logger.warning(
+            '回收 %s 个租约过期的 Webhook 投递事件（worker 可能中途退出）', recovered)
+    return recovered
 
 
 def _final_failure_audit(event: WebhookEvent) -> None:
@@ -270,6 +299,8 @@ def _deliver(event: WebhookEvent) -> str:
 
 def deliver_due_events(limit: int = 20) -> dict[str, int]:
     """领取并投递到期事件，返回统计 {claimed, success, failed, retried}。"""
+    # v3.4.1：先把租约过期的 delivering 回收为 pending，避免崩溃 worker 留下死事件
+    _recover_stale_claims()
     now = datetime.now()
     due = WebhookEvent.query.filter(
         WebhookEvent.status == WebhookEvent.STATUS_PENDING,

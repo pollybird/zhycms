@@ -1,7 +1,7 @@
 # ============================================================
 # zhycms Docker Compose — MySQL 版（独立文件，无需 --profile）
 # 用法：
-#   cp docker/.env.example .env   # 按需修改 SECRET_KEY / MYSQL_PASSWORD
+#   cp docker/.env.example .env   # 必须填写 SECRET_KEY 与 MYSQL_PASSWORD / MYSQL_ROOT_PASSWORD（v3.4.1 起无弱默认值）
 #   docker compose -f docker-compose.mysql.yml up -d
 #
 # 镜像：pollybird/zhycms:mysql（已含 MySQL / PostgreSQL 驱动，靠 DB_URI 切换）
@@ -22,9 +22,9 @@ services:
     environment:
       ZHYCMS_ENV: production
       ZHYCMS_SECRET_KEY: ${SECRET_KEY:?SECRET_KEY 至少 32 位，请先设置（openssl rand -hex 32）}
-      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-4}
+      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-1}
       REDIS_URL: ${REDIS_URL:-}
-      ZHYCMS_DB_URI: mysql+pymysql://zhycms:${MYSQL_PASSWORD:-zhycms}@db:3306/zhycms?charset=utf8mb4
+      ZHYCMS_DB_URI: mysql+pymysql://zhycms:${MYSQL_PASSWORD:?未设置 MYSQL_PASSWORD，请运行 docker/install.sh 生成 .env 或显式指定}@db:3306/zhycms?charset=utf8mb4
     volumes:
       - ./instance:/app/instance
       - ./app/static/uploads:/app/app/static/uploads
@@ -36,10 +36,10 @@ services:
     image: mysql:8.4
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?未设置 MYSQL_ROOT_PASSWORD，请显式指定}
       MYSQL_DATABASE: zhycms
       MYSQL_USER: zhycms
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-zhycms}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?未设置 MYSQL_PASSWORD，请显式指定}
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
