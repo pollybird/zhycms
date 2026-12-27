@@ -40,43 +40,19 @@ def test_sitemap_outputs_only_legal_priorities(app: Any) -> None:
         assert 0.0 <= float(value) <= 1.0, f'非法 priority: {value}'
 
 
-_SEO_ADVANCED_KEYS = (
-    'seo_sitemap_priority_column', 'seo_sitemap_priority_article',
-    'seo_sitemap_changefreq_column', 'seo_sitemap_changefreq_article',
-    'seo_rewrite_enable', 'cache_enable',
-    'cache_ttl_index', 'cache_ttl_column', 'cache_ttl_article',
-    'seo_robots_custom', 'seo_image_alt_default',
-)
-
-
-def test_admin_rejects_out_of_range_priority(app: Any, admin_client: Any) -> None:
+def test_admin_rejects_out_of_range_priority(
+    app: Any, admin_client: Any, settings_snapshot: None,
+) -> None:
     """后台 POST 非法优先级（如 6.0）不落库；合法值正常保存。"""
-    from app.extensions import db
     from app.models.setting import Setting
+    resp = admin_client.post('/admin/settings/seo-advanced',
+                             data={'seo_sitemap_priority_article': '6.0'})
+    assert resp.status_code in (302, 303)
     with app.app_context():
-        # 记录原始行（含 site_id），结束后整体还原，避免污染其他用例
-        snapshot = {
-            (row.key, row.site_id): row.value
-            for row in Setting.query.filter(Setting.key.in_(_SEO_ADVANCED_KEYS)).all()
-        }
-    try:
-        resp = admin_client.post('/admin/settings/seo-advanced',
-                                 data={'seo_sitemap_priority_article': '6.0'})
-        assert resp.status_code in (302, 303)
-        with app.app_context():
-            stored = Setting.query.filter_by(
-                key='seo_sitemap_priority_article').first()
-            assert stored is None or stored.value != '6.0'
+        stored = Setting.query.filter_by(key='seo_sitemap_priority_article').first()
+        assert stored is None or stored.value != '6.0'
 
-        admin_client.post('/admin/settings/seo-advanced',
-                          data={'seo_sitemap_priority_article': '0.7'})
-        with app.app_context():
-            assert Setting.get('seo_sitemap_priority_article') == '0.7'
-    finally:
-        with app.app_context():
-            Setting.query.filter(Setting.key.in_(_SEO_ADVANCED_KEYS)).delete(
-                synchronize_session=False)
-            for (key, site_id), value in snapshot.items():
-                db.session.add(Setting(key=key, site_id=site_id, value=value,
-                                       description=key))
-            db.session.commit()
+    admin_client.post('/admin/settings/seo-advanced',
+                      data={'seo_sitemap_priority_article': '0.7'})
+    with app.app_context():
+        assert Setting.get('seo_sitemap_priority_article') == '0.7'

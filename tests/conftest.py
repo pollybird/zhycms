@@ -241,6 +241,31 @@ def _reset_db(app: Flask) -> Iterator[None]:
 
 
 @pytest.fixture
+def settings_snapshot(app: Flask) -> Iterator[None]:
+    """settings 表整体快照，用例结束后完全还原。
+
+    后台「设置」页是整表提交：即使只改一项，也会把其它表单字段按默认值落库。
+    这类用例必须整体还原，否则会污染后续的密码策略/CSP/缓存开关等断言。
+    """
+    from app.core.proxy import reset_proxy_cache
+    from app.extensions import db
+    from app.models.setting import Setting
+    with app.app_context():
+        rows = [(r.key, r.site_id, r.value, r.description)
+                for r in Setting.query.all()]
+    try:
+        yield
+    finally:
+        with app.app_context():
+            Setting.query.delete(synchronize_session=False)
+            for key, site_id, value, description in rows:
+                db.session.add(Setting(key=key, site_id=site_id, value=value,
+                                       description=description))
+            db.session.commit()
+        reset_proxy_cache(app)
+
+
+@pytest.fixture
 def db_session(app: Flask) -> Iterator[Any]:
     """每用例独立事务回滚（快速隔离，不互相污染）。"""
     from app.extensions import db

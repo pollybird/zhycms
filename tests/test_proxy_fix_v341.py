@@ -31,15 +31,6 @@ _FORWARDED = {
     'X-Forwarded-Host': 'demo.example.com',
 }
 
-# 后台安全设置页整表提交，测试里改了这些键必须在结束时还原，避免污染其他用例
-_SECURITY_KEYS = (
-    'trusted_proxy_count', 'login_max_fail', 'login_lock_minutes',
-    'login_abnormal_city_alert', 'password_min_length',
-    'password_require_upper', 'password_require_lower',
-    'password_require_digit', 'password_require_special',
-)
-
-
 def _make_app(env_count: int) -> Flask:
     app = Flask(__name__)
     app.secret_key = 'test'
@@ -55,22 +46,6 @@ def _make_app(env_count: int) -> Flask:
 
     apply_proxy_fix(app)
     return app
-
-
-def _snapshot_security(app: Any) -> dict[str, str]:
-    from app.models.setting import Setting
-    with app.app_context():
-        return {key: Setting.get(key, '') or '' for key in _SECURITY_KEYS}
-
-
-def _restore_security(app: Any, snapshot: dict[str, str]) -> None:
-    from app.models.setting import Setting
-    from app.extensions import db
-    with app.app_context():
-        for key, value in snapshot.items():
-            Setting.set(key, value)
-        db.session.commit()
-    reset_proxy_cache(app)
 
 
 def _set_setting(app: Any, key: str, value: str) -> None:
@@ -162,83 +137,67 @@ def test_default_config_has_zero_trusted_proxy(app: Any) -> None:
 
 
 def test_setting_overrides_env(
-    app: Any, monkeypatch: pytest.MonkeyPatch,
+    app: Any, monkeypatch: pytest.MonkeyPatch, settings_snapshot: None,
 ) -> None:
     """后台设置为权威来源，环境变量仅作回退（老站点升级无需改环境变量）。"""
-    from app.models.setting import Setting
-    snapshot = _snapshot_security(app)
     monkeypatch.setitem(app.config, 'ZHYCMS_TRUSTED_PROXY_COUNT', 3)
-    try:
-        _set_setting(app, 'trusted_proxy_count', '2')
-        reset_proxy_cache(app)
-        assert resolve_trusted_proxy_count(app) == 2
-        # 后台留空 → 回退环境变量
-        _set_setting(app, 'trusted_proxy_count', '')
-        reset_proxy_cache(app)
-        assert resolve_trusted_proxy_count(app) == 3
-    finally:
-        _restore_security(app, snapshot)
+    _set_setting(app, 'trusted_proxy_count', '2')
+    reset_proxy_cache(app)
+    assert resolve_trusted_proxy_count(app) == 2
+    # 后台留空 → 回退环境变量
+    _set_setting(app, 'trusted_proxy_count', '')
+    reset_proxy_cache(app)
+    assert resolve_trusted_proxy_count(app) == 3
 
 
 def test_setting_value_is_clamped_and_invalid_safe(
-    app: Any,
+    app: Any, settings_snapshot: None,
 ) -> None:
-    from app.models.setting import Setting
-    snapshot = _snapshot_security(app)
-    try:
-        _set_setting(app, 'trusted_proxy_count', '99')
-        reset_proxy_cache(app)
-        assert resolve_trusted_proxy_count(app) == MAX_TRUSTED_PROXY_COUNT
-        _set_setting(app, 'trusted_proxy_count', 'abc')
-        reset_proxy_cache(app)
-        assert resolve_trusted_proxy_count(app) == 0
-    finally:
-        _restore_security(app, snapshot)
+    _set_setting(app, 'trusted_proxy_count', '99')
+    reset_proxy_cache(app)
+    assert resolve_trusted_proxy_count(app) == MAX_TRUSTED_PROXY_COUNT
+    _set_setting(app, 'trusted_proxy_count', 'abc')
+    reset_proxy_cache(app)
+    assert resolve_trusted_proxy_count(app) == 0
 
 
-def test_reset_cache_makes_change_effective_immediately(app: Any) -> None:
-    from app.models.setting import Setting
-    snapshot = _snapshot_security(app)
-    try:
-        _set_setting(app, 'trusted_proxy_count', '0')
-        reset_proxy_cache(app)
-        assert resolve_trusted_proxy_count(app) == 0
-        _set_setting(app, 'trusted_proxy_count', '1')
-        # 未 reset 时命中 5 秒缓存
-        assert resolve_trusted_proxy_count(app) == 0
-        reset_proxy_cache(app)
-        assert resolve_trusted_proxy_count(app) == 1
-    finally:
-        _restore_security(app, snapshot)
+def test_reset_cache_makes_change_effective_immediately(
+    app: Any, settings_snapshot: None,
+) -> None:
+    _set_setting(app, 'trusted_proxy_count', '0')
+    reset_proxy_cache(app)
+    assert resolve_trusted_proxy_count(app) == 0
+    _set_setting(app, 'trusted_proxy_count', '1')
+    # 未 reset 时命中 5 秒缓存
+    assert resolve_trusted_proxy_count(app) == 0
+    reset_proxy_cache(app)
+    assert resolve_trusted_proxy_count(app) == 1
 
 
 def test_admin_security_page_saves_trusted_proxy_count(
-    app: Any, admin_client: Any,
+    app: Any, admin_client: Any, settings_snapshot: None,
 ) -> None:
     """后台「安全设置」可保存层数，非法值被拒绝且不覆盖原值。"""
     from app.models.setting import Setting
-    snapshot = _snapshot_security(app)
-    try:
-        page = admin_client.get('/admin/settings/security')
-        assert page.status_code == 200
-        assert 'name="trusted_proxy_count"' in page.get_data(as_text=True)
+    page = admin_client.get('/admin/settings/security')
+    assert page.status_code == 200
+    assert 'name="trusted_proxy_count"' in page.get_data(as_text=True)
 
-        resp = admin_client.post(
-            '/admin/settings/security', data={'trusted_proxy_count': '1'})
-        assert resp.status_code in (302, 303)
-        with app.app_context():
-            assert Setting.get('trusted_proxy_count') == '1'
+    resp = admin_client.post(
+        '/admin/settings/security', data={'trusted_proxy_count': '1'})
+    assert resp.status_code in (302, 303)
+    with app.app_context():
+        assert Setting.get('trusted_proxy_count') == '1'
 
-        resp = admin_client.post(
-            '/admin/settings/security', data={'trusted_proxy_count': '99'})
-        assert resp.status_code in (302, 303)
-        with app.app_context():
-            assert Setting.get('trusted_proxy_count') == '1'
+    resp = admin_client.post(
+        '/admin/settings/security', data={'trusted_proxy_count': '99'})
+    assert resp.status_code in (302, 303)
+    with app.app_context():
+        assert Setting.get('trusted_proxy_count') == '1'
 
-        # 留空 = 恢复不启用
-        admin_client.post('/admin/settings/security',
-                          data={'trusted_proxy_count': ''})
-        with app.app_context():
-            assert Setting.get('trusted_proxy_count') in ('', None)
-    finally:
-        _restore_security(app, snapshot)
+    # 留空 = 恢复不启用
+    admin_client.post('/admin/settings/security',
+                      data={'trusted_proxy_count': ''})
+    with app.app_context():
+        assert Setting.get('trusted_proxy_count') in ('', None)
+
