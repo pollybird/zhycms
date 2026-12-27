@@ -1,1 +1,1 @@
-ZhyCMS：多站点 Flask CMS，支持 MySQL/PostgreSQL/openGauss/KingbaseES/DM8/PolarDB，x86_64/arm64 多架构镜像
+ZhyCMS 多站点 CMS：MySQL/PG/openGauss/金仓/达梦，amd64+arm64 镜像
