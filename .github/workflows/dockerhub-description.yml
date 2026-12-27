@@ -29,38 +29,45 @@ jobs:
           python3 - <<'PY'
           import json
           import os
+          import urllib.error
           import urllib.request
 
           user = os.environ['DOCKERHUB_USERNAME']
           token = os.environ['DOCKERHUB_TOKEN']
+          print(f'credentials: user_len={len(user)} token_len={len(token)}')
 
-          def call(url, payload=None, jwt=None):
+          def request(url, payload=None, jwt=None, method=None):
               data = json.dumps(payload).encode() if payload is not None else None
               req = urllib.request.Request(
                   url,
                   data=data,
-                  method='PATCH' if payload is not None else 'GET',
-                  headers={'Content-Type': 'application/json'},
+                  method=method or ('PATCH' if payload is not None else 'GET'),
+                  headers={
+                      'Content-Type': 'application/json',
+                      'User-Agent': 'zhycms-dockerhub-sync/1.0',
+                  },
               )
               if jwt:
                   req.add_header('Authorization', 'JWT ' + jwt)
-              with urllib.request.urlopen(req, timeout=60) as resp:
-                  return json.loads(resp.read() or b'{}')
+              try:
+                  with urllib.request.urlopen(req, timeout=60) as resp:
+                      return json.loads(resp.read() or b'{}')
+              except urllib.error.HTTPError as exc:
+                  body = exc.read().decode('utf-8', 'replace')[:500]
+                  raise SystemExit(f'HTTP {exc.code} {url}: {body}')
 
-          login = urllib.request.Request(
+          jwt = request(
               'https://hub.docker.com/v2/users/login',
-              data=json.dumps({'username': user, 'password': token}).encode(),
-              headers={'Content-Type': 'application/json'},
-          )
-          with urllib.request.urlopen(login, timeout=60) as resp:
-              jwt = json.loads(resp.read())['token']
+              {'username': user, 'password': token},
+              method='POST',
+          )['token']
 
           short = open('.dockerhub/short-description.txt', encoding='utf-8').read().strip()
           full = open('.dockerhub/description.md', encoding='utf-8').read()
           if len(short) > 100:
               raise SystemExit(f'短描述超过 100 字符：{len(short)}')
 
-          repo = call(
+          repo = request(
               f'https://hub.docker.com/v2/repositories/{user}/zhycms/',
               {'description': short, 'full_description': full},
               jwt=jwt,
