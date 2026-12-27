@@ -2,7 +2,7 @@
 
 开箱即用的多站点内容管理系统（Flask + SQLAlchemy）：内容、会员、插件、页面构建器与站群一体化。镜像内置运行依赖与多数据库驱动，首次访问自动进入安装向导。
 
-**当前版本：v3.4.1**　·　x86_64 / aarch64 多架构　·　MIT License
+**当前版本：v3.4.1**　·　x86_64 / aarch64 多架构　·　木兰宽松许可证 第2版（MulanPSL-2.0）
 
 ## 特性
 
@@ -79,6 +79,10 @@ docker compose -f docker-compose.mysql.yml up -d # 或 docker-compose.postgresql
 - 升级指南：<https://github.com/pollybird/zhycms/blob/main/UPGRADE.md>
 - 镜像仓库：`ghcr.io/pollybird/zhycms`、`crpi-9u7ztjb0thx22k1a.cn-hangzhou.personal.cr.aliyuncs.com/pollybird/zhycms`
 
-## 许可
+## 许可证
 
-MIT License
+本项目自 **v3.2.7** 起基于 [木兰宽松许可证第2版（Mulan PSL v2）](http://license.coscl.org.cn/MulanPSL2) 开源，许可证全文见 [LICENSE](https://github.com/pollybird/zhycms/blob/main/LICENSE)；**v3.2.6 及之前版本**仍基于 Apache License 2.0 发布，全文见 [licenses/LICENSE-APACHE-2.0](https://github.com/pollybird/zhycms/blob/main/licenses/LICENSE-APACHE-2.0)。
+
+随项目分发的前端第三方组件（CKEditor 5、Bootstrap、Font Awesome 等）仍受各自许可证约束，详见 [THIRD_PARTY_NOTICES](https://github.com/pollybird/zhycms/blob/main/THIRD_PARTY_NOTICES)。
+
+Copyright 2026 泰州姜堰钟毓信息技术有限公司
