@@ -15,6 +15,8 @@
   <img alt="License" src="https://img.shields.io/badge/license-MulanPSL--2.0-blue?style=flat-square">
   <img alt="Python" src="https://img.shields.io/badge/python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white">
   <img alt="Docker" src="https://img.shields.io/badge/docker-ready-2496ED?style=flat-square&logo=docker&logoColor=white">
+  <a href="https://hub.docker.com/r/pollybird/zhycms"><img alt="Docker Pulls" src="https://img.shields.io/docker/pulls/pollybird/zhycms?style=flat-square&logo=docker&logoColor=white&label=pulls"></a>
+  <img alt="Platform" src="https://img.shields.io/badge/platform-amd64%20%7C%20arm64-2496ED?style=flat-square&logo=docker&logoColor=white">
   <img alt="Tests" src="https://img.shields.io/badge/tests-1084%20passed-brightgreen?style=flat-square">
   <a href="https://github.com/pollybird/zhycms/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/pollybird/zhycms?style=flat-square&logo=github&label=star"></a>
 </p>
